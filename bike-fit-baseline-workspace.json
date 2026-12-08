@@ -1,0 +1,84 @@
+{
+  "version": "2.1-verified",
+  "targetBikeId": "lightcarbon-lcr018d-52",
+  "riderSpecs": {
+    "crankLength": 165,
+    "shoeSizeEU": 41,
+    "shifterModel": "SRAM AXS E1",
+    "saddleModel": "Fabric Scoop Shallow (282mm / 48mm stack)"
+  },
+  "fitEnvelope": {
+    "barTopHeightMin": 609.4,
+    "barTopHeightMax": 615.8,
+    "barCenterReachMin": 444.8,
+    "barCenterReachMax": 455.3,
+    "hoodsReachMin": 557.4,
+    "hoodsReachMax": 565.9,
+    "saddleSetbackMin": 303.0,
+    "saddleSetbackMax": 306.4
+  },
+  "ownedBikes": [
+    {
+      "id": "hongfu-fm238s",
+      "name": "HongFu FM238-S",
+      "stack": 548.0,
+      "reach": 369.0,
+      "headTubeAngle": 71.0,
+      "seatTubeAngle": 73.5,
+      "chainStayLength": 415.0,
+      "bottomBracketDrop": 73.0,
+      "forkLength": 388.9,
+      "forkRake": 45.0,
+      "headsetTopStack": 10.0,
+      "headsetSpacersStack": 0.0,
+      "stemLength": 90.0,
+      "stemAngle": 8.0,
+      "barReach": 73.0,
+      "seatpostSetback": 5.0,
+      "saddleTopToBottomBracket": 683.0
+    },
+    {
+      "id": "lightcarbon-lcr018d-52",
+      "name": "LightCarbon LCR018-D 520",
+      "stack": 552.0,
+      "reach": 377.0,
+      "headTubeAngle": 72.0,
+      "seatTubeAngle": 74.0,
+      "chainStayLength": 415.0,
+      "bottomBracketDrop": 78.0,
+      "forkLength": 378.15,
+      "forkRake": 50.57,
+      "headsetTopStack": 10.0,
+      "headsetSpacersStack": 5.0,
+      "stemLength": 90.0,
+      "stemAngle": 10.0,
+      "barReach": 73.0,
+      "seatpostSetback": 5.0,
+      "saddleTopToBottomBracket": 682.74
+    },
+    {
+      "id": "trek-madone-slr-52",
+      "name": "Trek Madone SLR (52cm) + Manta 80x380",
+      "stack": 533.0,
+      "reach": 383.0,
+      "headTubeAngle": 72.8,
+      "seatTubeAngle": 74.2,
+      "chainStayLength": 410.0,
+      "bottomBracketDrop": 72.0,
+      "forkLength": 370.0,
+      "forkRake": 45.0,
+      "headsetTopStack": 27.0,
+      "headsetSpacersStack": 15.0,
+      "stemLength": 80.0,
+      "stemAngle": 10.0,
+      "barReach": 75.0,
+      "seatpostSetback": 5.0,
+      "saddleTopToBottomBracket": 683.0
+    }
+  ],
+  "physicalCalibration": {
+    "hongfu-fm238s": {},
+    "lightcarbon-lcr018d-52": {},
+    "trek-madone-slr-52": {}
+  }
+}
