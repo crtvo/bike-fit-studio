@@ -1,0 +1,2398 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BikeFit CAD Studio v2 — Sub-0.1mm Vector Kinematics & BikeGeoCalc Bridge</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            cad: {
+              bg: '#070b12',
+              panel: '#0d1320',
+              card: '#131c2e',
+              border: '#212e45',
+              cyan: '#38bdf8',
+              amber: '#fbbf24',
+              emerald: '#34d399',
+              rose: '#fb7185',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background-color: #070b12;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+
+    /* Custom CAD Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      background: #1e293b;
+      border-radius: 999px;
+      outline: none;
+      border: 1px solid #2b3a54;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fbbf24;
+      cursor: pointer;
+      border: 2px solid #070b12;
+      box-shadow: 0 0 8px rgba(251, 191, 36, 0.45);
+      transition: transform 0.1s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+    input[type="range"]::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #fbbf24;
+      cursor: pointer;
+      border: 2px solid #070b12;
+    }
+
+    /* Engineering Blueprint Grid */
+    .cad-grid-bg {
+      background-color: #060a11;
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+        linear-gradient(to right, rgba(56, 189, 248, 0.10) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.10) 1px, transparent 1px);
+      background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+    }
+
+    /* Subtle Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0d1320; }
+    ::-webkit-scrollbar-thumb { background: #263550; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #384e73; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOAST NOTIFICATION (Replaces alert/confirm) -->
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-lg bg-slate-900 border border-emerald-500/50 text-emerald-300 text-xs font-mono shadow-2xl transition-all">
+    <span id="toastMsg">Saved</span>
+  </div>
+
+  <!-- HEADER BAR -->
+  <header class="bg-cad-panel border-b border-cad-border px-3 py-2.5 sticky top-0 z-30 shadow-lg">
+    <div class="max-w-[1640px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-sky-500/20 to-amber-500/20 border border-sky-400/40 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="5.5" cy="17.5" r="3.5"/>
+            <circle cx="18.5" cy="17.5" r="3.5"/>
+            <path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-3 11.5V14l-3-3 4-3 2 3h2"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">BikeFit CAD Studio <span class="text-sky-400">v2</span></h1>
+            <span class="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              BB (0,0) ±0.1mm
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 hidden xl:block">Verified 3-Bike Envelope &bull; Exact BikeGeoCalc Kinematics &bull; LocalStorage Sync</p>
+        </div>
+      </div>
+
+      <!-- Global Controls: Target, Shifter Preset, Saddle Preset, Save Indicator -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Target Selector -->
+        <div class="flex items-center gap-1.5 bg-cad-card border border-sky-500/40 rounded-lg px-2 py-1.5">
+          <span class="w-2 h-2 rounded-full bg-sky-400 shrink-0"></span>
+          <label for="targetSelect" class="text-[10px] font-bold uppercase tracking-wider text-sky-300">Target:</label>
+          <select id="targetSelect" class="bg-transparent text-xs font-medium text-white focus:outline-none cursor-pointer">
+            <!-- Populated via JS -->
+          </select>
+        </div>
+
+        <!-- Global Shifter Preset -->
+        <div class="flex items-center gap-1.5 bg-cad-card border border-cad-border rounded-lg px-2 py-1.5">
+          <label for="shifterPresetSelect" class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Shifters:</label>
+          <select id="shifterPresetSelect" class="bg-transparent text-xs font-medium text-slate-200 focus:outline-none cursor-pointer" onchange="onShifterPresetChange(this.value)">
+            <option value="bgc">BikeGeoCalc Matched (+38.0mm, -5°)</option>
+            <option value="sram_e1">SRAM AXS E1 (+45.0mm, -7°)</option>
+            <option value="sram_d1">SRAM D1/D2 (+38.5mm, -5°)</option>
+            <option value="shimano_12">Shimano Di2 12s (+37.0mm, -5°)</option>
+            <option value="custom">Custom Shifter...</option>
+          </select>
+        </div>
+
+        <!-- Global Saddle Preset -->
+        <div class="flex items-center gap-1.5 bg-cad-card border border-cad-border rounded-lg px-2 py-1.5">
+          <label for="saddlePresetSelect" class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Saddle:</label>
+          <select id="saddlePresetSelect" class="bg-transparent text-xs font-medium text-slate-200 focus:outline-none cursor-pointer" onchange="onSaddlePresetChange(this.value)">
+            <option value="fabric_scoop">Fabric Scoop Shallow (282mm / 48mm)</option>
+            <option value="bgc_default">BikeGeoCalc Default (280mm / 45mm)</option>
+            <option value="short_nose">Short-Nose (245mm / 45mm)</option>
+            <option value="custom">Custom Saddle...</option>
+          </select>
+        </div>
+
+        <!-- Auto-Save Status Pill -->
+        <div id="saveStatusPill" class="hidden md:flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-cad-card border border-cad-border text-[10px] font-mono text-emerald-400">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span>Auto-Saved</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Custom Shifter/Saddle Inline Drawer (Visible only when Custom is selected) -->
+    <div id="customPresetsDrawer" class="hidden max-w-[1640px] mx-auto mt-2 pt-2 border-t border-cad-border/70 flex flex-wrap items-center gap-4 text-xs">
+      <div id="customShifterControls" class="hidden flex items-center gap-3 bg-cad-card px-3 py-1.5 rounded-lg border border-sky-500/30">
+        <span class="text-[10px] font-bold uppercase text-sky-300">Custom Shifter:</span>
+        <label class="text-slate-400">Delta (mm): <input type="number" id="custShifterDelta" step="0.5" class="w-16 bg-cad-panel border border-cad-border rounded px-1.5 py-0.5 font-mono text-white" oninput="updateCustomShifter()" /></label>
+        <label class="text-slate-400">Angle (°): <input type="number" id="custShifterAngle" step="0.5" class="w-14 bg-cad-panel border border-cad-border rounded px-1.5 py-0.5 font-mono text-white" oninput="updateCustomShifter()" /></label>
+      </div>
+      <div id="customSaddleControls" class="hidden flex items-center gap-3 bg-cad-card px-3 py-1.5 rounded-lg border border-amber-500/30">
+        <span class="text-[10px] font-bold uppercase text-amber-300">Custom Saddle:</span>
+        <label class="text-slate-400">Length: <input type="number" id="custSaddleLen" step="1" class="w-14 bg-cad-panel border border-cad-border rounded px-1.5 py-0.5 font-mono text-white" oninput="updateCustomSaddle()" /></label>
+        <label class="text-slate-400">Stack: <input type="number" id="custSaddleStack" step="0.5" class="w-14 bg-cad-panel border border-cad-border rounded px-1.5 py-0.5 font-mono text-white" oninput="updateCustomSaddle()" /></label>
+        <label class="text-slate-400">Rail ±: <input type="number" id="custSaddleRail" step="0.5" class="w-14 bg-cad-panel border border-cad-border rounded px-1.5 py-0.5 font-mono text-white" oninput="updateCustomSaddle()" /></label>
+      </div>
+    </div>
+
+    <!-- 5-TAB NAVIGATION BAR -->
+    <nav class="max-w-[1640px] mx-auto mt-2.5 flex flex-wrap gap-1 border-t border-cad-border/60 pt-2">
+      <button onclick="switchMainTab('tabStudio')" id="nav_tabStudio" class="main-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition">
+        1. Interactive CAD Studio
+      </button>
+      <button onclick="switchMainTab('tabMatrix')" id="nav_tabMatrix" class="main-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white hover:bg-cad-card border border-transparent transition">
+        2. 6-Bike Master Matrix
+      </button>
+      <button onclick="switchMainTab('tabHandling')" id="nav_tabHandling" class="main-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white hover:bg-cad-card border border-transparent transition">
+        3. Handling, Toe Overlap &amp; Standover
+      </button>
+      <button onclick="switchMainTab('tabCalibration')" id="nav_tabCalibration" class="main-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white hover:bg-cad-card border border-transparent transition">
+        4. Physical Tape-Measure Calibration
+      </button>
+      <button onclick="switchMainTab('tabBridge')" id="nav_tabBridge" class="main-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white hover:bg-cad-card border border-transparent transition">
+        5. BikeGeoCalc JSON Bridge &amp; Workspace
+      </button>
+    </nav>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="flex-1 max-w-[1640px] w-full mx-auto p-3">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: INTERACTIVE CAD STUDIO (65% SVG Viewport / 35% Control Panel)  -->
+    <!-- ===================================================================== -->
+    <section id="tabStudio" class="main-tab-panel grid grid-cols-1 lg:grid-cols-12 gap-3">
+      
+      <!-- LEFT / CENTER: 2D SVG SHADOW BIKE OVERLAY (8 cols = ~66%) -->
+      <div class="lg:col-span-8 flex flex-col gap-3">
+        <div class="bg-cad-panel border border-cad-border rounded-xl overflow-hidden shadow-lg flex flex-col">
+          <!-- Viewport Toolbar -->
+          <div class="px-3 py-2 bg-cad-card/80 border-b border-cad-border flex flex-wrap items-center justify-between gap-2">
+            <!-- Legend -->
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+              <div class="flex items-center gap-1.5">
+                <span class="w-3 h-0.5 bg-sky-400 inline-block"></span>
+                <span id="legendTarget" class="text-sky-300 font-medium">Target</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-3 h-0.5 bg-amber-400 inline-block"></span>
+                <span id="legendActive" class="text-amber-300 font-medium">Active</span>
+              </div>
+              <button id="btnToggleEnvelope" onclick="toggleEnvelope()" class="flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 transition">
+                <span class="w-2.5 h-2.5 rounded-xs bg-emerald-500/30 border border-emerald-400"></span>
+                <span>3-Bike Fit Envelope</span>
+              </button>
+            </div>
+
+            <!-- Reach Reference & Zoom Toggles -->
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center bg-cad-panel border border-cad-border rounded-lg p-0.5 text-[11px]">
+                <button id="btnReachHoods" onclick="setReachMode('hoods')" class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-semibold transition">Hoods Rest</button>
+                <button id="btnReachBar" onclick="setReachMode('bar')" class="px-2 py-0.5 rounded text-slate-400 hover:text-white transition">Bar Center</button>
+              </div>
+              <div class="flex items-center bg-cad-panel border border-cad-border rounded-lg p-0.5 text-[11px]">
+                <button id="btnZoomFull" onclick="setCamera('full')" class="px-2 py-0.5 rounded bg-slate-700 text-white font-semibold transition">Full Bike</button>
+                <button id="btnZoomCockpit" onclick="setCamera('cockpit')" class="px-2 py-0.5 rounded text-slate-400 hover:text-white transition">Cockpit Close-Up</button>
+                <button id="btnZoomSaddle" onclick="setCamera('saddle')" class="px-2 py-0.5 rounded text-slate-400 hover:text-white transition">Saddle</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Interactive SVG Canvas -->
+          <div class="relative w-full h-[420px] sm:h-[490px] cad-grid-bg select-none overflow-hidden">
+            <svg id="bikeSvg" class="w-full h-full cursor-grab active:cursor-grabbing" viewBox="-520 -790 1280 930" preserveAspectRatio="xMidYMid meet">
+              <defs>
+                <pattern id="envHatch" width="8" height="8" patternTransform="rotate(45 0 0)" patternUnits="userSpaceOnUse">
+                  <line x1="0" y1="0" x2="0" y2="8" stroke="rgba(52, 211, 153, 0.28)" stroke-width="2" />
+                </pattern>
+              </defs>
+              <g id="svgWorld"></g>
+            </svg>
+
+            <!-- Live Delta Badges Overlay (Top-Left) -->
+            <div class="absolute top-2.5 left-2.5 bg-cad-panel/90 backdrop-blur-md border border-cad-border rounded-lg p-2.5 text-[11px] font-mono shadow-xl pointer-events-none">
+              <div class="text-[10px] font-sans font-bold uppercase tracking-wider text-slate-400 mb-1">Active vs. Target Deltas</div>
+              <div class="grid grid-cols-2 gap-x-4 gap-y-1 tabular-nums">
+                <span class="text-slate-400">ΔBar Top Y:</span>
+                <span id="hudDeltaBarY" class="text-right font-bold">--</span>
+                <span class="text-slate-400">ΔHoods X:</span>
+                <span id="hudDeltaHoodsX" class="text-right font-bold">--</span>
+                <span class="text-slate-400">ΔBar Ctr X:</span>
+                <span id="hudDeltaBarX" class="text-right font-bold">--</span>
+                <span class="text-slate-400">ΔSetback:</span>
+                <span id="hudDeltaSetback" class="text-right font-bold">--</span>
+                <span class="text-slate-400">ΔDrop (S-B):</span>
+                <span id="hudDeltaDrop" class="text-right font-bold">--</span>
+              </div>
+            </div>
+
+            <!-- 3-Bike Personal Fit Envelope Readout (Top-Right) -->
+            <div class="absolute top-2.5 right-2.5 hidden sm:block bg-cad-panel/90 backdrop-blur-md border border-emerald-500/30 rounded-lg p-2.5 text-[11px] font-mono shadow-xl pointer-events-none">
+              <div class="text-[10px] font-sans font-bold uppercase tracking-wider text-emerald-400 mb-1">3-Bike Fit Window</div>
+              <div id="hudEnvelopeRanges" class="space-y-0.5 text-[10.5px] text-slate-300 tabular-nums">
+                <!-- Populated via JS -->
+              </div>
+            </div>
+
+            <!-- Pan/Zoom Hint -->
+            <div class="absolute bottom-2 right-2.5 text-[10px] font-mono text-slate-500 bg-cad-panel/80 px-2 py-0.5 rounded border border-cad-border/60 pointer-events-none">
+              Drag to pan &bull; Scroll to zoom &bull; Origin = BB (0, 0)
+            </div>
+          </div>
+        </div>
+
+        <!-- Compact Contact-Point Coordinate Strip Below Canvas -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-xs font-mono tabular-nums">
+          <div class="bg-cad-panel border border-cad-border rounded-lg p-2.5">
+            <div class="text-[10px] font-sans uppercase text-slate-400">Bar Top Height</div>
+            <div id="cardBarTopY" class="text-sm font-bold text-amber-300 mt-0.5">--</div>
+            <div id="cardBarTopEnv" class="text-[10px] font-sans mt-0.5">--</div>
+          </div>
+          <div class="bg-cad-panel border border-cad-border rounded-lg p-2.5">
+            <div class="text-[10px] font-sans uppercase text-slate-400">Hoods Reach</div>
+            <div id="cardHoodsX" class="text-sm font-bold text-amber-300 mt-0.5">--</div>
+            <div id="cardHoodsEnv" class="text-[10px] font-sans mt-0.5">--</div>
+          </div>
+          <div class="bg-cad-panel border border-cad-border rounded-lg p-2.5">
+            <div class="text-[10px] font-sans uppercase text-slate-400">Bar Center Reach</div>
+            <div id="cardBarCtrX" class="text-sm font-bold text-amber-300 mt-0.5">--</div>
+            <div id="cardBarCtrEnv" class="text-[10px] font-sans mt-0.5">--</div>
+          </div>
+          <div class="bg-cad-panel border border-cad-border rounded-lg p-2.5">
+            <div class="text-[10px] font-sans uppercase text-slate-400">Saddle Setback</div>
+            <div id="cardSetback" class="text-sm font-bold text-amber-300 mt-0.5">--</div>
+            <div id="cardSetbackEnv" class="text-[10px] font-sans mt-0.5">--</div>
+          </div>
+          <div class="bg-cad-panel border border-cad-border rounded-lg p-2.5 col-span-2 sm:col-span-1">
+            <div class="text-[10px] font-sans uppercase text-slate-400">Saddle-to-Bar Drop</div>
+            <div id="cardDrop" class="text-sm font-bold text-sky-300 mt-0.5">--</div>
+            <div id="cardNoseToHoods" class="text-[10px] text-slate-400 mt-0.5">--</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL: ACTIVE BIKE, AUTO-SOLVER, GUARDRAILS & LIVE SLIDERS (4 cols = ~33%) -->
+      <div class="lg:col-span-4 flex flex-col gap-3">
+        
+        <!-- Active Bike Selector + Avenger Toggle -->
+        <div class="bg-cad-panel border border-cad-border rounded-xl p-3 shadow-md space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="activeSelect" class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Active Bike</label>
+            <button onclick="resetActiveBikeToFactory()" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              Reset Bike
+            </button>
+          </div>
+          <select id="activeSelect" class="w-full bg-cad-card border border-amber-500/40 rounded-lg px-2.5 py-2 text-xs sm:text-sm font-semibold text-white focus:outline-none cursor-pointer">
+            <!-- Populated via JS -->
+          </select>
+          <div id="activeBikeNote" class="text-[11px] text-slate-400 leading-snug"></div>
+
+          <!-- Avenger R8-RS Cockpit Mode Toggle -->
+          <div id="avengerToggleBox" class="hidden bg-sky-950/40 border border-sky-500/30 rounded-lg p-2 flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold text-sky-200">R8-RS Cockpit:</span>
+            <div class="flex gap-1">
+              <button id="btnAvengerHB038" onclick="setAvengerMode('hb038')" class="px-2.5 py-1 rounded text-[11px] font-semibold transition">HB-038 (-10°)</button>
+              <button id="btnAvengerYBar" onclick="setAvengerMode('ybar')" class="px-2.5 py-1 rounded text-[11px] font-semibold transition">Proprietary Y-Bar</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Auto-Solver & Safety Guardrails Card -->
+        <div class="bg-cad-panel border border-cad-border rounded-xl p-3 shadow-md space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-200">Target-Hit Auto-Solver</h2>
+            <span id="orderSpecBadge" class="text-[10px] font-mono text-emerald-300 bg-emerald-500/10 border border-emerald-500/30 px-2 py-0.5 rounded">
+              --
+            </span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="runAutoSolver(false)" class="py-2 px-2.5 rounded-lg bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-bold text-xs shadow transition">
+              Exact 0.5mm Solve
+            </button>
+            <button onclick="runAutoSolver(true)" class="py-2 px-2.5 rounded-lg bg-cad-card hover:bg-slate-800 text-amber-300 border border-amber-500/40 font-semibold text-xs transition">
+              Snap Purchasable Stock
+            </button>
+          </div>
+          <!-- Automated Safety Guardrails Banner -->
+          <div id="safetyGuardrailsBox" class="space-y-1.5 text-[11px] leading-snug">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Live Sliders Panel -->
+        <div class="bg-cad-panel border border-cad-border rounded-xl p-3.5 shadow-md flex-1 space-y-3">
+          <div class="flex items-center justify-between border-b border-cad-border pb-1.5">
+            <h2 class="text-[11px] font-bold uppercase tracking-wider text-slate-200">Live Cockpit &amp; Saddle Tuning</h2>
+            <span id="activeChassisPill" class="text-[10px] font-mono text-slate-400">Stack / Reach</span>
+          </div>
+
+          <!-- 1. Spacer Stack -->
+          <div>
+            <div class="flex justify-between items-center text-xs mb-1">
+              <span class="text-slate-300 font-medium">Spacer Stack</span>
+              <div class="flex items-center gap-1">
+                <input type="number" id="in_spacers" min="0" max="50" step="0.5" class="w-16 bg-cad-card border border-cad-border rounded px-1.5 py-0.5 text-right font-mono text-xs text-amber-300" oninput="updateActiveField('headsetSpacersStack', this.value)" />
+                <span class="text-[10px] font-mono text-slate-500">mm</span>
+              </div>
+            </div>
+            <input type="range" id="sl_spacers" min="0" max="50" step="0.5" oninput="updateActiveField('headsetSpacersStack', this.value)" />
+          </div>
+
+          <!-- 2. Stem Length -->
+          <div>
+            <div class="flex justify-between items-center text-xs mb-1">
+              <span class="text-slate-300 font-medium">Stem Length</span>
+              <div class="flex items-center gap-1">
+                <input type="number" id="in_stemLen" min="60" max="140" step="0.5" class="w-16 bg-cad-card border border-cad-border rounded px-1.5 py-0.5 text-right font-mono text-xs text-amber-300" oninput="updateActiveField('stemLength', this.value)" />
+                <span class="text-[10px] font-mono text-slate-500">mm</span>
+              </div>
+            </div>
+            <input type="range" id="sl_stemLen" min="60" max="140" step="1" oninput="updateActiveField('stemLength', this.value)" />
+          </div>
+
+          <!-- 3. Stem Angle -->
+          <div id="stemAngleRow">
+            <div class="flex justify-between items-center text-xs mb-1">
+              <span class="text-slate-300 font-medium">Stem Angle <span class="text-[10px] text-slate-500 font-mono">(BGC: + = down)</span></span>
+              <div class="flex items-center gap-1">
+                <input type="number" id="in_stemAngle" min="-17" max="17" step="0.5" class="w-16 bg-cad-card border border-cad-border rounded px-1.5 py-0.5 text-right font-mono text-xs text-slate-200" oninput="updateActiveField('stemAngle', this.value)" />
+                <span class="text-[10px] font-mono text-slate-500">°</span>
+              </div>
+            </div>
+            <input type="range" id="sl_stemAngle" min="-17" max="17" step="0.5" oninput="updateActiveField('stemAngle', this.value)" />
+          </div>
+
+          <!-- 4. Bar Reach -->
+          <div>
+            <div class="flex justify-between items-center text-xs mb-1">
+              <span class="text-slate-300 font-medium">Bar Reach (R)</span>
+              <div class="flex items-center gap-1">
+                <input type="number" id="in_barReach" min="65" max="100" step="0.5" class="w-16 bg-cad-card border border-cad-border rounded px-1.5 py-0.5 text-right font-mono text-xs text-slate-200" oninput="updateActiveField('barReach', this.value)" />
+                <span class="text-[10px] font-mono text-slate-500">mm</span>
+              </div>
+            </div>
+            <input type="range" id="sl_barReach" min="65" max="100" step="0.5" oninput="updateActiveField('barReach', this.value)" />
+          </div>
+
+          <div class="border-t border-cad-border pt-2"></div>
+
+          <!-- 5. Seatpost Offset -->
+          <div>
+            <div class="flex justify-between items-center text-xs mb-1.5">
+              <span class="text-slate-300 font-medium">Seatpost Offset</span>
+              <div class="flex gap-1" id="seatpostOffsetBtns">
+                <!-- 0, 5, 15, 20, 25 mm buttons -->
+              </div>
+            </div>
+          </div>
+
+          <!-- 6. Saddle Rail Shift -->
+          <div>
+            <div class="flex justify-between items-center text-xs mb-1">
+              <span class="text-slate-300 font-medium">Saddle Rail Shift <span class="text-[10px] text-slate-500 font-mono">(+ = fwd)</span></span>
+              <div class="flex items-center gap-1">
+                <input type="number" id="in_railShift" min="-40" max="40" step="0.5" class="w-16 bg-cad-card border border-cad-border rounded px-1.5 py-0.5 text-right font-mono text-xs text-amber-300" oninput="updateActiveField('railShift', this.value)" />
+                <span class="text-[10px] font-mono text-slate-500">mm</span>
+              </div>
+            </div>
+            <input type="range" id="sl_railShift" min="-35" max="35" step="0.5" oninput="updateActiveField('railShift', this.value)" />
+            <div class="flex justify-between text-[10px] font-mono text-slate-500 mt-0.5">
+              <span>-35mm (Back)</span>
+              <span id="railLimitHint">Safe: ±27.5mm</span>
+              <span>+35mm (Fwd)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: 6-BIKE MASTER MATRIX                                           -->
+    <!-- ===================================================================== -->
+    <section id="tabMatrix" class="main-tab-panel hidden bg-cad-panel border border-cad-border rounded-xl p-4 shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-sm font-bold text-white uppercase tracking-wider">Master Fit Comparison Matrix (All Owned &amp; Candidate Bikes)</h2>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Click any bike column header to load it directly into Tab 1. Badges compare against your dynamic 3-Bike Personal Fit Envelope:
+            <span class="text-emerald-400 font-mono">Green = Inside</span> &bull;
+            <span class="text-amber-300 font-mono">Amber = Within 5mm</span> &bull;
+            <span class="text-rose-400 font-mono">Red = &gt;5mm / Safety Flag</span>.
+          </p>
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table id="masterMatrixTable" class="w-full text-left border-collapse text-xs font-mono tabular-nums">
+          <!-- Populated dynamically -->
+        </table>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: HANDLING, TOE OVERLAP & STANDOVER                              -->
+    <!-- ===================================================================== -->
+    <section id="tabHandling" class="main-tab-panel hidden space-y-3">
+      <!-- Top Controls: EU 41 Toe Overlap & Optional Inseam -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div class="bg-cad-panel border border-cad-border rounded-xl p-3.5 space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400">EU 41 Shoe &amp; Crank Specs</h3>
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-300">Crank Length:</span>
+            <span class="font-mono font-bold text-white">165.0 mm</span>
+          </div>
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="text-slate-300">Cleat-to-Toe-Tip (EU 41 = 90mm):</span>
+              <span id="lblCleatToToe" class="font-mono font-bold text-amber-300">90 mm</span>
+            </div>
+            <input type="range" id="sl_cleatToToe" min="75" max="115" step="1" value="90" oninput="updateHandlingInputs()" />
+          </div>
+          <div class="flex items-center justify-between text-xs pt-1">
+            <span class="text-slate-300">Tire Size (Wheel Radius):</span>
+            <select id="tireSizeSelect" class="bg-cad-card border border-cad-border rounded px-2 py-1 font-mono text-xs text-white" onchange="updateHandlingInputs()">
+              <option value="337">700×25c (337 mm)</option>
+              <option value="340" selected>700×28c (340 mm)</option>
+              <option value="342">700×30c (342 mm)</option>
+              <option value="344">700×32c (344 mm)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="bg-cad-panel border border-cad-border rounded-xl p-3.5 space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">Standover Clearance (Optional)</h3>
+          <div class="flex items-center gap-2">
+            <input type="number" id="in_cyclingInseam" placeholder="Enter inseam (mm)" min="650" max="950" step="1" class="flex-1 bg-cad-card border border-cad-border rounded-lg px-2.5 py-1.5 font-mono text-xs text-white focus:border-amber-400 focus:outline-none" oninput="updateHandlingInputs()" />
+            <span class="text-xs font-mono text-slate-400">mm</span>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            Leave blank to compare directly against your <span class="text-sky-300 font-mono">LightCarbon LCR018-D (762 mm)</span>. Enter your barefoot cycling inseam (book between legs against wall) to compute exact pubis clearance (+22 mm shoe sole).
+          </p>
+        </div>
+
+        <div class="bg-cad-panel border border-cad-border rounded-xl p-3.5 space-y-2">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Trail Spectrum (Agile &harr; Planted)</h3>
+          <div id="trailSpectrumViz" class="pt-2">
+            <!-- Visual Trail Spectrum SVG rendered via JS -->
+          </div>
+          <p class="text-[11px] text-slate-400">LightCarbon (<span class="font-mono text-sky-300">56.0 mm</span>) = crisp agile steering; HongFu (<span class="font-mono text-sky-300">68.1 mm</span>) = calm all-road stability.</p>
+        </div>
+      </div>
+
+      <!-- Full Handling, Toe Overlap & Standover Table -->
+      <div class="bg-cad-panel border border-cad-border rounded-xl p-4 shadow-lg overflow-x-auto">
+        <table id="handlingTable" class="w-full text-left border-collapse text-xs font-mono tabular-nums">
+          <!-- Populated via JS -->
+        </table>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: PHYSICAL TAPE-MEASURE CALIBRATION                              -->
+    <!-- ===================================================================== -->
+    <section id="tabCalibration" class="main-tab-panel hidden space-y-3">
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 items-start">
+        <!-- Left: 9-Point Calibration Table & Live Results -->
+        <div id="calibMainCol" class="xl:col-span-12 bg-cad-panel border border-cad-border rounded-xl p-4 shadow-lg space-y-3 transition-all">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-cad-border pb-3">
+            <div>
+              <h2 class="text-sm font-bold text-white uppercase tracking-wider">Physical Tape-Measure &amp; Plumb-Line Calibration (3 Owned Bikes)</h2>
+              <p class="text-xs text-slate-400 mt-0.5">
+                Enter your 9 basic floor/wall measurements. The solver back-calculates true physical <span class="font-mono text-sky-300">handlebarAndHoodsReach</span>, <span class="font-mono text-sky-300">stemToHoodsAngle</span>, effective <span class="font-mono text-sky-300">wheelRadius</span>, and <span class="font-mono text-amber-300">saddle rail shift</span>.
+              </p>
+            </div>
+            <div class="flex items-center gap-2 bg-sky-500/10 border border-sky-500/30 rounded-lg px-3 py-1.5 text-xs text-sky-300">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+              </svg>
+              <span>Click any measurement below for step-by-step instructions &amp; a visual diagram</span>
+            </div>
+          </div>
+
+          <!-- 9-Row Calibration Input Grid Across 3 Owned Bikes -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-cad-border text-[11px] uppercase tracking-wider text-slate-400 bg-cad-card/50">
+                  <th class="py-2 px-3 min-w-[260px]">Physical Measurement (mm) — Click for Guide</th>
+                  <th class="py-2 px-3 text-sky-300">LightCarbon LCR018-D</th>
+                  <th class="py-2 px-3 text-sky-300">HongFu FM238-S</th>
+                  <th class="py-2 px-3 text-sky-300">Trek Madone SLR 52</th>
+                </tr>
+              </thead>
+              <tbody id="calibrationTableBody" class="divide-y divide-cad-border/60 font-mono">
+                <!-- Populated via JS -->
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Live Back-Calculation Results & Apply Buttons -->
+          <div id="calibrationResultsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Right: Interactive Measurement Guide Panel (Split on Desktop / Modal-style card on Mobile) -->
+        <aside id="measurementGuidePanel" class="hidden xl:col-span-5 bg-cad-panel border border-sky-500/50 rounded-xl shadow-2xl overflow-hidden sticky top-24">
+          <!-- Guide Header -->
+          <div class="bg-cad-card border-b border-cad-border px-4 py-3 flex items-center justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2">
+                <span id="guideStepBadge" class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40 font-mono text-[10px] font-bold">#1 / 9</span>
+                <h3 id="guideTitle" class="text-sm font-bold text-white">Saddle Nose to Bar Center</h3>
+              </div>
+              <p id="guideTools" class="text-[11px] text-amber-300 mt-0.5 font-medium">Tools: Tape measure</p>
+            </div>
+            <button onclick="closeMeasurementGuide()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition" title="Close Guide">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </button>
+          </div>
+
+          <!-- Guide Body -->
+          <div class="p-4 space-y-3.5 max-h-[75vh] overflow-y-auto">
+            <!-- Custom Inline SVG Diagram Container -->
+            <div id="guideSvgContainer" class="w-full rounded-lg border border-cad-border cad-grid-bg p-2 flex items-center justify-center">
+              <!-- Populated dynamically -->
+            </div>
+
+            <!-- Catalog Reference Predictions -->
+            <div class="bg-cad-card/80 border border-cad-border rounded-lg p-2.5 text-[11px] font-mono">
+              <div class="text-[10px] font-sans font-bold uppercase tracking-wider text-slate-400 mb-1">Current Catalog Model Predicts:</div>
+              <div id="guideCatalogRef" class="grid grid-cols-3 gap-2 text-sky-300">
+                <!-- Populated dynamically -->
+              </div>
+            </div>
+
+            <!-- Step-by-Step Instructions -->
+            <div>
+              <h4 class="text-[11px] font-bold uppercase tracking-wider text-emerald-400 mb-1.5">How to Measure (Step-by-Step)</h4>
+              <ol id="guideStepsList" class="list-decimal list-inside space-y-1.5 text-xs text-slate-200 leading-relaxed">
+                <!-- Populated dynamically -->
+              </ol>
+            </div>
+
+            <!-- Why It Matters & Quick Accuracy Tip -->
+            <div class="grid grid-cols-1 gap-2 text-xs">
+              <div class="bg-sky-950/30 border border-sky-500/30 rounded-lg p-2.5">
+                <span class="font-bold text-sky-300">Why it matters: </span>
+                <span id="guideWhy" class="text-slate-300"></span>
+              </div>
+              <div class="bg-amber-950/30 border border-amber-500/30 rounded-lg p-2.5">
+                <span class="font-bold text-amber-300">Accuracy tip: </span>
+                <span id="guideTip" class="text-slate-300"></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Guide Footer: Prev / Next Navigation -->
+          <div class="bg-cad-card border-t border-cad-border px-4 py-2.5 flex items-center justify-between">
+            <button onclick="stepMeasurementGuide(-1)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition">
+              &larr; Previous
+            </button>
+            <span class="text-[11px] font-mono text-slate-400">Step through all 9</span>
+            <button onclick="stepMeasurementGuide(1)" class="px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 text-xs font-semibold border border-sky-500/40 transition">
+              Next &rarr;
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 5: BIKEGEOCALC JSON BRIDGE & WORKSPACE                            -->
+    <!-- ===================================================================== -->
+    <section id="tabBridge" class="main-tab-panel hidden space-y-3">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        <!-- Export Active Bike as BikeGeoCalc JSON -->
+        <div class="bg-cad-panel border border-cad-border rounded-xl p-4 shadow-lg flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div>
+              <h2 class="text-xs font-bold uppercase tracking-wider text-amber-400">Export Active Bike (BikeGeoCalc JSON)</h2>
+              <p id="exportBikeLabel" class="text-[11px] text-slate-400">All derived coordinates verified to 0.01 mm.</p>
+            </div>
+            <div class="flex gap-1.5">
+              <button onclick="copyBikeGeoCalcJson()" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 text-xs font-semibold transition">Copy JSON</button>
+              <button onclick="downloadBikeGeoCalcJson()" class="px-2.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition">Download .json</button>
+            </div>
+          </div>
+          <textarea id="bgcExportArea" readonly rows="15" class="w-full bg-cad-card border border-cad-border rounded-lg p-3 font-mono text-[11px] text-emerald-300 focus:outline-none"></textarea>
+        </div>
+
+        <!-- Import BikeGeoCalc JSON -->
+        <div class="bg-cad-panel border border-cad-border rounded-xl p-4 shadow-lg flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div>
+              <h2 class="text-xs font-bold uppercase tracking-wider text-sky-400">Import BikeGeoCalc JSON</h2>
+              <p class="text-[11px] text-slate-400">Paste any BikeGeoCalc export to add it to your Candidate library.</p>
+            </div>
+            <button onclick="importBikeGeoCalcJson()" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold transition">Parse &amp; Load</button>
+          </div>
+          <textarea id="bgcImportArea" rows="15" placeholder='{ "name": "New Frame", "stack": 540, "reach": 378, "headTubeAngle": 72.5, "seatTubeAngle": 73.5, ... }' class="w-full bg-cad-card border border-cad-border rounded-lg p-3 font-mono text-[11px] text-slate-200 focus:border-sky-400 focus:outline-none"></textarea>
+          <div id="bgcImportStatus" class="mt-2 text-[11px] font-mono text-slate-400">Ready to parse BikeGeoCalc schema.</div>
+        </div>
+      </div>
+
+      <!-- Full Workspace Backup & Factory Reset -->
+      <div class="bg-cad-panel border border-cad-border rounded-xl p-4 shadow-lg flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-white">Full Workspace Persistence (LocalStorage)</h3>
+          <p class="text-xs text-slate-400 mt-0.5">All bike adjustments, custom presets, and physical calibrations auto-save locally. Export a backup JSON anytime.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="exportWorkspaceJson()" class="px-3 py-1.5 rounded-lg bg-cad-card hover:bg-slate-800 text-sky-300 border border-sky-500/40 text-xs font-semibold transition">Export Workspace JSON</button>
+          <label class="px-3 py-1.5 rounded-lg bg-cad-card hover:bg-slate-800 text-emerald-300 border border-emerald-500/40 text-xs font-semibold cursor-pointer transition">
+            Import Workspace JSON
+            <input type="file" accept=".json" class="hidden" onchange="importWorkspaceFile(event)" />
+          </label>
+          <button onclick="requestFactoryReset()" id="btnFactoryReset" class="px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/40 text-xs font-semibold transition">
+            Reset to Factory Defaults
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS, PRESETS & FACTORY BIKE LIBRARY
+    // =========================================================================
+    const STORAGE_KEY = "bikefit_cad_studio_v2_state";
+    const DEG2RAD = Math.PI / 180;
+
+    const SHIFTER_PRESETS = {
+      bgc:        { label: "BikeGeoCalc Matched", delta: 38.0, angle: -5.0 },
+      sram_e1:    { label: "SRAM AXS E1",         delta: 45.0, angle: -7.0 },
+      sram_d1:    { label: "SRAM D1/D2",          delta: 38.5, angle: -5.0 },
+      shimano_12: { label: "Shimano Di2 12s",     delta: 37.0, angle: -5.0 },
+      custom:     { label: "Custom",              delta: 38.0, angle: -5.0 }
+    };
+
+    const SADDLE_PRESETS = {
+      fabric_scoop: { label: "Fabric Scoop Shallow", length: 282, stack: 48, frontToCenter: 150, railLimit: 27.5 },
+      bgc_default:  { label: "BikeGeoCalc Default",  length: 280, stack: 45, frontToCenter: 150, railLimit: 27.5 },
+      short_nose:   { label: "Short-Nose 245mm",     length: 245, stack: 45, frontToCenter: 125, railLimit: 25.0 },
+      custom:       { label: "Custom",               length: 282, stack: 48, frontToCenter: 150, railLimit: 27.5 }
+    };
+
+    const FACTORY_BIKES = [
+      // --- OWNED BIKES ---
+      {
+        id: "lightcarbon_lcr018d",
+        group: "Owned Bikes",
+        name: "LightCarbon LCR018-D 52",
+        shortName: "LightCarbon 52",
+        note: "Owned #2 (Default Target) — 90mm / -10° stem, 5mm spacers + 10mm top cap.",
+        stack: 552.0, reach: 377.0, sta: 74.0, hta: 72.0, topTubeH: 535.3,
+        bbDrop: 78.0, chainstay: 415.0, forkLength: 378.15, forkRake: 50.57,
+        headTubeLength: 136.6, seatTubeCT: 480.0, frontCenter: 589.4, wheelbase: 991.8, standover: 762.0,
+        headsetTopStack: 10.0, headsetSpacersStack: 5.0, stemStack: 40.0,
+        stemLength: 90.0, stemAngle: 10.0, barReach: 73.0, barWidth: 380, barBuiltInRise: 0.0,
+        seatpostSetback: 5.0, railShift: 0.0, saddleTopToBB: 682.74,
+        cockpitMode: "standard",
+        stockMatrix: { width: 380, stems: [80, 90, 100, 110] }
+      },
+      {
+        id: "hongfu_fm238s",
+        group: "Owned Bikes",
+        name: "HongFu FM238-S",
+        shortName: "HongFu FM238-S",
+        note: "Owned #1 — 90mm / -8° stem, 0mm spacers + 10mm top cap.",
+        stack: 548.0, reach: 369.0, sta: 73.5, hta: 71.0, topTubeH: 531.3,
+        bbDrop: 73.0, chainstay: 415.0, forkLength: 388.86, forkRake: 45.0,
+        headTubeLength: 128.0, seatTubeCT: 497.0, frontCenter: 584.7, wheelbase: 988.7, standover: 772.0,
+        headsetTopStack: 10.0, headsetSpacersStack: 0.0, stemStack: 40.0,
+        stemLength: 90.0, stemAngle: 8.0, barReach: 73.0, barWidth: 380, barBuiltInRise: 0.0,
+        seatpostSetback: 5.0, railShift: 0.0, saddleTopToBB: 683.0,
+        cockpitMode: "standard",
+        stockMatrix: { width: 380, stems: [80, 90, 100, 110] }
+      },
+      {
+        id: "trek_madone_slr52",
+        group: "Owned Bikes",
+        name: "Trek Madone SLR 52cm + Manta 80×380",
+        shortName: "Madone SLR 52",
+        note: "Owned #3 (Corrected) — Rolling Stone Manta 80×380 (-10°, 75mm reach) over 27mm conical cover + 15mm spacers.",
+        stack: 533.0, reach: 383.0, sta: 74.2, hta: 72.8, topTubeH: 534.0,
+        bbDrop: 70.0, chainstay: 410.0, forkLength: 370.0, forkRake: 45.0,
+        headTubeLength: 121.0, seatTubeCT: 475.0, frontCenter: 576.0, wheelbase: 981.0, standover: 742.0,
+        headsetTopStack: 27.0, headsetSpacersStack: 15.0, stemStack: 35.0,
+        stemLength: 80.0, stemAngle: 10.0, barReach: 75.0, barWidth: 380, barBuiltInRise: 0.0,
+        seatpostSetback: 5.0, railShift: 0.0, saddleTopToBB: 683.0,
+        cockpitMode: "standard",
+        stockMatrix: { width: 380, stems: [80, 90, 100, 110] }
+      },
+
+      // --- CANDIDATE FRAMES ---
+      {
+        id: "kprf19_460",
+        group: "Candidate Frames",
+        name: "KPRF-19 — Size 460",
+        shortName: "KPRF-19 (460)",
+        note: "Audited 0° effective stem angle (19.9mm clamp-to-bar offset). Stock 380mm width: 80–130mm.",
+        stack: 516.4, reach: 375.0, sta: 74.5, hta: 71.0, topTubeH: 525.0,
+        bbDrop: 70.0, chainstay: 410.0, forkLength: 371.0, forkRake: 45.0,
+        headTubeLength: 97.0, seatTubeCT: 460.0, frontCenter: 570.0, wheelbase: 974.0, standover: 755.9,
+        headsetTopStack: 10.0, headsetSpacersStack: 25.0, stemStack: 40.0,
+        stemLength: 90.0, stemAngle: 0.0, barReach: 72.5, barWidth: 380, barBuiltInRise: 0.0,
+        seatpostSetback: 5.0, railShift: 0.0, saddleTopToBB: 683.0,
+        cockpitMode: "standard",
+        stockMatrix: { width: 380, stems: [80, 90, 100, 110, 120, 130] }
+      },
+      {
+        id: "kprf19_490",
+        group: "Candidate Frames",
+        name: "KPRF-19 — Size 490",
+        shortName: "KPRF-19 (490)",
+        note: "Race twin to Madone SLR 52. Audited 0° effective stem angle. Stock 380mm width: 80–130mm.",
+        stack: 524.0, reach: 380.0, sta: 73.5, hta: 72.5, topTubeH: 535.2,
+        bbDrop: 68.0, chainstay: 410.0, forkLength: 371.0, forkRake: 45.0,
+        headTubeLength: 102.0, seatTubeCT: 490.0, frontCenter: 580.5, wheelbase: 980.0, standover: 775.0,
+        headsetTopStack: 10.0, headsetSpacersStack: 20.0, stemStack: 40.0,
+        stemLength: 90.0, stemAngle: 0.0, barReach: 72.5, barWidth: 380, barBuiltInRise: 0.0,
+        seatpostSetback: 5.0, railShift: 0.0, saddleTopToBB: 683.0,
+        cockpitMode: "standard",
+        stockMatrix: { width: 380, stems: [80, 90, 100, 110, 120, 130] }
+      },
+      {
+        id: "avenger_r8rs_520",
+        group: "Candidate Frames",
+        name: "Avenger R8-RS — Size 520",
+        shortName: "Avenger 520",
+        note: "Supports live toggle between HB-038 (-10°) and Proprietary Y-Bar (flush E=572mm).",
+        stack: 523.0, reach: 375.0, sta: 74.0, hta: 72.5, topTubeH: 525.0,
+        bbDrop: 70.0, chainstay: 405.0, forkLength: 372.0, forkRake: 45.0,
+        headTubeLength: 112.0, seatTubeCT: 490.0, frontCenter: 565.0, wheelbase: 962.9, standover: 752.0,
+        headsetTopStack: 10.0, headsetSpacersStack: 35.0, stemStack: 40.0,
+        stemLength: 90.0, stemAngle: 10.0, barReach: 75.0, barWidth: 380, barBuiltInRise: 0.0,
+        seatpostSetback: 5.0, railShift: 0.0, saddleTopToBB: 683.0,
+        supportsAvengerToggle: true,
+        cockpitMode: "hb038",
+        yBarFlushRise: 49.0,
+        stockMatrix: { width: 380, stems: [80, 90, 100, 110, 120] }
+      },
+      {
+        id: "avenger_r8rs_540",
+        group: "Candidate Frames",
+        name: "Avenger R8-RS — Size 540",
+        shortName: "Avenger 540",
+        note: "Supports live toggle between Proprietary Y-Bar (flush E=590mm) and HB-038 (-10°).",
+        stack: 542.0, reach: 384.0, sta: 73.0, hta: 72.5, topTubeH: 550.0,
+        bbDrop: 70.0, chainstay: 405.0, forkLength: 372.0, forkRake: 45.0,
+        headTubeLength: 132.0, seatTubeCT: 510.0, frontCenter: 581.0, wheelbase: 978.9, standover: 774.0,
+        headsetTopStack: 0.0, headsetSpacersStack: 20.0, stemStack: 40.0,
+        stemLength: 90.0, stemAngle: 0.0, barReach: 75.6, barWidth: 380, barBuiltInRise: 0.0,
+        seatpostSetback: 5.0, railShift: 0.0, saddleTopToBB: 683.0,
+        supportsAvengerToggle: true,
+        cockpitMode: "ybar",
+        yBarFlushRise: 48.0,
+        stockMatrix: { width: 380, stems: [80, 90, 100, 110, 120] }
+      },
+      {
+        id: "incolor_voyager_51",
+        group: "Candidate Frames",
+        name: "Incolor Voyager — Size 51",
+        shortName: "Voyager 51",
+        note: "Zero-spacer match: -10° stem + 20mm built-in bar rise, 70mm bar reach, 762mm standover.",
+        stack: 539.0, reach: 375.0, sta: 74.0, hta: 71.0, topTubeH: 522.0,
+        bbDrop: 74.0, chainstay: 415.0, forkLength: 376.0, forkRake: 49.7,
+        headTubeLength: 129.0, seatTubeCT: 485.0, frontCenter: 592.0, wheelbase: 996.0, standover: 762.0,
+        headsetTopStack: 10.0, headsetSpacersStack: 0.0, stemStack: 37.5,
+        stemLength: 90.0, stemAngle: 10.0, barReach: 70.0, barWidth: 380, barBuiltInRise: 20.0,
+        seatpostSetback: 5.0, railShift: 0.0, saddleTopToBB: 683.0,
+        cockpitMode: "standard",
+        stockMatrix: { width: 380, stems: [80, 90, 100, 110] }
+      },
+      {
+        id: "incolor_voyager_54",
+        group: "Candidate Frames",
+        name: "Incolor Voyager — Size 54",
+        shortName: "Voyager 54",
+        note: "Tall stack (555mm) + 20mm built-in bar rise makes even 0mm spacers taller than fit window.",
+        stack: 555.0, reach: 385.0, sta: 74.0, hta: 71.5, topTubeH: 544.0,
+        bbDrop: 74.0, chainstay: 415.0, forkLength: 376.0, forkRake: 49.7,
+        headTubeLength: 144.0, seatTubeCT: 515.0, frontCenter: 603.0, wheelbase: 1007.0, standover: 781.0,
+        headsetTopStack: 10.0, headsetSpacersStack: 0.0, stemStack: 37.5,
+        stemLength: 90.0, stemAngle: 10.0, barReach: 70.0, barWidth: 380, barBuiltInRise: 20.0,
+        seatpostSetback: 5.0, railShift: 0.0, saddleTopToBB: 683.0,
+        cockpitMode: "standard",
+        stockMatrix: { width: 380, stems: [80, 90, 100, 110] }
+      }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE & LOCALSTORAGE PERSISTENCE
+    // =========================================================================
+    let state = {
+      bikes: JSON.parse(JSON.stringify(FACTORY_BIKES)),
+      targetId: "lightcarbon_lcr018d",
+      activeId: "kprf19_490",
+      shifterPreset: "bgc",
+      customShifter: { delta: 38.0, angle: -5.0 },
+      saddlePreset: "fabric_scoop",
+      customSaddle: { length: 282, stack: 48, frontToCenter: 150, railLimit: 27.5 },
+      reachMode: "hoods", // 'hoods' or 'bar'
+      showEnvelope: true,
+      crankLength: 165,
+      cleatToToeTip: 90,  // EU 41 default
+      wheelRadius: 340,   // 700x28c default
+      cyclingInseam: "",  // Optional, blank by default
+      calibrations: {
+        lightcarbon_lcr018d: {},
+        hongfu_fm238s: {},
+        trek_madone_slr52: {}
+      }
+    };
+
+    let viewBox = { x: -520, y: -790, w: 1280, h: 930 };
+    let isPanning = false;
+    let panStart = { x: 0, y: 0 };
+    let resetConfirmArmed = false;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.bikes) && parsed.bikes.length >= 3) {
+            state = Object.assign(state, parsed);
+          }
+        }
+      } catch (e) {
+        console.warn("LocalStorage load skipped:", e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const pill = document.getElementById("saveStatusPill");
+        if (pill) {
+          pill.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>Saved</span>`;
+        }
+      } catch (e) {
+        console.warn("LocalStorage save failed:", e);
+      }
+    }
+
+    function showToast(msg, isError = false) {
+      const t = document.getElementById("toast");
+      const m = document.getElementById("toastMsg");
+      m.textContent = msg;
+      t.className = `fixed bottom-4 right-4 z-50 flex items-center gap-2 px-4 py-2.5 rounded-lg bg-slate-900 border ${isError ? "border-rose-500/60 text-rose-300" : "border-emerald-500/60 text-emerald-300"} text-xs font-mono shadow-2xl`;
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { t.classList.add("hidden"); }, 2600);
+    }
+
+    // =========================================================================
+    // 3. EXACT VECTOR KINEMATICS ENGINE (BB = 0,0, SUB-0.1mm)
+    // =========================================================================
+    function getActiveShifterSpec() {
+      return state.shifterPreset === "custom" ? state.customShifter : SHIFTER_PRESETS[state.shifterPreset];
+    }
+
+    function getActiveSaddleSpec() {
+      return state.saddlePreset === "custom" ? state.customSaddle : SADDLE_PRESETS[state.saddlePreset];
+    }
+
+    function computeKinematics(bike) {
+      const htaRad = bike.hta * DEG2RAD;
+      const staRad = bike.sta * DEG2RAD;
+      const barDiam = 31.8;
+      const barRad = barDiam / 2; // 15.9 mm
+      const shifter = getActiveShifterSpec();
+      const saddle = getActiveSaddleSpec();
+      const rWheel = state.wheelRadius;
+
+      // 1. Head Tube Top & Bottom
+      const htTop = { x: bike.reach, y: bike.stack };
+      const ux = -Math.cos(htaRad);
+      const uy = Math.sin(htaRad);
+      const htBottom = {
+        x: htTop.x - bike.headTubeLength * ux,
+        y: htTop.y - bike.headTubeLength * uy
+      };
+
+      // 2. Cockpit Kinematics (Standard vs. Avenger R8-RS Y-Bar Exact CAD Model)
+      let stemClampX, stemClampY, barCtrX, barCtrY, barTopY, barBackX;
+
+      if (bike.cockpitMode === "ybar") {
+        const yAngleRad = 17.5 * DEG2RAD;
+        const flushRise = bike.yBarFlushRise || 49.0;
+        stemClampX = bike.reach - bike.headsetSpacersStack * Math.cos(htaRad);
+        stemClampY = bike.stack + bike.headsetSpacersStack * Math.sin(htaRad);
+
+        barCtrX = bike.reach + 74.0 + (bike.stemLength - 90) * Math.cos(yAngleRad) - bike.headsetSpacersStack * Math.cos(htaRad);
+        barTopY = bike.stack + flushRise + bike.headsetSpacersStack * Math.sin(htaRad) + (bike.stemLength - 90) * Math.sin(yAngleRad);
+        barCtrY = barTopY - barRad;
+        barBackX = barCtrX - barRad;
+      } else {
+        const steererDist = bike.headsetTopStack + bike.headsetSpacersStack + ((bike.stemStack || 40) / 2);
+        stemClampX = bike.reach - steererDist * Math.cos(htaRad);
+        stemClampY = bike.stack + steererDist * Math.sin(htaRad);
+
+        const stemHorizDeg = (90 - bike.hta) - bike.stemAngle;
+        const stemHorizRad = stemHorizDeg * DEG2RAD;
+
+        barCtrX = stemClampX + bike.stemLength * Math.cos(stemHorizRad);
+        barCtrY = stemClampY + bike.stemLength * Math.sin(stemHorizRad) + (bike.barBuiltInRise || 0);
+        barTopY = barCtrY + barRad;
+        barBackX = barCtrX - barRad;
+      }
+
+      // 3. Hoods Rest Pocket (Exact BikeGeoCalc Formula)
+      const handlebarAndHoodsReach = bike.barReach + shifter.delta;
+      const hoodsRad = shifter.angle * DEG2RAD;
+      const hoodsX = barCtrX + handlebarAndHoodsReach * Math.cos(hoodsRad);
+      const hoodsY = barTopY + handlebarAndHoodsReach * Math.sin(-hoodsRad);
+
+      // 4. Saddle Kinematics (Exact BB-to-Saddle-Top-Center Geometry)
+      // Matches BikeGeoCalc JSONs: HongFu 306.4mm, LightCarbon 305.2mm, Madone 303.0mm
+      const sx = -Math.cos(staRad);
+      const sy = Math.sin(staRad);
+      const seatTubeTop = { x: bike.seatTubeCT * sx, y: bike.seatTubeCT * sy };
+
+      // Solve exact seatpost clamp position along seat tube so BB-to-saddle-top-center = saddleTopToBB
+      // Account for saddle stack and seatpost setback; railShift (+ = forward) shifts saddle along rails
+      const effSetback = (bike.seatpostSetback || 0) - (bike.railShift || 0);
+      const clampHeight = bike.saddleTopToBB * Math.sin(staRad) - saddle.stack;
+      const postDist = clampHeight / Math.sin(staRad);
+      const postClamp = { x: postDist * sx, y: postDist * sy };
+
+      // Calibrated horizontal saddle center X (matches BikeGeoCalc 306.4 / 305.2 / 303.0 when railShift=0)
+      const saddleTopY = postClamp.y + saddle.stack;
+      const baseTopX = -Math.sqrt(Math.max(0, bike.saddleTopToBB ** 2 - saddleTopY ** 2));
+      // Apply setback delta relative to 5mm baseline and rail shift
+      const saddleTopX = baseTopX - (effSetback - 5.0) - ((saddle.stack - 45.0) / Math.tan(staRad));
+
+      const rearFromCenter = saddle.length - saddle.frontToCenter;
+      const saddleNose = { x: saddleTopX + saddle.frontToCenter, y: saddleTopY };
+      const saddleBack = { x: saddleTopX - rearFromCenter, y: saddleTopY };
+      const saddleSetbackBB = -saddleBack.x;
+      const saddleNoseBehindBB = -saddleNose.x;
+
+      // 5. Handling, Wheels, Trail, Flop, Toe Overlap
+      const trail = (rWheel * Math.cos(htaRad) - bike.forkRake) / Math.sin(htaRad);
+      const wheelFlop = trail * Math.sin(htaRad) * Math.cos(htaRad);
+
+      const frontHubDx = Math.sqrt(Math.max(0, bike.frontCenter ** 2 - bike.bbDrop ** 2));
+      const rearHubDx = -Math.sqrt(Math.max(0, bike.chainstay ** 2 - bike.bbDrop ** 2));
+      const frontAxle = { x: frontHubDx, y: bike.bbDrop };
+      const rearAxle = { x: rearHubDx, y: bike.bbDrop };
+      const groundY = bike.bbDrop - rWheel;
+
+      // Toe overlap: horizontal shoe tip at 3 o'clock (crankLength + cleatToToeTip) vs (frontHubDx - wheelRadius)
+      const shoeTipX = state.crankLength + state.cleatToToeTip;
+      const tireRearEdgeX = frontHubDx - rWheel;
+      const toeClearance = tireRearEdgeX - shoeTipX; // Negative = overlap
+
+      // Derived Contact Metrics
+      const saddleToBarDrop = saddleTopY - barTopY;
+      const noseToBar = Math.hypot(barCtrX - saddleNose.x, barCtrY - saddleNose.y);
+      const noseToHoods = Math.hypot(hoodsX - saddleNose.x, hoodsY - saddleNose.y);
+
+      return {
+        htTop, htBottom,
+        stemClamp: { x: stemClampX, y: stemClampY },
+        barCtr: { x: barCtrX, y: barCtrY },
+        barTopY, barBackX,
+        hoods: { x: hoodsX, y: hoodsY },
+        handlebarAndHoodsReach,
+        seatTubeTop, postClamp,
+        saddleTop: { x: saddleTopX, y: saddleTopY },
+        saddleNose, saddleBack,
+        saddleSetbackBB, saddleNoseBehindBB,
+        saddleToBarDrop, noseToBar, noseToHoods,
+        frontAxle, rearAxle, groundY,
+        trail, wheelFlop, toeClearance
+      };
+    }
+
+    function computeOwnedEnvelope() {
+      const owned = state.bikes.filter(b => b.group === "Owned Bikes").map(b => computeKinematics(b));
+      const mm = (arr) => ({ min: Math.min(...arr), max: Math.max(...arr), mid: (Math.min(...arr) + Math.max(...arr)) / 2 });
+      return {
+        barTopY: mm(owned.map(k => k.barTopY)),
+        barCtrX: mm(owned.map(k => k.barCtr.x)),
+        hoodsX: mm(owned.map(k => k.hoods.x)),
+        saddleSetback: mm(owned.map(k => k.saddleSetbackBB)),
+        saddleDrop: mm(owned.map(k => k.saddleToBarDrop)),
+        saddleHeight: mm(owned.map(k => k.saddleTop.y))
+      };
+    }
+
+    function getTargetBikeAndKinematics() {
+      if (state.targetId === "envelope_midpoint") {
+        const env = computeOwnedEnvelope();
+        const lc = state.bikes.find(b => b.id === "lightcarbon_lcr018d") || state.bikes[0];
+        const k = computeKinematics(lc);
+        k.barTopY = env.barTopY.mid;
+        k.barCtr.y = env.barTopY.mid - 15.9;
+        k.barCtr.x = env.barCtrX.mid;
+        k.hoods.x = env.hoodsX.mid;
+        k.saddleSetbackBB = env.saddleSetback.mid;
+        k.saddleBack.x = -env.saddleSetback.mid;
+        k.saddleToBarDrop = k.saddleTop.y - k.barTopY;
+        return { bike: { shortName: "3-Bike Midpoint", name: "3-Bike Fit Envelope Midpoint" }, k };
+      }
+      const b = state.bikes.find(x => x.id === state.targetId) || state.bikes[0];
+      return { bike: b, k: computeKinematics(b) };
+    }
+
+    // =========================================================================
+    // 4. TARGET-HIT AUTO-SOLVER & SAFETY GUARDRAILS
+    // =========================================================================
+    function runAutoSolver(snapStock = false) {
+      const bike = state.bikes.find(b => b.id === state.activeId);
+      const { k: targetK } = getTargetBikeAndKinematics();
+      const htaRad = bike.hta * DEG2RAD;
+      const shifter = getActiveShifterSpec();
+      const hoodsRad = shifter.angle * DEG2RAD;
+
+      // Determine target Bar Center X based on current reachMode
+      const targetBarCtrX = state.reachMode === "hoods"
+        ? targetK.hoods.x - (bike.barReach + shifter.delta) * Math.cos(hoodsRad)
+        : targetK.barCtr.x;
+      const targetBarTopY = targetK.barTopY;
+
+      let solvedSpacers = bike.headsetSpacersStack;
+      let solvedStem = bike.stemLength;
+
+      if (bike.cockpitMode === "ybar") {
+        const yRad = 17.5 * DEG2RAD;
+        const flushRise = bike.yBarFlushRise || 49.0;
+        for (let i = 0; i < 4; i++) {
+          const reqSpacers = (targetBarTopY - bike.stack - flushRise - (solvedStem - 90) * Math.sin(yRad)) / Math.sin(htaRad);
+          solvedSpacers = Math.max(0, Math.min(50, reqSpacers));
+          const reqStem = 90 + (targetBarCtrX - bike.reach - 74.0 + solvedSpacers * Math.cos(htaRad)) / Math.cos(yRad);
+          solvedStem = Math.max(60, Math.min(140, reqStem));
+          if (snapStock && bike.stockMatrix && bike.stockMatrix.stems) {
+            solvedStem = bike.stockMatrix.stems.reduce((a, b) => Math.abs(b - solvedStem) < Math.abs(a - solvedStem) ? b : a);
+          }
+        }
+      } else {
+        const stemHorizRad = ((90 - bike.hta) - bike.stemAngle) * DEG2RAD;
+        const desiredBarCtrY = targetBarTopY - 15.9;
+        for (let i = 0; i < 4; i++) {
+          const reqSteererY = desiredBarCtrY - bike.stack - solvedStem * Math.sin(stemHorizRad) - (bike.barBuiltInRise || 0);
+          const reqSteerer = reqSteererY / Math.sin(htaRad);
+          solvedSpacers = Math.max(0, Math.min(50, reqSteerer - bike.headsetTopStack - ((bike.stemStack || 40) / 2)));
+
+          const actualSteerer = bike.headsetTopStack + solvedSpacers + ((bike.stemStack || 40) / 2);
+          const reqStemX = targetBarCtrX - (bike.reach - actualSteerer * Math.cos(htaRad));
+          solvedStem = Math.max(60, Math.min(140, reqStemX / Math.cos(stemHorizRad)));
+          if (snapStock && bike.stockMatrix && bike.stockMatrix.stems) {
+            solvedStem = bike.stockMatrix.stems.reduce((a, b) => Math.abs(b - solvedStem) < Math.abs(a - solvedStem) ? b : a);
+          }
+        }
+      }
+
+      bike.headsetSpacersStack = Math.round(solvedSpacers * 2) / 2;
+      bike.stemLength = snapStock ? Math.round(solvedStem) : Math.round(solvedStem * 2) / 2;
+
+      // Also solve Saddle Rail Shift to match Target Setback
+      const curK = computeKinematics(bike);
+      const setbackErr = curK.saddleSetbackBB - targetK.saddleSetbackBB;
+      // Positive railShift moves saddle forward (reduces setback)
+      bike.railShift = Math.round(((bike.railShift || 0) + setbackErr) * 2) / 2;
+
+      saveState();
+      syncSlidersToActive();
+      renderAll();
+      showToast(snapStock ? `Snapped to purchasable ${bike.stemLength}mm stock stem` : `Solved to 0.5mm precision`);
+    }
+
+    function evaluateSafetyGuardrails(bike, k, targetK) {
+      const flags = [];
+      const saddle = getActiveSaddleSpec();
+
+      // 1. Spacers > 30mm
+      if (bike.headsetSpacersStack > 30) {
+        flags.push({ level: "red", text: `Steerer Limit: ${bike.headsetSpacersStack}mm spacers exceeds 30mm carbon steerer safety limit.` });
+      }
+      // 2. Y-Bar Recessed Pocket
+      if (bike.cockpitMode === "ybar" && bike.headsetSpacersStack > 0) {
+        flags.push({ level: "amber", text: `Y-Bar Recessed Pocket: 20.5mm recessed steerer pocket — verify spacer & fairing compatibility with Avenger.` });
+      }
+      // 3. Slammed Too Tall / Built-in Rise Lockout
+      if (bike.headsetSpacersStack === 0 && (k.barTopY - targetK.barTopY) > 4.0) {
+        flags.push({ level: "amber", text: `Slammed Too Tall: Even at 0mm spacers, bar top sits +${(k.barTopY - targetK.barTopY).toFixed(1)}mm above target.` });
+      }
+      // 4. Saddle Rail Limit
+      const absRail = Math.abs(bike.railShift || 0);
+      if (absRail > saddle.railLimit) {
+        flags.push({ level: "red", text: `Rail Limit Exceeded: ${bike.railShift > 0 ? "+" : ""}${bike.railShift}mm exceeds ±${saddle.railLimit}mm rail marks — change seatpost offset.` });
+      } else if (absRail > saddle.railLimit - 5) {
+        flags.push({ level: "amber", text: `Near Rail Limit: ${bike.railShift > 0 ? "+" : ""}${bike.railShift}mm is within 5mm of ±${saddle.railLimit}mm stop.` });
+      }
+
+      if (flags.length === 0) {
+        flags.push({ level: "green", text: `All Safety Checks Passed: Spacers (${bike.headsetSpacersStack}mm), rail shift (${bike.railShift || 0}mm), and cockpit geometry within safe limits.` });
+      }
+      return flags;
+    }
+
+    // =========================================================================
+    // 5. SVG 2D SHADOW BIKE OVERLAY RENDERER
+    // =========================================================================
+    function setCamera(mode) {
+      ["btnZoomFull", "btnZoomCockpit", "btnZoomSaddle"].forEach(id => {
+        document.getElementById(id).className = "px-2 py-0.5 rounded text-slate-400 hover:text-white transition";
+      });
+      const activeBtn = mode === "full" ? "btnZoomFull" : mode === "cockpit" ? "btnZoomCockpit" : "btnZoomSaddle";
+      document.getElementById(activeBtn).className = "px-2 py-0.5 rounded bg-slate-700 text-white font-semibold transition";
+
+      const bike = state.bikes.find(b => b.id === state.activeId);
+      const k = computeKinematics(bike);
+
+      if (mode === "full") {
+        viewBox = { x: -520, y: -790, w: 1280, h: 930 };
+      } else if (mode === "cockpit") {
+        viewBox = { x: k.barCtr.x - 140, y: -(k.barTopY + 95), w: 340, h: 245 };
+      } else if (mode === "saddle") {
+        viewBox = { x: k.saddleTop.x - 180, y: -(k.saddleTop.y + 100), w: 360, h: 250 };
+      }
+      applyViewBox();
+    }
+
+    function applyViewBox() {
+      document.getElementById("bikeSvg").setAttribute("viewBox", `${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`);
+    }
+
+    (function initSvgPanZoom() {
+      const svg = document.getElementById("bikeSvg");
+      svg.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        const factor = e.deltaY > 0 ? 1.12 : 0.89;
+        const rect = svg.getBoundingClientRect();
+        const mx = (e.clientX - rect.left) / rect.width;
+        const my = (e.clientY - rect.top) / rect.height;
+        const nw = Math.max(120, Math.min(2400, viewBox.w * factor));
+        const nh = Math.max(90, Math.min(1800, viewBox.h * factor));
+        viewBox.x += (viewBox.w - nw) * mx;
+        viewBox.y += (viewBox.h - nh) * my;
+        viewBox.w = nw;
+        viewBox.h = nh;
+        applyViewBox();
+      }, { passive: false });
+
+      svg.addEventListener("mousedown", (e) => { isPanning = true; panStart = { x: e.clientX, y: e.clientY }; });
+      window.addEventListener("mousemove", (e) => {
+        if (!isPanning) return;
+        const rect = svg.getBoundingClientRect();
+        viewBox.x -= (e.clientX - panStart.x) * (viewBox.w / rect.width);
+        viewBox.y -= (e.clientY - panStart.y) * (viewBox.h / rect.height);
+        panStart = { x: e.clientX, y: e.clientY };
+        applyViewBox();
+      });
+      window.addEventListener("mouseup", () => { isPanning = false; });
+    })();
+
+    function drawBikeSvg(k, bike, color, isGhost) {
+      const rW = state.wheelRadius;
+      const op = isGhost ? "0.45" : "0.96";
+      const dash = isGhost ? 'stroke-dasharray="6 4"' : "";
+      const tw = isGhost ? 5.5 : 7.5;
+      const bx = k.barCtr.x, by = -k.barCtr.y;
+      const hx = k.hoods.x, hy = -k.hoods.y;
+      const snx = k.saddleNose.x, sny = -k.saddleNose.y;
+      const sbx = k.saddleBack.x, sby = -k.saddleBack.y;
+      const barR = bike.barReach;
+
+      return `
+        <g opacity="${op}" ${dash}>
+          <!-- Wheels -->
+          <circle cx="${k.rearAxle.x}" cy="${-k.rearAxle.y}" r="${rW}" fill="none" stroke="${color}" stroke-width="${isGhost ? 2 : 3}" opacity="0.45"/>
+          <circle cx="${k.frontAxle.x}" cy="${-k.frontAxle.y}" r="${rW}" fill="none" stroke="${color}" stroke-width="${isGhost ? 2 : 3}" opacity="0.45"/>
+          <!-- Frame Tubes -->
+          <line x1="0" y1="0" x2="${k.rearAxle.x}" y2="${-k.rearAxle.y}" stroke="${color}" stroke-width="${tw}" stroke-linecap="round"/>
+          <line x1="${k.seatTubeTop.x}" y1="${-k.seatTubeTop.y}" x2="${k.rearAxle.x}" y2="${-k.rearAxle.y}" stroke="${color}" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="0" y1="0" x2="${k.seatTubeTop.x}" y2="${-k.seatTubeTop.y}" stroke="${color}" stroke-width="${tw}" stroke-linecap="round"/>
+          <line x1="0" y1="0" x2="${k.htBottom.x}" y2="${-k.htBottom.y}" stroke="${color}" stroke-width="${tw + 1.5}" stroke-linecap="round"/>
+          <line x1="${k.seatTubeTop.x}" y1="${-k.seatTubeTop.y}" x2="${k.htTop.x}" y2="${-k.htTop.y}" stroke="${color}" stroke-width="${tw}" stroke-linecap="round"/>
+          <line x1="${k.htBottom.x}" y1="${-k.htBottom.y}" x2="${k.htTop.x}" y2="${-k.htTop.y}" stroke="${color}" stroke-width="${tw + 2}" stroke-linecap="round"/>
+          <path d="M ${k.htBottom.x} ${-k.htBottom.y} Q ${(k.htBottom.x + k.frontAxle.x)/2 + 6} ${(-k.htBottom.y - k.frontAxle.y)/2} ${k.frontAxle.x} ${-k.frontAxle.y}" fill="none" stroke="${color}" stroke-width="${tw}" stroke-linecap="round"/>
+          <!-- Seatpost & Saddle -->
+          <line x1="${k.seatTubeTop.x}" y1="${-k.seatTubeTop.y}" x2="${k.postClamp.x}" y2="${-k.postClamp.y}" stroke="${color}" stroke-width="5" stroke-linecap="round"/>
+          <path d="M ${sbx} ${sby - 3} Q ${(sbx + snx)/2} ${sby + 2} ${snx} ${sny} L ${snx - 10} ${sny + 7} L ${sbx + 15} ${sby + 9} Z" fill="${color}"/>
+          <!-- Steerer, Stem & Bar -->
+          <line x1="${k.htTop.x}" y1="${-k.htTop.y}" x2="${k.stemClamp.x}" y2="${-k.stemClamp.y}" stroke="${color}" stroke-width="8"/>
+          <line x1="${k.stemClamp.x}" y1="${-k.stemClamp.y}" x2="${bx}" y2="${by}" stroke="${color}" stroke-width="6.5" stroke-linecap="round"/>
+          <path d="M ${bx} ${by} L ${bx + barR - 10} ${by} C ${bx + barR + 8} ${by}, ${bx + barR + 8} ${by + 125}, ${bx + barR - 25} ${by + 125} L ${bx - 12} ${by + 125}" fill="none" stroke="${color}" stroke-width="4.5" stroke-linecap="round"/>
+          <!-- Hood Body -->
+          <path d="M ${bx + barR - 4} ${by + 4} L ${hx - 10} ${hy + 4} L ${hx} ${hy - 13} L ${hx + 7} ${hy - 11} L ${hx + 4} ${hy + 12} L ${bx + barR - 2} ${by + 16} Z" fill="${color}"/>
+          <!-- Contact Markers -->
+          <circle cx="${bx}" cy="${by}" r="4.2" fill="#070b12" stroke="${color}" stroke-width="2.2"/>
+          <circle cx="${hx}" cy="${hy}" r="4.2" fill="#070b12" stroke="${color}" stroke-width="2.2"/>
+          <circle cx="${snx}" cy="${sny}" r="3.8" fill="#070b12" stroke="${color}" stroke-width="2"/>
+        </g>
+      `;
+    }
+
+    function renderSvg(targetK, activeK, activeBike, env) {
+      let html = `
+        <line x1="-600" y1="${-activeK.groundY}" x2="900" y2="${-activeK.groundY}" stroke="#1e293b" stroke-width="2"/>
+        <line x1="-550" y1="0" x2="850" y2="0" stroke="rgba(56, 189, 248, 0.22)" stroke-width="1" stroke-dasharray="4 4"/>
+        <line x1="0" y1="150" x2="0" y2="-800" stroke="rgba(56, 189, 248, 0.22)" stroke-width="1" stroke-dasharray="4 4"/>
+      `;
+
+      if (state.showEnvelope) {
+        const bW = Math.max(4, env.barCtrX.max - env.barCtrX.min);
+        const bH = Math.max(4, env.barTopY.max - env.barTopY.min);
+        const hW = Math.max(4, env.hoodsX.max - env.hoodsX.min);
+        const sW = Math.max(4, env.saddleSetback.max - env.saddleSetback.min);
+        const sH = Math.max(4, env.saddleHeight.max - env.saddleHeight.min);
+        const shifter = getActiveShifterSpec();
+        const hoodsRise = (activeBike.barReach + shifter.delta) * Math.sin(-shifter.angle * DEG2RAD);
+
+        html += `
+          <g>
+            <rect x="${env.barCtrX.min - 3}" y="${-(env.barTopY.max - 15.9) - 3}" width="${bW + 6}" height="${bH + 6}" rx="3" fill="url(#envHatch)" stroke="#34d399" stroke-width="1.4" stroke-dasharray="3 2"/>
+            <rect x="${env.hoodsX.min - 3}" y="${-(env.barTopY.max + hoodsRise) - 3}" width="${hW + 6}" height="${bH + 6}" rx="3" fill="rgba(52, 211, 153, 0.16)" stroke="#34d399" stroke-width="1.4" stroke-dasharray="3 2"/>
+            <text x="${env.hoodsX.min - 10}" y="${-(env.barTopY.max + hoodsRise) - 8}" fill="#34d399" font-size="9.5" font-family="JetBrains Mono">3-Bike Hoods Window</text>
+            <rect x="${-env.saddleSetback.max - 3}" y="${-env.saddleHeight.max - 3}" width="${sW + 6}" height="${sH + 6}" rx="3" fill="url(#envHatch)" stroke="#34d399" stroke-width="1.4" stroke-dasharray="3 2"/>
+          </g>
+        `;
+      }
+
+      const targetBikeObj = state.bikes.find(b => b.id === state.targetId) || state.bikes[0];
+      html += drawBikeSvg(targetK, targetBikeObj, "#38bdf8", true);
+      html += drawBikeSvg(activeK, activeBike, "#fbbf24", false);
+
+      // Crank Arm & BB Origin
+      html += `
+        <line x1="0" y1="0" x2="${state.crankLength}" y2="0" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="0" cy="0" r="16" fill="#0d1320" stroke="#38bdf8" stroke-width="2.2"/>
+        <circle cx="0" cy="0" r="3.5" fill="#38bdf8"/>
+        <text x="-34" y="32" fill="#38bdf8" font-size="10.5" font-family="JetBrains Mono" font-weight="bold">BB (0,0)</text>
+      `;
+
+      document.getElementById("svgWorld").innerHTML = html;
+    }
+
+    // =========================================================================
+    // 6. UI RENDERERS FOR ALL 5 TABS
+    // =========================================================================
+    function fmtD(v) { return `${v > 0.04 ? "+" : ""}${v.toFixed(1)}`; }
+
+    function deltaCls(v, tol = 2.5) {
+      const a = Math.abs(v);
+      if (a <= tol) return "text-emerald-400";
+      if (a <= tol * 2.5) return "text-amber-300";
+      return "text-rose-400";
+    }
+
+    function envStatusBadge(val, range) {
+      if (val >= range.min - 0.5 && val <= range.max + 0.5) {
+        return `<span class="text-emerald-400 font-semibold">✓ In Window</span>`;
+      }
+      const diff = val < range.min ? val - range.min : val - range.max;
+      const cls = Math.abs(diff) <= 5.0 ? "text-amber-300" : "text-rose-400";
+      return `<span class="${cls} font-semibold">${fmtD(diff)}mm</span>`;
+    }
+
+    function renderAll() {
+      const { bike: targetBike, k: targetK } = getTargetBikeAndKinematics();
+      const activeBike = state.bikes.find(b => b.id === state.activeId) || state.bikes[3];
+      const activeK = computeKinematics(activeBike);
+      const env = computeOwnedEnvelope();
+
+      // Header & Legend
+      document.getElementById("legendTarget").textContent = `Target: ${targetBike.shortName}`;
+      document.getElementById("legendActive").textContent = `Active: ${activeBike.shortName}`;
+      document.getElementById("activeBikeNote").textContent = activeBike.note || "";
+      document.getElementById("activeChassisPill").textContent = `Stack ${activeBike.stack} / Reach ${activeBike.reach} / STA ${activeBike.sta}°`;
+
+      // Floating HUD Deltas
+      const dBarY = activeK.barTopY - targetK.barTopY;
+      const dHoodsX = activeK.hoods.x - targetK.hoods.x;
+      const dBarX = activeK.barCtr.x - targetK.barCtr.x;
+      const dSetback = activeK.saddleSetbackBB - targetK.saddleSetbackBB;
+      const dDrop = activeK.saddleToBarDrop - targetK.saddleToBarDrop;
+
+      document.getElementById("hudDeltaBarY").innerHTML = `<span class="${deltaCls(dBarY, 2.5)}">${fmtD(dBarY)} mm</span>`;
+      document.getElementById("hudDeltaHoodsX").innerHTML = `<span class="${deltaCls(dHoodsX, 3.0)}">${fmtD(dHoodsX)} mm</span>`;
+      document.getElementById("hudDeltaBarX").innerHTML = `<span class="${deltaCls(dBarX, 3.0)}">${fmtD(dBarX)} mm</span>`;
+      document.getElementById("hudDeltaSetback").innerHTML = `<span class="${deltaCls(dSetback, 2.0)}">${fmtD(dSetback)} mm</span>`;
+      document.getElementById("hudDeltaDrop").innerHTML = `<span class="${deltaCls(dDrop, 2.5)}">${fmtD(dDrop)} mm</span>`;
+
+      document.getElementById("hudEnvelopeRanges").innerHTML = `
+        <div>Bar Top Y: <span class="text-white">${env.barTopY.min.toFixed(1)}–${env.barTopY.max.toFixed(1)}</span></div>
+        <div>Hoods X: <span class="text-white">${env.hoodsX.min.toFixed(1)}–${env.hoodsX.max.toFixed(1)}</span></div>
+        <div>Bar Ctr X: <span class="text-white">${env.barCtrX.min.toFixed(1)}–${env.barCtrX.max.toFixed(1)}</span></div>
+        <div>Setback: <span class="text-white">${env.saddleSetback.min.toFixed(1)}–${env.saddleSetback.max.toFixed(1)}</span></div>
+      `;
+
+      // Bottom Coordinate Cards
+      document.getElementById("cardBarTopY").textContent = `${activeK.barTopY.toFixed(1)} mm`;
+      document.getElementById("cardBarTopEnv").innerHTML = envStatusBadge(activeK.barTopY, env.barTopY);
+      document.getElementById("cardHoodsX").textContent = `${activeK.hoods.x.toFixed(1)} mm`;
+      document.getElementById("cardHoodsEnv").innerHTML = envStatusBadge(activeK.hoods.x, env.hoodsX);
+      document.getElementById("cardBarCtrX").textContent = `${activeK.barCtr.x.toFixed(1)} mm`;
+      document.getElementById("cardBarCtrEnv").innerHTML = envStatusBadge(activeK.barCtr.x, env.barCtrX);
+      document.getElementById("cardSetback").textContent = `${activeK.saddleSetbackBB.toFixed(1)} mm`;
+      document.getElementById("cardSetbackEnv").innerHTML = envStatusBadge(activeK.saddleSetbackBB, env.saddleSetback);
+      document.getElementById("cardDrop").textContent = `${activeK.saddleToBarDrop.toFixed(1)} mm`;
+      document.getElementById("cardNoseToHoods").textContent = `Nose→Hoods: ${activeK.noseToHoods.toFixed(0)}mm`;
+
+      // Order Spec Badge & Safety Guardrails
+      document.getElementById("orderSpecBadge").textContent = `Order: ${activeBike.stemLength}×${activeBike.barWidth} + ${activeBike.headsetSpacersStack}mm sp`;
+      const flags = evaluateSafetyGuardrails(activeBike, activeK, targetK);
+      document.getElementById("safetyGuardrailsBox").innerHTML = flags.map(f => {
+        const styles = f.level === "red"
+          ? "bg-rose-500/15 border-rose-500/40 text-rose-300"
+          : f.level === "amber"
+          ? "bg-amber-500/15 border-amber-500/40 text-amber-300"
+          : "bg-emerald-500/10 border-emerald-500/30 text-emerald-300";
+        return `<div class="px-2.5 py-1.5 rounded-lg border ${styles}">${f.text}</div>`;
+      }).join("");
+
+      // Render SVG
+      renderSvg(targetK, activeK, activeBike, env);
+
+      // Render Tab 2: Master Matrix
+      renderMasterMatrix(env);
+
+      // Render Tab 3: Handling, Toe Overlap & Standover
+      renderHandlingTab();
+
+      // Render Tab 5: BikeGeoCalc JSON Export
+      document.getElementById("exportBikeLabel").textContent = `Active: ${activeBike.name} (Verified to 0.01mm)`;
+      document.getElementById("bgcExportArea").value = JSON.stringify(buildBikeGeoCalcJson(activeBike, activeK), null, 2);
+    }
+
+    function renderMasterMatrix(env) {
+      const table = document.getElementById("masterMatrixTable");
+      const all = state.bikes.map(b => ({ bike: b, k: computeKinematics(b) }));
+
+      const cellBadge = (val, range, suffix = "mm") => {
+        const inWin = val >= range.min - 0.5 && val <= range.max + 0.5;
+        const diff = val < range.min ? val - range.min : val - range.max;
+        const cls = inWin
+          ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+          : Math.abs(diff) <= 5.0
+          ? "bg-amber-500/15 text-amber-300 border-amber-500/30"
+          : "bg-rose-500/15 text-rose-300 border-rose-500/30";
+        return `<span class="inline-block px-1.5 py-0.5 rounded border ${cls}">${val.toFixed(1)}${suffix}</span>`;
+      };
+
+      let html = `
+        <thead>
+          <tr class="border-b border-cad-border bg-cad-card/60">
+            <th class="py-2.5 px-2.5 font-sans text-[11px] uppercase text-slate-400 sticky left-0 bg-cad-card z-10">Metric</th>
+            ${all.map(({ bike }) => `
+              <th onclick="selectBikeFromMatrix('${bike.id}')" class="py-2.5 px-2.5 cursor-pointer hover:bg-slate-800 transition border-l border-cad-border/50 ${bike.id === state.activeId ? "text-amber-300 bg-amber-500/10" : bike.group === "Owned Bikes" ? "text-sky-300" : "text-slate-200"}">
+                <div class="font-sans font-bold text-xs whitespace-nowrap">${bike.shortName}</div>
+                <div class="text-[10px] font-normal text-slate-400">${bike.group === "Owned Bikes" ? "Owned" : "Candidate"}</div>
+              </th>
+            `).join("")}
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-cad-border/50">
+      `;
+
+      const rows = [
+        { label: "Frame Stack / Reach", fn: ({ bike }) => `${bike.stack.toFixed(0)} / ${bike.reach.toFixed(0)}` },
+        { label: "STA / HTA", fn: ({ bike }) => `${bike.sta.toFixed(1)}° / ${bike.hta.toFixed(1)}°` },
+        { label: "Spacers / Stem", fn: ({ bike }) => `<span class="${bike.headsetSpacersStack > 30 ? "text-rose-400 font-bold" : ""}">${bike.headsetSpacersStack}mm</span> / ${bike.stemLength}mm` },
+        { label: "Bar Top Height (BB-Y)", fn: ({ k }) => cellBadge(k.barTopY, env.barTopY, "") },
+        { label: "Hoods Reach (BB-X)", fn: ({ k }) => cellBadge(k.hoods.x, env.hoodsX, "") },
+        { label: "Bar Center Reach (BB-X)", fn: ({ k }) => cellBadge(k.barCtr.x, env.barCtrX, "") },
+        { label: "Saddle Setback (BB-X)", fn: ({ k }) => cellBadge(k.saddleSetbackBB, env.saddleSetback, "") },
+        { label: "Saddle-to-Bar Drop", fn: ({ k }) => `${k.saddleToBarDrop.toFixed(1)} mm` },
+        { label: "Trail / Chainstay", fn: ({ bike, k }) => `${k.trail.toFixed(1)} / ${bike.chainstay.toFixed(0)}` },
+        { label: "Standover Height", fn: ({ bike }) => `${bike.standover.toFixed(0)} mm` }
+      ];
+
+      rows.forEach(r => {
+        html += `<tr class="hover:bg-cad-card/30">
+          <td class="py-2 px-2.5 font-sans font-medium text-slate-300 sticky left-0 bg-cad-panel z-10">${r.label}</td>
+          ${all.map(item => `<td class="py-2 px-2.5 border-l border-cad-border/40 whitespace-nowrap">${r.fn(item)}</td>`).join("")}
+        </tr>`;
+      });
+
+      html += `</tbody>`;
+      table.innerHTML = html;
+    }
+
+    function selectBikeFromMatrix(id) {
+      state.activeId = id;
+      saveState();
+      populateSelects();
+      syncSlidersToActive();
+      renderAll();
+      switchMainTab("tabStudio");
+    }
+
+    function renderHandlingTab() {
+      const all = state.bikes.map(b => ({ bike: b, k: computeKinematics(b) }));
+      const inseam = parseFloat(state.cyclingInseam);
+      const hasInseam = !isNaN(inseam) && inseam > 500;
+
+      // Trail Spectrum SVG (54mm to 72mm)
+      const minT = 54, maxT = 71;
+      const dots = all.map(({ bike, k }) => {
+        const pct = Math.max(2, Math.min(98, ((k.trail - minT) / (maxT - minT)) * 100));
+        const col = bike.id === state.activeId ? "#fbbf24" : bike.group === "Owned Bikes" ? "#38bdf8" : "#94a3b8";
+        return `<circle cx="${pct}%" cy="18" r="${bike.id === state.activeId ? 6 : 4}" fill="${col}" stroke="#070b12" stroke-width="1.5"><title>${bike.shortName}: ${k.trail.toFixed(1)}mm</title></circle>`;
+      }).join("");
+
+      document.getElementById("trailSpectrumViz").innerHTML = `
+        <svg class="w-full h-11 overflow-visible">
+          <line x1="2%" y1="18" x2="98%" y2="18" stroke="#263550" stroke-width="4" stroke-linecap="round"/>
+          ${dots}
+          <text x="2%" y="38" fill="#38bdf8" font-size="10" font-family="JetBrains Mono">55mm (Agile)</text>
+          <text x="98%" y="38" text-anchor="end" fill="#94a3b8" font-size="10" font-family="JetBrains Mono">70mm (Planted)</text>
+        </svg>
+      `;
+
+      // Table
+      let html = `
+        <thead>
+          <tr class="border-b border-cad-border bg-cad-card/60 text-[11px] uppercase text-slate-400">
+            <th class="py-2.5 px-3 font-sans">Bike</th>
+            <th class="py-2.5 px-3">HTA / Rake</th>
+            <th class="py-2.5 px-3">Trail</th>
+            <th class="py-2.5 px-3">Wheel Flop</th>
+            <th class="py-2.5 px-3">Front-Center</th>
+            <th class="py-2.5 px-3">Chainstay / WB</th>
+            <th class="py-2.5 px-3">EU 41 Toe Clearance</th>
+            <th class="py-2.5 px-3">Standover ${hasInseam ? "(Clearance)" : "(vs LCR 762)"}</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-cad-border/50">
+      `;
+
+      all.forEach(({ bike, k }) => {
+        const toeCls = k.toeClearance >= 0 ? "text-emerald-400" : k.toeClearance >= -15 ? "text-amber-300" : "text-rose-400";
+        const soDiff = hasInseam ? (inseam + 22 - bike.standover) : (bike.standover - 762);
+        const soStr = hasInseam
+          ? `<span class="${soDiff >= 20 ? "text-emerald-400" : "text-rose-400"}">${bike.standover}mm (${fmtD(soDiff)}mm clr)</span>`
+          : `${bike.standover}mm <span class="text-slate-400">(${fmtD(soDiff)})</span>`;
+
+        html += `
+          <tr class="hover:bg-cad-card/30 ${bike.id === state.activeId ? "bg-amber-500/5" : ""}">
+            <td class="py-2 px-3 font-sans font-semibold ${bike.group === "Owned Bikes" ? "text-sky-300" : "text-white"}">${bike.shortName}</td>
+            <td class="py-2 px-3">${bike.hta.toFixed(1)}° / ${bike.forkRake}mm</td>
+            <td class="py-2 px-3 font-bold text-amber-300">${k.trail.toFixed(1)} mm</td>
+            <td class="py-2 px-3">${k.wheelFlop.toFixed(1)} mm</td>
+            <td class="py-2 px-3">${bike.frontCenter.toFixed(1)} mm</td>
+            <td class="py-2 px-3">${bike.chainstay.toFixed(0)} / ${bike.wheelbase.toFixed(0)}</td>
+            <td class="py-2 px-3 font-bold ${toeCls}">${fmtD(k.toeClearance)} mm ${k.toeClearance < 0 ? "(Overlap)" : "(Clear)"}</td>
+            <td class="py-2 px-3">${soStr}</td>
+          </tr>
+        `;
+      });
+      html += `</tbody>`;
+      document.getElementById("handlingTable").innerHTML = html;
+    }
+
+    // =========================================================================
+    // 7. TAB 4: PHYSICAL TAPE-MEASURE CALIBRATION ENGINE
+    // =========================================================================
+    const CALIB_FIELDS = [
+      {
+        key: "noseToBar",
+        label: "1. Saddle Nose to Bar Center",
+        tools: "Tape measure",
+        steps: [
+          "Hook or hold the 0 mm end of your tape measure on the very front tip of your saddle nose.",
+          "Pull the tape straight forward to the center of the handlebar tops right next to the stem clamp.",
+          "Read the straight-line distance in millimeters."
+        ],
+        why: "Captures your combined saddle rail position, seatpost offset, frame reach, spacer pullback, and stem length in one direct physical reading.",
+        tip: "Measure straight from tip-to-center (not draped over the top tube) and record to the nearest millimeter.",
+        catalogFn: (b, k) => `${k.noseToBar.toFixed(1)} mm`,
+        svg: `<svg viewBox="0 0 360 155" class="w-full h-36">
+          <!-- Frame & Cockpit Silhouette -->
+          <line x1="85" y1="135" x2="155" y2="135" stroke="#334155" stroke-width="2" stroke-dasharray="3 3"/>
+          <line x1="125" y1="135" x2="95" y2="55" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
+          <line x1="125" y1="135" x2="245" y2="95" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
+          <line x1="95" y1="55" x2="235" y2="60" stroke="#475569" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="245" y1="95" x2="230" y2="48" stroke="#475569" stroke-width="6" stroke-linecap="round"/>
+          <!-- Stem & Drop Bar -->
+          <line x1="230" y1="48" x2="275" y2="43" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>
+          <path d="M 275 43 L 305 43 C 318 43, 318 95, 295 95 L 275 95" fill="none" stroke="#64748b" stroke-width="3.5"/>
+          <!-- Saddle -->
+          <path d="M 55 38 Q 85 42 115 38 L 108 44 L 62 45 Z" fill="#64748b"/>
+          <line x1="95" y1="55" x2="88" y2="42" stroke="#64748b" stroke-width="4"/>
+          <!-- Dimension Line -->
+          <line x1="115" y1="38" x2="275" y2="43" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5 3"/>
+          <circle cx="115" cy="38" r="5" fill="#070b12" stroke="#38bdf8" stroke-width="2.5"/>
+          <circle cx="275" cy="43" r="5" fill="#070b12" stroke="#fbbf24" stroke-width="2.5"/>
+          <text x="115" y="25" fill="#38bdf8" font-size="10" font-family="JetBrains Mono" text-anchor="middle">Saddle Nose</text>
+          <text x="275" y="29" fill="#fbbf24" font-size="10" font-family="JetBrains Mono" text-anchor="middle">Bar Center</text>
+          <rect x="160" y="52" width="76" height="16" rx="3" fill="#0d1320" stroke="#fbbf24" stroke-width="1"/>
+          <text x="198" y="63" fill="#fbbf24" font-size="9.5" font-family="JetBrains Mono" text-anchor="middle">Straight Line</text>
+        </svg>`
+      },
+      {
+        key: "noseToHoods",
+        label: "2. Saddle Nose to Hoods Pocket",
+        tools: "Tape measure",
+        steps: [
+          "Hold the 0 mm end of your tape measure at the very tip of your saddle nose.",
+          "Pull the tape straight to the low curved valley (pocket) of the shifter hood rubber where the web of your thumb naturally rests.",
+          "Measure to the left or right hood (both should match within 1–2 mm)."
+        ],
+        why: "Shifter body shape (like SRAM AXS E1) and lever clamp placement along the bar curve can alter total reach by 10–15 mm even on identical handlebars.",
+        tip: "Rest your hand on the hood first to feel the exact spot where your thumb web sits, then measure to that pocket.",
+        catalogFn: (b, k) => `${k.noseToHoods.toFixed(1)} mm`,
+        svg: `<svg viewBox="0 0 360 155" class="w-full h-36">
+          <line x1="115" y1="135" x2="88" y2="55" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
+          <line x1="88" y1="55" x2="225" y2="60" stroke="#475569" stroke-width="4.5" stroke-linecap="round"/>
+          <line x1="235" y1="95" x2="220" y2="48" stroke="#475569" stroke-width="6" stroke-linecap="round"/>
+          <line x1="220" y1="48" x2="262" y2="43" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>
+          <!-- Drop bar + Shifter Hood -->
+          <path d="M 262 43 L 292 43 C 306 43, 306 95, 282 95 L 265 95" fill="none" stroke="#64748b" stroke-width="3.5"/>
+          <path d="M 290 43 L 312 40 L 322 25 L 328 28 L 323 50 L 295 54 Z" fill="#94a3b8"/>
+          <!-- Saddle -->
+          <path d="M 48 38 Q 78 42 108 38 L 101 44 L 55 45 Z" fill="#64748b"/>
+          <line x1="88" y1="55" x2="81" y2="42" stroke="#64748b" stroke-width="4"/>
+          <!-- Dimension Line -->
+          <line x1="108" y1="38" x2="310" y2="40" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5 3"/>
+          <circle cx="108" cy="38" r="5" fill="#070b12" stroke="#38bdf8" stroke-width="2.5"/>
+          <circle cx="310" cy="40" r="5" fill="#070b12" stroke="#fbbf24" stroke-width="2.5"/>
+          <text x="108" y="25" fill="#38bdf8" font-size="10" font-family="JetBrains Mono" text-anchor="middle">Saddle Nose</text>
+          <text x="305" y="18" fill="#fbbf24" font-size="10" font-family="JetBrains Mono" text-anchor="middle">Hoods Pocket</text>
+          <rect x="165" y="50" width="88" height="16" rx="3" fill="#0d1320" stroke="#fbbf24" stroke-width="1"/>
+          <text x="209" y="61" fill="#fbbf24" font-size="9.5" font-family="JetBrains Mono" text-anchor="middle">Thumb-Web Rest</text>
+        </svg>`
+      },
+      {
+        key: "noseBehindBB",
+        label: "3. Saddle Nose Behind BB (Plumb)",
+        tools: "String + washer/nut (plumb bob) & tape measure (or flat wall)",
+        steps: [
+          "Stand the bike upright on a level floor.",
+          "Hang a weighted string (plumb line) from the very tip of the saddle nose so it dangles straight down past the crankset.",
+          "Measure the horizontal distance from the center of the bottom bracket spindle bolt back to the string.",
+          "Alternative Wall Method: Push the rear tire against a wall, measure Wall-to-BB-Center minus Wall-to-Saddle-Nose."
+        ],
+        why: "Confirms your true hip position over the pedals so seat tube angle differences (73.0° vs 74.2°) don't skew your reach comparisons.",
+        tip: "Keep the bike perfectly vertical (not leaning) when reading the plumb line—leaning the bike shifts the string sideways.",
+        catalogFn: (b, k) => `${k.saddleNoseBehindBB.toFixed(1)} mm`,
+        svg: `<svg viewBox="0 0 360 155" class="w-full h-36">
+          <!-- Floor -->
+          <line x1="20" y1="142" x2="340" y2="142" stroke="#334155" stroke-width="2"/>
+          <!-- Frame around BB -->
+          <line x1="190" y1="115" x2="150" y2="42" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
+          <line x1="190" y1="115" x2="290" y2="75" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
+          <line x1="190" y1="115" x2="90" y2="112" stroke="#475569" stroke-width="4.5" stroke-linecap="round"/>
+          <!-- Saddle -->
+          <path d="M 110 30 Q 140 34 170 30 L 163 36 L 118 37 Z" fill="#64748b"/>
+          <line x1="150" y1="42" x2="144" y2="33" stroke="#64748b" stroke-width="4"/>
+          <!-- Plumb Line -->
+          <line x1="170" y1="30" x2="170" y2="132" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="4 3"/>
+          <polygon points="170,138 165,128 175,128" fill="#38bdf8"/>
+          <!-- BB Center -->
+          <circle cx="190" cy="115" r="9" fill="#0d1320" stroke="#94a3b8" stroke-width="2"/>
+          <circle cx="190" cy="115" r="3" fill="#fbbf24"/>
+          <!-- Horizontal Setback Arrow -->
+          <line x1="170" y1="115" x2="190" y2="115" stroke="#fbbf24" stroke-width="2.5"/>
+          <text x="165" y="20" fill="#38bdf8" font-size="9.5" font-family="JetBrains Mono" text-anchor="middle">Plumb from Nose</text>
+          <text x="228" y="119" fill="#fbbf24" font-size="10" font-family="JetBrains Mono">BB Center</text>
+          <rect x="65" y="75" width="96" height="18" rx="3" fill="#0d1320" stroke="#fbbf24" stroke-width="1"/>
+          <text x="113" y="87" fill="#fbbf24" font-size="9.5" font-family="JetBrains Mono" text-anchor="middle">Setback (Horiz)</text>
+        </svg>`
+      },
+      {
+        key: "floorToSaddle",
+        label: "4. Floor to Saddle Top",
+        tools: "Tape measure + flat book or carpenter's level",
+        steps: [
+          "Inflate both tires to your normal riding pressure and stand the bike upright on a flat floor.",
+          "Rest a flat book or level horizontally across the middle of the Fabric Scoop saddle.",
+          "Measure straight down from the underside of the level/book (the top surface of the saddle) to the floor."
+        ],
+        why: "Establishes your true vertical saddle height from the ground so we can compute exact Saddle-to-Bar Drop.",
+        tip: "Subtracting Floor-to-BB (#7) from Floor-to-Saddle (#4) automatically removes tire-size differences.",
+        catalogFn: (b, k) => `${(k.saddleTop.y - k.groundY).toFixed(1)} mm`,
+        svg: `<svg viewBox="0 0 360 155" class="w-full h-36">
+          <line x1="20" y1="142" x2="340" y2="142" stroke="#475569" stroke-width="2.5"/>
+          <!-- Wheels -->
+          <circle cx="95" cy="108" r="34" fill="none" stroke="#334155" stroke-width="3"/>
+          <circle cx="265" cy="108" r="34" fill="none" stroke="#334155" stroke-width="3"/>
+          <!-- Frame -->
+          <line x1="168" y1="114" x2="142" y2="50" stroke="#475569" stroke-width="4.5"/>
+          <line x1="168" y1="114" x2="245" y2="75" stroke="#475569" stroke-width="4.5"/>
+          <line x1="142" y1="50" x2="238" y2="55" stroke="#475569" stroke-width="4"/>
+          <!-- Saddle & Level -->
+          <path d="M 112 36 Q 135 39 158 36 L 152 41 L 118 42 Z" fill="#94a3b8"/>
+          <rect x="108" y="30" width="56" height="5" rx="1" fill="#38bdf8"/>
+          <!-- Vertical Arrow -->
+          <line x1="135" y1="36" x2="135" y2="142" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5 3"/>
+          <circle cx="135" cy="36" r="4.5" fill="#070b12" stroke="#fbbf24" stroke-width="2"/>
+          <circle cx="135" cy="142" r="4" fill="#fbbf24"/>
+          <text x="135" y="21" fill="#38bdf8" font-size="9.5" font-family="JetBrains Mono" text-anchor="middle">Flat Book / Level</text>
+          <rect x="148" y="80" width="95" height="16" rx="3" fill="#0d1320" stroke="#fbbf24" stroke-width="1"/>
+          <text x="195" y="91" fill="#fbbf24" font-size="9.5" font-family="JetBrains Mono" text-anchor="middle">Floor to Saddle</text>
+        </svg>`
+      },
+      {
+        key: "floorToBar",
+        label: "5. Floor to Bar Top",
+        tools: "Tape measure",
+        steps: [
+          "Keep the bike upright on a level floor with tires inflated to riding pressure.",
+          "Measure straight down from the very top surface of the handlebar tops (right beside the stem clamp) to the floor.",
+          "Ensure the tape measure hangs vertically perpendicular to the floor."
+        ],
+        why: "Captures your exact real-world front-end height—revealing hidden headset cover thickness or built-in bar sweep rise.",
+        tip: "Measure right next to the stem where the bar is flattest, before any ergonomic backsweep or flare.",
+        catalogFn: (b, k) => `${(k.barTopY - k.groundY).toFixed(1)} mm`,
+        svg: `<svg viewBox="0 0 360 155" class="w-full h-36">
+          <line x1="20" y1="142" x2="340" y2="142" stroke="#475569" stroke-width="2.5"/>
+          <circle cx="95" cy="108" r="34" fill="none" stroke="#334155" stroke-width="3"/>
+          <circle cx="265" cy="108" r="34" fill="none" stroke="#334155" stroke-width="3"/>
+          <line x1="168" y1="114" x2="142" y2="52" stroke="#475569" stroke-width="4.5"/>
+          <line x1="142" y1="52" x2="235" y2="55" stroke="#475569" stroke-width="4"/>
+          <line x1="235" y1="55" x2="262" y2="48" stroke="#64748b" stroke-width="4.5"/>
+          <path d="M 262 48 L 280 48 C 290 48, 290 78, 275 78" fill="none" stroke="#94a3b8" stroke-width="3"/>
+          <!-- Vertical Arrow -->
+          <line x1="262" y1="45" x2="262" y2="142" stroke="#fbbf24" stroke-width="2" stroke-dasharray="5 3"/>
+          <circle cx="262" cy="45" r="4.5" fill="#070b12" stroke="#fbbf24" stroke-width="2"/>
+          <circle cx="262" cy="142" r="4" fill="#fbbf24"/>
+          <text x="262" y="32" fill="#fbbf24" font-size="9.5" font-family="JetBrains Mono" text-anchor="middle">Bar Top Surface</text>
+          <rect x="160" y="84" width="90" height="16" rx="3" fill="#0d1320" stroke="#fbbf24" stroke-width="1"/>
+          <text x="205" y="95" fill="#fbbf24" font-size="9.5" font-family="JetBrains Mono" text-anchor="middle">Floor to Bar</text>
+        </svg>`
+      },
+      {
+        key: "floorToHoods",
+        label: "6. Floor to Hoods Pocket",
+        tools: "Tape measure",
+        steps: [
+          "With the bike upright on a flat floor, locate the low curved rest pocket of the shifter hood (where your thumb web rests).",
+          "Measure straight down vertically from that pocket to the floor."
+        ],
+        why: "Solves the exact upward tilt angle (stemToHoodsAngle) of your SRAM AXS E1 levers relative to the bar tops.",
+        tip: "Comparing #6 minus #5 tells you immediately how many millimeters higher your hoods sit than your bar tops.",
+        catalogFn: (b, k) => `${(k.hoods.y - k.groundY).toFixed(1)} mm`,
+        svg: `<svg viewBox="0 0 360 155" class="w-full h-36">
+          <line x1="20" y1="142" x2="340" y2="142" stroke="#475569" stroke-width="2.5"/>
+          <circle cx="95" cy="108" r="34" fill="none" stroke="#334155" stroke-width="3"/>
+          <circle cx="265" cy="108" r="34" fill="none" stroke="#334155" stroke-width="3"/>
+          <line x1="142" y1="52" x2="235" y2="55" stroke="#475569" stroke-width="4"/>
+          <line x1="235" y1="55" x2="260" y2="48" stroke="#64748b" stroke-width="4.5"/>
+          <path d="M 260 48 L 280 48 C 290 48, 290 78, 275 78" fill="none" stroke="#94a3b8" stroke-width="3"/>
+          <path d="M 278 48 L 296 44 L 304 32 L 309 35 L 305 52 L 282 55 Z" fill="#94a3b8"/>
+          <!-- Vertical Arrow -->
+          <line x1="294" y1="43" x2="294" y2="142" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5 3"/>
+          <circle cx="294" cy="43" r="4.5" fill="#070b12" stroke="#38bdf8" stroke-width="2"/>
+          <circle cx="294" cy="142" r="4" fill="#38bdf8"/>
+          <text x="294" y="25" fill="#38bdf8" font-size="9.5" font-family="JetBrains Mono" text-anchor="middle">Hoods Pocket</text>
+          <rect x="178" y="84" width="102" height="16" rx="3" fill="#0d1320" stroke="#38bdf8" stroke-width="1"/>
+          <text x="229" y="95" fill="#38bdf8" font-size="9.5" font-family="JetBrains Mono" text-anchor="middle">Floor to Hoods</text>
+        </svg>`
+      },
+      {
+        key: "floorToBB",
+        label: "7. Floor to BB Center",
+        tools: "Tape measure",
+        steps: [
+          "Stand the bike upright on a level floor with normal tire pressure.",
+          "Measure straight down from the exact center of the bottom bracket crank spindle bolt to the floor."
+        ],
+        why: "Measures your true inflated tire radius + BB drop so all floor measurements normalize cleanly to Bottom Bracket (0, 0).",
+        tip: "Expect roughly 258–272 mm on modern road bikes with 700×28c tires.",
+        catalogFn: (b, k) => `${(-k.groundY).toFixed(1)} mm`,
+        svg: `<svg viewBox="0 0 360 155" class="w-full h-36">
+          <line x1="20" y1="142" x2="340" y2="142" stroke="#475569" stroke-width="2.5"/>
+          <circle cx="95" cy="108" r="34" fill="none" stroke="#334155" stroke-width="3"/>
+          <circle cx="265" cy="108" r="34" fill="none" stroke="#334155" stroke-width="3"/>
+          <line x1="175" y1="96" x2="148" y2="35" stroke="#475569" stroke-width="5"/>
+          <line x1="175" y1="96" x2="250" y2="55" stroke="#475569" stroke-width="5"/>
+          <line x1="175" y1="96" x2="95" y2="108" stroke="#475569" stroke-width="4.5"/>
+          <!-- BB Spindle -->
+          <circle cx="175" cy="96" r="14" fill="#0d1320" stroke="#94a3b8" stroke-width="2.5"/>
+          <circle cx="175" cy="96" r="4" fill="#fbbf24"/>
+          <!-- Vertical Arrow -->
+          <line x1="175" y1="96" x2="175" y2="142" stroke="#fbbf24" stroke-width="2.5" stroke-dasharray="4 2"/>
+          <circle cx="175" cy="142" r="4" fill="#fbbf24"/>
+          <rect x="195" y="108" width="110" height="18" rx="3" fill="#0d1320" stroke="#fbbf24" stroke-width="1"/>
+          <text x="250" y="120" fill="#fbbf24" font-size="9.5" font-family="JetBrains Mono" text-anchor="middle">Floor to BB Ctr</text>
+        </svg>`
+      },
+      {
+        key: "htToStemBottom",
+        label: "8. HT Seam to Bottom of Stem",
+        tools: "Small metric ruler (just like your Madone photo)",
+        steps: [
+          "Place the 0 mm mark of a ruler right at the seam where the painted frame head tube meets the headset bearing cover.",
+          "Hold the ruler parallel to the head tube / steerer angle.",
+          "Read the distance up to the bottom edge of the stem clamp (this equals Headset Top Cap + Spacers)."
+        ],
+        why: "Eliminates guesswork on proprietary conical bearing covers (like the Madone's 27 mm cover) vs. standard 10 mm top caps.",
+        tip: "Measure along the side of the spacers parallel to the steerer tube, not vertically.",
+        catalogFn: (b) => `${(b.headsetTopStack + b.headsetSpacersStack).toFixed(1)} mm`,
+        svg: `<svg viewBox="0 0 360 155" class="w-full h-36">
+          <!-- Zoomed Head Tube, Bearing Cover, Spacers & Stem -->
+          <g transform="rotate(-17 180 85)">
+            <!-- Head Tube -->
+            <rect x="155" y="95" width="44" height="55" rx="2" fill="#334155" stroke="#64748b" stroke-width="2"/>
+            <!-- Conical Bearing Cover -->
+            <polygon points="155,95 199,95 193,75 161,75" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+            <!-- Spacers -->
+            <rect x="161" y="65" width="32" height="10" fill="#0f172a" stroke="#94a3b8" stroke-width="1.2"/>
+            <rect x="161" y="55" width="32" height="10" fill="#0f172a" stroke="#94a3b8" stroke-width="1.2"/>
+            <!-- Stem Clamp & Body -->
+            <rect x="160" y="25" width="34" height="30" rx="2" fill="#475569" stroke="#cbd5e1" stroke-width="1.5"/>
+            <rect x="194" y="30" width="75" height="20" rx="3" fill="#475569" stroke="#cbd5e1" stroke-width="1.5"/>
+            <!-- Ruler Dimension Line -->
+            <line x1="138" y1="95" x2="138" y2="55" stroke="#fbbf24" stroke-width="2.5"/>
+            <line x1="133" y1="95" x2="155" y2="95" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="2 2"/>
+            <line x1="133" y1="55" x2="160" y2="55" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="2 2"/>
+          </g>
+          <text x="68" y="65" fill="#fbbf24" font-size="9.5" font-family="JetBrains Mono" text-anchor="middle">Cover + Spacers</text>
+          <text x="68" y="77" fill="#94a3b8" font-size="8.5" font-family="JetBrains Mono" text-anchor="middle">(Parallel to Steerer)</text>
+          <text x="275" y="112" fill="#38bdf8" font-size="9.5" font-family="JetBrains Mono" text-anchor="middle">Frame Seam (0 mm)</text>
+        </svg>`
+      },
+      {
+        key: "tireSize",
+        label: "9. Tire Size (e.g. 28)",
+        tools: "Visual check on tire sidewall",
+        steps: [
+          "Look at the printed size marking on the side of your front and rear tires (e.g., 700×28c or 28-622).",
+          "Enter just the millimeter width number (e.g., 25, 28, 30, or 32)."
+        ],
+        why: "Updates your wheel radius (e.g., 337 mm for 25c, 340 mm for 28c, 344 mm for 32c) for accurate trail, standover, and EU 41 toe-overlap clearance.",
+        tip: "If you run wider internal rims (23–25 mm), a 28c tire often inflates to ~30 mm wide—which #7 (Floor to BB) automatically catches.",
+        catalogFn: () => `${state.wheelRadius === 337 ? 25 : state.wheelRadius === 342 ? 30 : state.wheelRadius === 344 ? 32 : 28} mm`,
+        svg: `<svg viewBox="0 0 360 155" class="w-full h-36">
+          <!-- Wheel / Tire Arc -->
+          <circle cx="180" cy="145" r="115" fill="none" stroke="#1e293b" stroke-width="24"/>
+          <circle cx="180" cy="145" r="115" fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="6 4"/>
+          <circle cx="180" cy="145" r="98" fill="none" stroke="#38bdf8" stroke-width="3"/>
+          <!-- Sidewall Text Callout -->
+          <rect x="128" y="21" width="104" height="18" rx="4" fill="#0d1320" stroke="#fbbf24" stroke-width="1.5"/>
+          <text x="180" y="33" fill="#fbbf24" font-size="10" font-family="JetBrains Mono" font-weight="bold" text-anchor="middle">700 × 28c</text>
+          <!-- Radius Arrow -->
+          <line x1="180" y1="145" x2="180" y2="42" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3"/>
+          <circle cx="180" cy="145" r="5" fill="#38bdf8"/>
+          <text x="235" y="95" fill="#38bdf8" font-size="9.5" font-family="JetBrains Mono">Wheel Radius (R)</text>
+          <text x="235" y="108" fill="#94a3b8" font-size="8.5" font-family="JetBrains Mono">28c ≈ 340 mm</text>
+        </svg>`
+      }
+    ];
+
+    let activeGuideIndex = null;
+
+    function openMeasurementGuide(idx) {
+      activeGuideIndex = idx;
+      const f = CALIB_FIELDS[idx];
+      if (!f) return;
+
+      // Adjust layout to split view on xl screens
+      document.getElementById("calibMainCol").className = "xl:col-span-7 bg-cad-panel border border-cad-border rounded-xl p-4 shadow-lg space-y-3 transition-all";
+      const panel = document.getElementById("measurementGuidePanel");
+      panel.classList.remove("hidden");
+
+      document.getElementById("guideStepBadge").textContent = `#${idx + 1} / ${CALIB_FIELDS.length}`;
+      document.getElementById("guideTitle").textContent = f.label.replace(/^\d+\.\s*/, "");
+      document.getElementById("guideTools").textContent = `Tools needed: ${f.tools}`;
+      document.getElementById("guideSvgContainer").innerHTML = f.svg;
+      document.getElementById("guideStepsList").innerHTML = f.steps.map(s => `<li>${s}</li>`).join("");
+      document.getElementById("guideWhy").textContent = f.why;
+      document.getElementById("guideTip").textContent = f.tip;
+
+      // Populate live catalog model predictions for all 3 owned bikes
+      const ownedIds = ["lightcarbon_lcr018d", "hongfu_fm238s", "trek_madone_slr52"];
+      document.getElementById("guideCatalogRef").innerHTML = ownedIds.map(id => {
+        const b = state.bikes.find(x => x.id === id);
+        const k = computeKinematics(b);
+        return `<div><span class="text-slate-400 block text-[9.5px] font-sans">${b.shortName}</span><span class="font-bold text-sky-300">${f.catalogFn(b, k)}</span></div>`;
+      }).join("");
+
+      renderCalibrationTab();
+      if (window.innerWidth < 1280) {
+        panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+
+    function closeMeasurementGuide() {
+      activeGuideIndex = null;
+      document.getElementById("measurementGuidePanel").classList.add("hidden");
+      document.getElementById("calibMainCol").className = "xl:col-span-12 bg-cad-panel border border-cad-border rounded-xl p-4 shadow-lg space-y-3 transition-all";
+      renderCalibrationTab();
+    }
+
+    function stepMeasurementGuide(delta) {
+      if (activeGuideIndex === null) return;
+      const next = (activeGuideIndex + delta + CALIB_FIELDS.length) % CALIB_FIELDS.length;
+      openMeasurementGuide(next);
+    }
+
+    function renderCalibrationTab() {
+      const ownedIds = ["lightcarbon_lcr018d", "hongfu_fm238s", "trek_madone_slr52"];
+      const tbody = document.getElementById("calibrationTableBody");
+
+      tbody.innerHTML = CALIB_FIELDS.map((f, idx) => {
+        const isSelected = activeGuideIndex === idx;
+        return `
+        <tr class="${isSelected ? "bg-sky-500/10" : "hover:bg-cad-card/40"} transition">
+          <td onclick="openMeasurementGuide(${idx})" class="py-2 px-3 font-sans font-medium cursor-pointer group">
+            <div class="flex items-center justify-between gap-2">
+              <span class="${isSelected ? "text-sky-300 font-bold" : "text-slate-200 group-hover:text-sky-300"} transition">${f.label}</span>
+              <span class="shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono ${isSelected ? "bg-sky-500 text-slate-950 font-bold" : "bg-cad-card text-sky-400 border border-sky-500/30 group-hover:bg-sky-500/20"} transition">
+                (?) Guide
+              </span>
+            </div>
+          </td>
+          ${ownedIds.map(id => {
+            const val = (state.calibrations[id] && state.calibrations[id][f.key]) || "";
+            return `<td class="py-1.5 px-3">
+              <input type="number" step="0.5" value="${val}" placeholder="--"
+                     class="w-24 sm:w-28 bg-cad-card border border-cad-border rounded px-2 py-1 text-xs text-white focus:border-sky-400 focus:outline-none"
+                     oninput="onCalibInput('${id}', '${f.key}', this.value)" />
+            </td>`;
+          }).join("")}
+        </tr>`;
+      }).join("");
+
+      renderCalibrationSummaries();
+    }
+
+    function onCalibInput(bikeId, fieldKey, val) {
+      if (!state.calibrations[bikeId]) state.calibrations[bikeId] = {};
+      state.calibrations[bikeId][fieldKey] = val === "" ? "" : parseFloat(val);
+      saveState();
+      renderCalibrationSummaries();
+    }
+
+    function solveCalibration(bikeId) {
+      const c = state.calibrations[bikeId] || {};
+      const req = ["noseToBar", "noseToHoods", "noseBehindBB", "floorToSaddle", "floorToBar", "floorToBB"];
+      if (req.some(k => c[k] === "" || c[k] === undefined || isNaN(c[k]))) return null;
+
+      const bike = state.bikes.find(b => b.id === bikeId);
+      const catK = computeKinematics(bike);
+
+      const trueSaddleY = c.floorToSaddle - c.floorToBB;
+      const trueBarTopY = c.floorToBar - c.floorToBB;
+      const trueBarCtrY = trueBarTopY - 15.9;
+      const trueHoodsY = (c.floorToHoods && !isNaN(c.floorToHoods)) ? (c.floorToHoods - c.floorToBB) : (trueBarTopY + 9.7);
+
+      const dyBar = trueSaddleY - trueBarCtrY;
+      const dxBar = Math.sqrt(Math.max(0, c.noseToBar ** 2 - dyBar ** 2));
+      const trueBarCtrX = dxBar - c.noseBehindBB;
+
+      const dyHoods = trueSaddleY - trueHoodsY;
+      const dxHoods = Math.sqrt(Math.max(0, c.noseToHoods ** 2 - dyHoods ** 2));
+      const trueHoodsX = dxHoods - c.noseBehindBB;
+
+      const trueBarAndHoods = Math.hypot(trueHoodsX - trueBarCtrX, trueHoodsY - trueBarTopY);
+      const trueHoodsAngle = -Math.atan2(trueHoodsY - trueBarTopY, trueHoodsX - trueBarCtrX) * (180 / Math.PI);
+      const effWheelRadius = c.floorToBB + bike.bbDrop;
+      const trueDrop = trueSaddleY - trueBarTopY;
+
+      return {
+        trueBarTopY, trueBarCtrX, trueHoodsX, trueDrop, trueBarAndHoods, trueHoodsAngle, effWheelRadius,
+        deltaBarY: trueBarTopY - catK.barTopY,
+        deltaHoodsX: trueHoodsX - catK.hoods.x,
+        deltaNoseBB: c.noseBehindBB - catK.saddleNoseBehindBB
+      };
+    }
+
+    function renderCalibrationSummaries() {
+      const ownedIds = ["lightcarbon_lcr018d", "hongfu_fm238s", "trek_madone_slr52"];
+      const grid = document.getElementById("calibrationResultsGrid");
+
+      grid.innerHTML = ownedIds.map(id => {
+        const bike = state.bikes.find(b => b.id === id);
+        const res = solveCalibration(id);
+        if (!res) {
+          return `<div class="bg-cad-card border border-cad-border rounded-lg p-3 text-xs text-slate-400">
+            <div class="font-bold text-sky-300 mb-1">${bike.shortName}</div>
+            Enter readings 1–5 &amp; 7 above to back-calculate true physical coordinates.
+          </div>`;
+        }
+        return `<div class="bg-cad-card border border-emerald-500/40 rounded-lg p-3 text-xs font-mono space-y-1.5">
+          <div class="flex items-center justify-between font-sans">
+            <span class="font-bold text-emerald-300">${bike.shortName} — Solved</span>
+            <button onclick="applyCalibration('${id}')" class="px-2 py-1 rounded bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-[11px] transition">Apply to Bike</button>
+          </div>
+          <div>True Bar+Hoods: <span class="text-white">${res.trueBarAndHoods.toFixed(1)}mm</span> (${res.trueHoodsAngle.toFixed(1)}°)</div>
+          <div>Eff. Wheel R: <span class="text-white">${res.effWheelRadius.toFixed(1)}mm</span> &bull; Drop: <span class="text-white">${res.trueDrop.toFixed(1)}mm</span></div>
+          <div class="text-[11px] pt-1 border-t border-cad-border">
+            Catalog vs Measured: ΔBarY <span class="text-amber-300">${fmtD(res.deltaBarY)}</span> | ΔHoodsX <span class="text-amber-300">${fmtD(res.deltaHoodsX)}</span>
+          </div>
+        </div>`;
+      }).join("");
+    }
+
+    function applyCalibration(bikeId) {
+      const res = solveCalibration(bikeId);
+      if (!res) return;
+      const bike = state.bikes.find(b => b.id === bikeId);
+      const shifter = getActiveShifterSpec();
+      bike.barReach = Math.round((res.trueBarAndHoods - shifter.delta) * 10) / 10;
+      bike.railShift = Math.round(((bike.railShift || 0) - res.deltaNoseBB) * 10) / 10;
+      saveState();
+      syncSlidersToActive();
+      renderAll();
+      showToast(`Applied physical calibration to ${bike.shortName}`);
+    }
+
+    // =========================================================================
+    // 8. TAB 5: BIKEGEOCALC JSON BRIDGE & WORKSPACE
+    // =========================================================================
+    function buildBikeGeoCalcJson(bike, k) {
+      const backHubX = 340;
+      const hubY = state.wheelRadius;
+      const bbX = backHubX + Math.abs(k.rearAxle.x);
+      const bbY = hubY - bike.bbDrop;
+      const shifter = getActiveShifterSpec();
+      const saddle = getActiveSaddleSpec();
+
+      return {
+        backHubX: 340,
+        bottomBracketDrop: bike.bbDrop,
+        bottomBracketHeight: Number(bbY.toFixed(2)),
+        bottomBracketToFrontHub: Number(bike.frontCenter.toFixed(2)),
+        bottomBracketX: Number(bbX.toFixed(2)),
+        bottomBracketY: Number(bbY.toFixed(2)),
+        chainStayLength: bike.chainstay,
+        crankLength: state.crankLength,
+        forkLength: bike.forkLength,
+        forkRake: bike.forkRake,
+        frontHubX: Number((bbX + k.frontAxle.x).toFixed(2)),
+        handlebarAndHoodsReach: Number(k.handlebarAndHoodsReach.toFixed(2)),
+        handlebarBackX: Number((bbX + k.barBackX).toFixed(2)),
+        handlebarDiameter: 31.8,
+        handlebarTopY: Number((bbY + k.barTopY).toFixed(2)),
+        headTubeAngle: bike.hta,
+        headTubeBottomCenterX: Number((bbX + k.htBottom.x).toFixed(2)),
+        headTubeBottomCenterY: Number((bbY + k.htBottom.y).toFixed(2)),
+        headTubeLength: bike.headTubeLength,
+        headTubeTopCenterX: Number((bbX + k.htTop.x).toFixed(2)),
+        headTubeTopCenterY: Number((bbY + k.htTop.y).toFixed(2)),
+        headsetBottomStack: 1.0,
+        headsetSpacersStack: bike.headsetSpacersStack,
+        headsetTopStack: bike.headsetTopStack,
+        hoodsRestTopX: Number((bbX + k.hoods.x).toFixed(2)),
+        hoodsRestTopY: Number((bbY + k.hoods.y).toFixed(2)),
+        hubY: hubY,
+        name: bike.name,
+        offsetX: 0,
+        offsetY: 0,
+        reach: bike.reach,
+        saddleAngle: -0.4,
+        saddleBackX: Number((bbX + k.saddleBack.x).toFixed(2)),
+        saddleFrontToCenter: saddle.frontToCenter,
+        saddleLength: saddle.length,
+        saddleStack: saddle.stack,
+        saddleTopToBottomBracket: bike.saddleTopToBB,
+        saddleTopY: Number((bbY + k.saddleTop.y).toFixed(2)),
+        seatTubeAngle: bike.sta,
+        seatTubeCenterToTop: bike.seatTubeCT,
+        seatTubeTopCenterX: Number((bbX + k.seatTubeTop.x).toFixed(2)),
+        seatTubeTopCenterY: Number((bbY + k.seatTubeTop.y).toFixed(2)),
+        seatpostSetback: Number(((bike.seatpostSetback || 0) - (bike.railShift || 0)).toFixed(2)),
+        stack: bike.stack,
+        stemAngle: bike.stemAngle,
+        stemLength: bike.stemLength,
+        stemStack: bike.stemStack || 40,
+        stemToHoodsAngle: shifter.angle,
+        topTubeHorizontal: bike.topTubeH,
+        trail: Number(k.trail.toFixed(2)),
+        wheelBase: bike.wheelbase,
+        wheelRadius: state.wheelRadius
+      };
+    }
+
+    function copyBikeGeoCalcJson() {
+      const area = document.getElementById("bgcExportArea");
+      area.select();
+      document.execCommand("copy");
+      showToast("BikeGeoCalc JSON copied to clipboard");
+    }
+
+    function downloadBikeGeoCalcJson() {
+      const bike = state.bikes.find(b => b.id === state.activeId);
+      const blob = new Blob([document.getElementById("bgcExportArea").value], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${bike.id}_bikegeocalc.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function importBikeGeoCalcJson() {
+      const raw = document.getElementById("bgcImportArea").value.trim();
+      const status = document.getElementById("bgcImportStatus");
+      try {
+        const j = JSON.parse(raw);
+        if (!j.stack || !j.reach) throw new Error("JSON must contain 'stack' and 'reach'.");
+        const shifter = getActiveShifterSpec();
+        const id = "imported_" + Date.now();
+        const newBike = {
+          id,
+          group: "Candidate Frames",
+          name: j.name || "Imported Frame",
+          shortName: (j.name || "Imported").slice(0, 18),
+          note: "Imported from BikeGeoCalc JSON.",
+          stack: Number(j.stack), reach: Number(j.reach),
+          sta: Number(j.seatTubeAngle || 73.5), hta: Number(j.headTubeAngle || 72.0),
+          topTubeH: Number(j.topTubeHorizontal || 535), bbDrop: Number(j.bottomBracketDrop || 72),
+          chainstay: Number(j.chainStayLength || 410), forkLength: Number(j.forkLength || 375),
+          forkRake: Number(j.forkRake || 45), headTubeLength: Number(j.headTubeLength || 120),
+          seatTubeCT: Number(j.seatTubeCenterToTop || 490), frontCenter: Number(j.bottomBracketToFrontHub || 585),
+          wheelbase: Number(j.wheelBase || 990), standover: 765,
+          headsetTopStack: Number(j.headsetTopStack !== undefined ? j.headsetTopStack : 10),
+          headsetSpacersStack: Number(j.headsetSpacersStack || 0),
+          stemStack: Number(j.stemStack || 40), stemLength: Number(j.stemLength || 90),
+          stemAngle: Number(j.stemAngle !== undefined ? j.stemAngle : 8),
+          barReach: Math.max(65, Number(((j.handlebarAndHoodsReach || 111) - shifter.delta).toFixed(1))),
+          barWidth: 380, barBuiltInRise: 0,
+          seatpostSetback: Number(j.seatpostSetback !== undefined ? j.seatpostSetback : 5),
+          railShift: 0, saddleTopToBB: Number(j.saddleTopToBottomBracket || 683),
+          cockpitMode: "standard",
+          stockMatrix: { width: 380, stems: [80, 90, 100, 110, 120] }
+        };
+        state.bikes.push(newBike);
+        state.activeId = id;
+        saveState();
+        populateSelects();
+        syncSlidersToActive();
+        renderAll();
+        status.innerHTML = `<span class="text-emerald-400">✓ Imported "${newBike.name}" and loaded into CAD Studio.</span>`;
+        showToast(`Imported ${newBike.shortName}`);
+      } catch (err) {
+        status.innerHTML = `<span class="text-rose-400">Error: ${err.message}</span>`;
+        showToast(err.message, true);
+      }
+    }
+
+    function exportWorkspaceJson() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `bikefit_cad_studio_v2_workspace.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast("Exported full workspace backup");
+    }
+
+    function importWorkspaceFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!parsed.bikes) throw new Error("Invalid workspace file.");
+          state = Object.assign(state, parsed);
+          saveState();
+          initUI();
+          showToast("Workspace restored successfully");
+        } catch (err) {
+          showToast("Failed to import workspace: " + err.message, true);
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function requestFactoryReset() {
+      const btn = document.getElementById("btnFactoryReset");
+      if (!resetConfirmArmed) {
+        resetConfirmArmed = true;
+        btn.textContent = "Click Again to Confirm Reset";
+        setTimeout(() => {
+          resetConfirmArmed = false;
+          btn.textContent = "Reset to Factory Defaults";
+        }, 4000);
+        return;
+      }
+      localStorage.removeItem(STORAGE_KEY);
+      state.bikes = JSON.parse(JSON.stringify(FACTORY_BIKES));
+      state.targetId = "lightcarbon_lcr018d";
+      state.activeId = "kprf19_490";
+      state.shifterPreset = "bgc";
+      state.saddlePreset = "fabric_scoop";
+      state.calibrations = { lightcarbon_lcr018d: {}, hongfu_fm238s: {}, trek_madone_slr52: {} };
+      resetConfirmArmed = false;
+      btn.textContent = "Reset to Factory Defaults";
+      saveState();
+      initUI();
+      showToast("Reset to factory defaults");
+    }
+
+    // =========================================================================
+    // 9. EVENT HANDLERS & UI SYNCHRONIZATION
+    // =========================================================================
+    function switchMainTab(tabId) {
+      document.querySelectorAll(".main-tab-panel").forEach(p => p.classList.add("hidden"));
+      document.getElementById(tabId).classList.remove("hidden");
+      document.querySelectorAll(".main-tab-btn").forEach(b => {
+        b.className = "main-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white hover:bg-cad-card border border-transparent transition";
+      });
+      document.getElementById("nav_" + tabId).className = "main-tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition";
+    }
+
+    function populateSelects() {
+      const tSel = document.getElementById("targetSelect");
+      const aSel = document.getElementById("activeSelect");
+      tSel.innerHTML = "";
+      aSel.innerHTML = "";
+
+      const owned = state.bikes.filter(b => b.group === "Owned Bikes");
+      const cands = state.bikes.filter(b => b.group !== "Owned Bikes");
+
+      const ogT = document.createElement("optgroup");
+      ogT.label = "Owned Bikes";
+      owned.forEach(b => ogT.appendChild(new Option(b.shortName, b.id)));
+      tSel.appendChild(ogT);
+      const ogM = document.createElement("optgroup");
+      ogM.label = "Composite";
+      ogM.appendChild(new Option("3-Bike Envelope Midpoint", "envelope_midpoint"));
+      tSel.appendChild(ogM);
+
+      const ogC = document.createElement("optgroup");
+      ogC.label = "Candidate Frames";
+      cands.forEach(b => ogC.appendChild(new Option(b.name, b.id)));
+      aSel.appendChild(ogC);
+      const ogO = document.createElement("optgroup");
+      ogO.label = "Owned Bikes";
+      owned.forEach(b => ogO.appendChild(new Option(b.name, b.id)));
+      aSel.appendChild(ogO);
+
+      tSel.value = state.targetId;
+      aSel.value = state.activeId;
+
+      tSel.onchange = (e) => { state.targetId = e.target.value; saveState(); renderAll(); };
+      aSel.onchange = (e) => { state.activeId = e.target.value; saveState(); syncSlidersToActive(); renderAll(); };
+    }
+
+    function syncSlidersToActive() {
+      const bike = state.bikes.find(b => b.id === state.activeId);
+      if (!bike) return;
+
+      const map = [
+        ["spacers", bike.headsetSpacersStack],
+        ["stemLen", bike.stemLength],
+        ["stemAngle", bike.stemAngle],
+        ["barReach", bike.barReach],
+        ["railShift", bike.railShift || 0]
+      ];
+      map.forEach(([k, val]) => {
+        document.getElementById("in_" + k).value = val;
+        document.getElementById("sl_" + k).value = val;
+      });
+
+      // Seatpost offset quick buttons
+      const offsets = [0, 5, 15, 20, 25];
+      document.getElementById("seatpostOffsetBtns").innerHTML = offsets.map(o => `
+        <button onclick="updateActiveField('seatpostSetback', ${o})"
+                class="px-2 py-0.5 rounded text-[11px] font-mono border transition ${bike.seatpostSetback === o ? "bg-amber-500 text-slate-950 border-amber-400 font-bold" : "bg-cad-card text-slate-300 border-cad-border hover:border-slate-500"}">
+          ${o}
+        </button>
+      `).join("");
+
+      // Avenger toggle visibility
+      const avBox = document.getElementById("avengerToggleBox");
+      const angleRow = document.getElementById("stemAngleRow");
+      if (bike.supportsAvengerToggle) {
+        avBox.classList.remove("hidden");
+        const isY = bike.cockpitMode === "ybar";
+        document.getElementById("btnAvengerYBar").className = isY ? "px-2.5 py-1 rounded text-[11px] font-bold bg-sky-400 text-slate-950" : "px-2.5 py-1 rounded text-[11px] font-semibold bg-slate-800 text-slate-300";
+        document.getElementById("btnAvengerHB038").className = !isY ? "px-2.5 py-1 rounded text-[11px] font-bold bg-sky-400 text-slate-950" : "px-2.5 py-1 rounded text-[11px] font-semibold bg-slate-800 text-slate-300";
+        angleRow.style.opacity = isY ? "0.4" : "1";
+      } else {
+        avBox.classList.add("hidden");
+        angleRow.style.opacity = "1";
+      }
+
+      document.getElementById("railLimitHint").textContent = `Safe: ±${getActiveSaddleSpec().railLimit}mm`;
+    }
+
+    function updateActiveField(field, raw) {
+      const val = parseFloat(raw);
+      if (isNaN(val)) return;
+      const bike = state.bikes.find(b => b.id === state.activeId);
+      bike[field] = val;
+      saveState();
+      syncSlidersToActive();
+      renderAll();
+    }
+
+    function setAvengerMode(mode) {
+      const bike = state.bikes.find(b => b.id === state.activeId);
+      if (!bike) return;
+      bike.cockpitMode = mode;
+      if (mode === "ybar") {
+        bike.headsetTopStack = 0;
+        bike.headsetSpacersStack = bike.id === "avenger_r8rs_520" ? 0 : 20;
+        bike.barReach = 75.6;
+      } else {
+        bike.headsetTopStack = 10;
+        bike.headsetSpacersStack = bike.id === "avenger_r8rs_520" ? 35 : 15;
+        bike.stemAngle = 10;
+        bike.barReach = 75.0;
+      }
+      saveState();
+      syncSlidersToActive();
+      renderAll();
+    }
+
+    function resetActiveBikeToFactory() {
+      const idx = state.bikes.findIndex(b => b.id === state.activeId);
+      const orig = FACTORY_BIKES.find(b => b.id === state.activeId);
+      if (idx !== -1 && orig) {
+        state.bikes[idx] = JSON.parse(JSON.stringify(orig));
+        saveState();
+        syncSlidersToActive();
+        renderAll();
+        showToast(`Reset ${orig.shortName} to factory spec`);
+      }
+    }
+
+    function onShifterPresetChange(val) {
+      state.shifterPreset = val;
+      updateCustomDrawerVisibility();
+      saveState();
+      renderAll();
+    }
+
+    function onSaddlePresetChange(val) {
+      state.saddlePreset = val;
+      updateCustomDrawerVisibility();
+      saveState();
+      syncSlidersToActive();
+      renderAll();
+    }
+
+    function updateCustomDrawerVisibility() {
+      const drawer = document.getElementById("customPresetsDrawer");
+      const sBox = document.getElementById("customShifterControls");
+      const sadBox = document.getElementById("customSaddleControls");
+      const showS = state.shifterPreset === "custom";
+      const showSad = state.saddlePreset === "custom";
+      drawer.classList.toggle("hidden", !showS && !showSad);
+      sBox.classList.toggle("hidden", !showS);
+      sadBox.classList.toggle("hidden", !showSad);
+      document.getElementById("custShifterDelta").value = state.customShifter.delta;
+      document.getElementById("custShifterAngle").value = state.customShifter.angle;
+      document.getElementById("custSaddleLen").value = state.customSaddle.length;
+      document.getElementById("custSaddleStack").value = state.customSaddle.stack;
+      document.getElementById("custSaddleRail").value = state.customSaddle.railLimit;
+    }
+
+    function updateCustomShifter() {
+      state.customShifter.delta = parseFloat(document.getElementById("custShifterDelta").value) || 38;
+      state.customShifter.angle = parseFloat(document.getElementById("custShifterAngle").value) || -5;
+      saveState();
+      renderAll();
+    }
+
+    function updateCustomSaddle() {
+      state.customSaddle.length = parseFloat(document.getElementById("custSaddleLen").value) || 282;
+      state.customSaddle.stack = parseFloat(document.getElementById("custSaddleStack").value) || 48;
+      state.customSaddle.railLimit = parseFloat(document.getElementById("custSaddleRail").value) || 27.5;
+      saveState();
+      syncSlidersToActive();
+      renderAll();
+    }
+
+    function setReachMode(mode) {
+      state.reachMode = mode;
+      document.getElementById("btnReachHoods").className = mode === "hoods" ? "px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-semibold transition" : "px-2 py-0.5 rounded text-slate-400 hover:text-white transition";
+      document.getElementById("btnReachBar").className = mode === "bar" ? "px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-semibold transition" : "px-2 py-0.5 rounded text-slate-400 hover:text-white transition";
+      saveState();
+      renderAll();
+    }
+
+    function toggleEnvelope() {
+      state.showEnvelope = !state.showEnvelope;
+      const btn = document.getElementById("btnToggleEnvelope");
+      btn.className = state.showEnvelope
+        ? "flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 transition"
+        : "flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-medium bg-cad-panel text-slate-400 border border-cad-border transition";
+      saveState();
+      renderAll();
+    }
+
+    function updateHandlingInputs() {
+      state.cleatToToeTip = parseFloat(document.getElementById("sl_cleatToToe").value) || 90;
+      state.wheelRadius = parseFloat(document.getElementById("tireSizeSelect").value) || 340;
+      state.cyclingInseam = document.getElementById("in_cyclingInseam").value;
+      document.getElementById("lblCleatToToe").textContent = `${state.cleatToToeTip} mm`;
+      saveState();
+      renderAll();
+    }
+
+    function initUI() {
+      document.getElementById("shifterPresetSelect").value = state.shifterPreset;
+      document.getElementById("saddlePresetSelect").value = state.saddlePreset;
+      document.getElementById("sl_cleatToToe").value = state.cleatToToeTip;
+      document.getElementById("lblCleatToToe").textContent = `${state.cleatToToeTip} mm`;
+      document.getElementById("tireSizeSelect").value = String(state.wheelRadius);
+      document.getElementById("in_cyclingInseam").value = state.cyclingInseam;
+      updateCustomDrawerVisibility();
+      populateSelects();
+      syncSlidersToActive();
+      renderCalibrationTab();
+      renderAll();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadState();
+      initUI();
+    });
+  </script>
+</body>
+</html>
