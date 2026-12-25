@@ -3,9 +3,22 @@
 Interactive BB-normalized `(0, 0)` vector kinematics and geometry comparison studio built for sub-0.1 mm frame and integrated cockpit analysis, physical tape-measure calibration, and BikeGeoCalc JSON import/export.
 
 ## Live App & Storage Behavior
-- **GitHub Pages URL:** `https://<your-username>.github.io/bike-fit-studio/`
+- **GitHub Pages URL:** `https://crtvo.github.io/bike-fit-studio/`
+- **Fit Transfer Studio:** `https://crtvo.github.io/bike-fit-studio/transfer.html`
 - **Automatic Local Save:** All edits, custom frames, and Tab 4 physical tape-measure inputs auto-save to your browser's `localStorage` on the device you use.
 - **Cross-Device Backup:** Use **Tab 5 -> Export Full Workspace JSON** to save a portable backup file or transfer your calibrated measurements between desktop and phone.
+
+## BikeFit Transfer Studio (`transfer.html`)
+Sub-app for transferring a rider's fit from **Bike A (Donor)** to **Bike B (New Build)**. Switch between the two apps from the top bar.
+
+- Rider profiles, a local frame library (`frames-db.json` import/export) and a multi-size screener
+- Geometry intake: library picker, smart-paste tables (auto `cm -> mm`), AI screenshot/prompt import, BikeGeoCalc JSON
+- Crank-length compensation, a top-3 shop-parts solver, `±25 mm` saddle rail gauge, BB-normalized overlay, physical calibration and a printable build sheet
+- **Gemini API key (optional):** entered in the app and kept only in that browser's `localStorage`. It is never included in exports, snapshots or share links. Use **Clear Key** to remove it.
+
+### Roadmap
+- **Phase 1 (this release):** `transfer.html` as a static, offline-capable sub-app
+- **Phase 2 (planned, not built):** Cloudflare Worker proxy for Geometry Geeks URLs, optional server-side Gemini key, repo-backed `frames-db.json`
 
 ## Personal 3-Bike Verified Fit Envelope
 Derived from your three owned bikes (**HongFu FM238-S**, **LightCarbon LCR018-D 520**, and **Trek Madone SLR 52cm** equipped with the **Rolling Stone Manta 80x380** integrated cockpit):
@@ -25,6 +38,7 @@ Derived from your three owned bikes (**HongFu FM238-S**, **LightCarbon LCR018-D 
 
 ## Repository Files
 - `index.html` — Single-file BikeFit CAD Studio v2 web application
+- `transfer.html` — Single-file BikeFit Transfer Studio v1.0 (Bike A → Bike B)
 - `manifest.json` — Web App Manifest for "Add to Home Screen" / desktop app installation
 - `sw.js` — Offline cache service worker for reliable garage access
 - `bike-fit-baseline-workspace.json` — Verified 3-bike + candidate frame baseline backup

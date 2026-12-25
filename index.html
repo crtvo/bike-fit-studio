@@ -126,6 +126,11 @@
 
       <!-- Global Controls: Target, Shifter Preset, Saddle Preset, Save Indicator -->
       <div class="flex flex-wrap items-center gap-2">
+        <!-- Sub-App Navigation -->
+        <a href="./transfer.html" class="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold transition hover:brightness-125" style="background:#0b1120; color:#0ea5e9; border:1px solid #0ea5e9;">
+          Fit Transfer Studio <span aria-hidden="true">&rarr;</span>
+        </a>
+
         <!-- Target Selector -->
         <div class="flex items-center gap-1.5 bg-cad-card border border-sky-500/40 rounded-lg px-2 py-1.5">
           <span class="w-2 h-2 rounded-full bg-sky-400 shrink-0"></span>
@@ -2393,6 +2398,14 @@
       loadState();
       initUI();
     });
+  </script>
+  <script>
+    // Offline support: registers sw.js (relative path keeps GitHub Pages subpath routing intact)
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(e => console.warn('Service worker registration failed:', e));
+      });
+    }
   </script>
 </body>
 </html>

@@ -1,0 +1,3263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BikeFit Transfer Studio v1.0 — Bike A → Bike B Precision Fit Transfer</title>
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0ea5e9" />
+  <style>
+    :root {
+      --bg-canvas: #0b1120;
+      --bg-panel: #0f172a;
+      --bg-card: #1e293b;
+      --bg-input: #0b1325;
+      --border: #334155;
+      --border-subtle: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --cyan: #38bdf8;
+      --cyan-bg: rgba(56, 189, 248, 0.12);
+      --cyan-border: rgba(56, 189, 248, 0.35);
+      --emerald: #10b981;
+      --emerald-bg: rgba(16, 185, 129, 0.12);
+      --emerald-border: rgba(16, 185, 129, 0.35);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45);
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-canvas);
+      color: var(--text-main);
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Sticky Top Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 17, 32, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+    }
+    .header-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #0284c7, #10b981);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+      color: #fff;
+      flex-shrink: 0;
+    }
+    .brand h1 {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #f8fafc;
+    }
+    .brand p {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .nav-switcher {
+      display: inline-flex;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px;
+      gap: 4px;
+    }
+    .nav-switcher a, .nav-switcher span {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      text-decoration: none;
+      transition: all 0.15s;
+    }
+    .nav-switcher a {
+      color: var(--text-muted);
+    }
+    .nav-switcher a:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .nav-switcher .active-pill {
+      background: var(--cyan-bg);
+      color: var(--cyan);
+      border: 1px solid var(--cyan-border);
+    }
+
+    .header-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .profile-bar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 8px;
+    }
+    .profile-bar label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .profile-bar select {
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn:hover { background: #273549; border-color: #475569; }
+    .btn:active { transform: translateY(1px); }
+    .btn-sm { padding: 4px 8px; font-size: 11px; }
+    .btn-xs { padding: 3px 6px; font-size: 11px; border-radius: 5px; }
+    .btn-cyan { background: var(--cyan-bg); color: var(--cyan); border-color: var(--cyan-border); }
+    .btn-cyan:hover { background: rgba(56, 189, 248, 0.22); }
+    .btn-emerald { background: var(--emerald-bg); color: var(--emerald); border-color: var(--emerald-border); }
+    .btn-emerald:hover { background: rgba(16, 185, 129, 0.22); }
+    .btn-amber { background: var(--amber-bg); color: var(--amber); border-color: rgba(245, 158, 11, 0.4); }
+    .btn-red { background: var(--red-bg); color: var(--red); border-color: rgba(239, 68, 68, 0.4); }
+    .btn-solid-emerald { background: var(--emerald); color: #052e16; border-color: var(--emerald); }
+    .btn-solid-emerald:hover { background: #34d399; }
+    .btn-solid-cyan { background: var(--cyan); color: #082f49; border-color: var(--cyan); }
+    .btn-solid-cyan:hover { background: #7dd3fc; }
+
+    /* Main Tabs */
+    .tabs-bar {
+      max-width: 1480px;
+      margin: 14px auto 0;
+      padding: 0 16px;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+    .tab-btn {
+      padding: 10px 16px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 10px 10px 0 0;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+    .tab-btn:hover { color: var(--text-main); background: var(--bg-card); }
+    .tab-btn.active {
+      background: var(--bg-panel);
+      color: var(--cyan);
+      border-color: var(--cyan-border);
+      box-shadow: inset 0 2px 0 var(--cyan);
+    }
+
+    /* Main Container */
+    .main-wrap {
+      max-width: 1480px;
+      margin: 0 auto 80px;
+      padding: 0 16px;
+    }
+    .tab-panel {
+      display: none;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 0 10px 10px 10px;
+      padding: 16px;
+    }
+    .tab-panel.active { display: block; }
+
+    /* Live Delta Summary Strip */
+    .delta-strip {
+      position: sticky;
+      bottom: 0;
+      z-index: 40;
+      background: rgba(15, 23, 42, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      padding: 8px 16px;
+    }
+    .delta-strip-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .delta-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .delta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 7px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .delta-pill .lbl { color: var(--text-muted); font-size: 11px; }
+    .delta-pill .val { font-family: var(--font-mono); font-weight: 700; }
+    .badge-green { color: var(--emerald) !important; border-color: var(--emerald-border) !important; background: var(--emerald-bg) !important; }
+    .badge-amber { color: var(--amber) !important; border-color: rgba(245, 158, 11, 0.4) !important; background: var(--amber-bg) !important; }
+    .badge-red { color: var(--red) !important; border-color: rgba(239, 68, 68, 0.4) !important; background: var(--red-bg) !important; }
+    .badge-cyan { color: var(--cyan) !important; border-color: var(--cyan-border) !important; background: var(--cyan-bg) !important; }
+
+    /* 2-Column Bike Setup Grid */
+    .bikes-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    @media (max-width: 1024px) {
+      .bikes-grid { grid-template-columns: 1fr; }
+    }
+
+    .bike-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .bike-card.bike-a { border-top: 3px solid var(--cyan); }
+    .bike-card.bike-b { border-top: 3px solid var(--emerald); }
+
+    .bike-card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .bike-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 200px;
+    }
+    .bike-badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .bike-a .bike-badge { background: var(--cyan-bg); color: var(--cyan); border: 1px solid var(--cyan-border); }
+    .bike-b .bike-badge { background: var(--emerald-bg); color: var(--emerald); border: 1px solid var(--emerald-border); }
+
+    .bike-name-input {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 6px;
+      width: 100%;
+    }
+
+    /* Fast Geometry Intake Bar */
+    .intake-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: rgba(11, 17, 32, 0.55);
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      align-items: center;
+    }
+    .intake-bar select {
+      flex: 1;
+      min-width: 170px;
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12px;
+    }
+
+    /* Multi-size screener */
+    .size-screener {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(16, 185, 129, 0.07);
+      border: 1px dashed var(--emerald-border);
+    }
+    .bike-a .size-screener {
+      background: rgba(56, 189, 248, 0.07);
+      border-color: var(--cyan-border);
+    }
+    .size-screener-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+    .size-pill {
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--text-muted);
+    }
+    .size-pill.active {
+      background: var(--emerald);
+      color: #052e16;
+      border-color: var(--emerald);
+    }
+    .bike-a .size-pill.active {
+      background: var(--cyan);
+      color: #082f49;
+      border-color: var(--cyan);
+    }
+
+    /* Form grids */
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .field label {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .field input, .field select, .field textarea {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      width: 100%;
+    }
+    .field select { font-family: var(--font-sans); }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      outline: none;
+      border-color: var(--cyan);
+    }
+
+    /* Collapsible drawer */
+    details.adv-drawer {
+      background: rgba(11, 17, 32, 0.5);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    details.adv-drawer summary {
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      user-select: none;
+    }
+    details.adv-drawer[open] summary { margin-bottom: 10px; color: var(--text-main); }
+
+    /* Computed mini telemetry */
+    .mini-stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+    }
+    @media (max-width: 640px) {
+      .mini-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .mini-stat {
+      display: flex;
+      flex-direction: column;
+    }
+    .mini-stat .k { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
+    .mini-stat .v { font-size: 13px; font-weight: 700; font-family: var(--font-mono); }
+
+    /* Crank Compensation Banner */
+    .crank-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      margin-bottom: 14px;
+      font-size: 12px;
+    }
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .toggle-label input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--emerald);
+      cursor: pointer;
+    }
+
+    /* Tab 2: Solver & CAD */
+    .solver-layout {
+      display: grid;
+      grid-template-columns: 420px minmax(0, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1100px) {
+      .solver-layout { grid-template-columns: 1fr; }
+    }
+    .panel-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 4px;
+    }
+    .chip {
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-panel);
+      color: var(--text-muted);
+      user-select: none;
+    }
+    .chip.selected {
+      background: var(--emerald-bg);
+      color: var(--emerald);
+      border-color: var(--emerald-border);
+    }
+
+    .recipe-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .recipe-card.rank-1 { border-color: var(--emerald-border); box-shadow: inset 3px 0 0 var(--emerald); }
+    .recipe-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .recipe-specs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .spec-tag {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 3px 7px;
+      border-radius: 5px;
+    }
+
+    /* Rail Gauge */
+    .rail-gauge-wrap {
+      margin-top: 12px;
+      padding: 10px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .rail-track {
+      position: relative;
+      height: 16px;
+      background: linear-gradient(90deg, rgba(239,68,68,0.3) 0%, rgba(245,158,11,0.25) 15%, rgba(16,185,129,0.25) 25%, rgba(16,185,129,0.25) 75%, rgba(245,158,11,0.25) 85%, rgba(239,68,68,0.3) 100%);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      margin: 10px 0 6px;
+    }
+    .rail-center-mark {
+      position: absolute;
+      left: 50%;
+      top: -3px;
+      bottom: -3px;
+      width: 2px;
+      background: var(--text-muted);
+    }
+    .rail-dot {
+      position: absolute;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--emerald);
+      border: 2px solid #fff;
+      transform: translate(-50%, -50%);
+      transition: left 0.2s;
+    }
+
+    /* SVG CAD Canvas */
+    .cad-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .cad-container {
+      position: relative;
+      background: #070d19;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 360px;
+    }
+    .cad-container svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+    .cad-telemetry {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      background: rgba(11, 17, 32, 0.88);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+    .cad-legend {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      display: flex;
+      gap: 10px;
+      background: rgba(11, 17, 32, 0.88);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 11px;
+    }
+
+    /* Tab 3: Physical Calibration */
+    .calib-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      gap: 16px;
+    }
+    @media (max-width: 1024px) {
+      .calib-layout { grid-template-columns: 1fr; }
+    }
+    .calib-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+      padding: 10px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .calib-row:hover { border-color: #475569; }
+    .calib-row.active-guide { border-color: var(--cyan); background: rgba(56, 189, 248, 0.06); }
+    .calib-input-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .calib-input-group input {
+      width: 92px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      text-align: right;
+    }
+    .garage-mode .calib-input-group input {
+      width: 110px;
+      padding: 10px 10px;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .garage-mode .stepper-btn {
+      padding: 10px 12px;
+      font-size: 14px;
+    }
+    .stepper-btn {
+      display: none;
+    }
+    .garage-mode .stepper-btn {
+      display: inline-flex;
+    }
+
+    .guide-panel {
+      position: sticky;
+      top: 76px;
+      background: var(--bg-card);
+      border: 1px solid var(--cyan-border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .guide-svg-box {
+      background: #070d19;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+    }
+
+    /* Tables */
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+    table.data-table th, table.data-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    table.data-table th {
+      color: var(--text-muted);
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      background: rgba(11, 17, 32, 0.4);
+    }
+    table.data-table td.num, table.data-table th.num {
+      text-align: right;
+      font-family: var(--font-mono);
+    }
+
+    /* Tab 4: Build Sheet */
+    .build-sheet {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+    }
+    .bs-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 14px;
+    }
+    @media (max-width: 820px) {
+      .bs-grid { grid-template-columns: 1fr; }
+    }
+    .bs-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 780px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-header h2 { font-size: 15px; font-weight: 700; }
+    .modal-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .sub-tabs {
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      top: 72px;
+      right: 16px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      background: var(--bg-card);
+      border: 1px solid var(--cyan-border);
+      color: var(--text-main);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      animation: fadeIn 0.2s ease;
+    }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Print Stylesheet */
+    @media print {
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .app-header, .tabs-bar, .delta-strip, .no-print, .toast-container, .modal-backdrop { display: none !important; }
+      .main-wrap { margin: 0 !important; padding: 0 !important; max-width: 100% !important; }
+      .tab-panel { display: none !important; border: none !important; padding: 0 !important; background: #fff !important; }
+      #tab-buildsheet { display: block !important; }
+      .build-sheet, .bs-box {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+      }
+      table.data-table th { background: #f1f5f9 !important; color: #334155 !important; }
+      table.data-table td, table.data-table th { border-color: #cbd5e1 !important; color: #0f172a !important; }
+      textarea { border: 1px solid #cbd5e1 !important; color: #0f172a !important; background: #fff !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sticky Top Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">A→B</div>
+        <div>
+          <h1>BikeFit Transfer Studio v1.0</h1>
+          <p>Bike A → Bike B Precision Fit Transfer</p>
+        </div>
+      </div>
+
+      <nav class="nav-switcher" aria-label="Studio Switcher">
+        <a href="./index.html">← Personal CAD Studio</a>
+        <span class="active-pill">Fit Transfer Studio</span>
+      </nav>
+
+      <div class="header-controls">
+        <div class="profile-bar">
+          <label for="profileSelect">Rider:</label>
+          <select id="profileSelect"></select>
+          <button class="btn btn-xs btn-cyan" id="btnAddProfile" title="Add New Rider Profile">+ New</button>
+          <button class="btn btn-xs" id="btnRenameProfile" title="Rename Rider Profile">Rename</button>
+          <button class="btn btn-xs btn-red" id="btnDeleteProfile" title="Delete Rider Profile">Del</button>
+        </div>
+        <button class="btn btn-sm" id="btnOpenSnapshots">Snapshots / Rollback</button>
+        <button class="btn btn-sm btn-emerald" id="btnOpenLibrary">Library</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main 4 Tabs -->
+  <div class="tabs-bar">
+    <button class="tab-btn active" data-tab="tab-setup">1. Setup Bike A &amp; Bike B</button>
+    <button class="tab-btn" data-tab="tab-solver">2. Transfer Solver &amp; CAD Overlay</button>
+    <button class="tab-btn" data-tab="tab-calibration">3. Manual Garage Calibration (Bike A)</button>
+    <button class="tab-btn" data-tab="tab-buildsheet">4. Printable Workstand Build Sheet</button>
+  </div>
+
+  <main class="main-wrap">
+    <!-- TAB 1: SETUP BIKE A & BIKE B -->
+    <section id="tab-setup" class="tab-panel active">
+      <div class="crank-banner" id="crankBanner">
+        <div>
+          <strong>Crank-Length Compensation:</strong>
+          <span id="crankBannerText">Bike A (165 mm) vs Bike B (165 mm) — identical crank length.</span>
+        </div>
+        <label class="toggle-label">
+          <input type="checkbox" id="chkCrankComp" />
+          Preserve Bottom-of-Stroke Extension
+        </label>
+      </div>
+
+      <div class="bikes-grid">
+        <!-- BIKE A -->
+        <div class="bike-card bike-a" id="cardBikeA"></div>
+        <!-- BIKE B -->
+        <div class="bike-card bike-b" id="cardBikeB"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TRANSFER SOLVER & CAD OVERLAY -->
+    <section id="tab-solver" class="tab-panel">
+      <div class="solver-layout">
+        <!-- Left: Solver Controls + Recipes + Rail Gauge -->
+        <div style="display:flex; flex-direction:column; gap:14px;">
+          <div class="panel-box">
+            <div class="section-title">
+              <span>Discrete Shop-Parts Auto-Solver</span>
+              <button class="btn btn-xs btn-solid-emerald" id="btnRunSolver">Recalculate Top 3</button>
+            </div>
+            <div class="form-grid" style="grid-template-columns: repeat(2, 1fr); margin-bottom:8px;">
+              <div class="field">
+                <label>Max Spacers Allowed (5 mm steps)</label>
+                <select id="solverMaxSpacers">
+                  <option value="35">0 – 35 mm (Carbon Safe)</option>
+                  <option value="40">0 – 40 mm (Extended)</option>
+                  <option value="25">0 – 25 mm (Low Stack)</option>
+                  <option value="0">0 mm (Slammed Only)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Stem Length Range (10 mm steps)</label>
+                <select id="solverStemRange">
+                  <option value="70-130">70 – 130 mm</option>
+                  <option value="80-120">80 – 120 mm</option>
+                  <option value="80-110">80 – 110 mm</option>
+                  <option value="90-110">90 – 110 mm</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="margin-bottom:8px;">
+              <div style="font-size:11px; color:var(--text-muted);">Allowed Stem Angles (Standard notation; positive = upward):</div>
+              <div class="chip-group" id="solverAngleChips"></div>
+            </div>
+
+            <div style="margin-bottom:8px;">
+              <div style="font-size:11px; color:var(--text-muted);">Allowed Seatpost Offsets (mm):</div>
+              <div class="chip-group" id="solverOffsetChips"></div>
+            </div>
+
+            <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top:8px; font-size:12px;">
+              <label class="toggle-label">
+                <input type="checkbox" id="solverLockCockpit" />
+                Lock Bike B Integrated Cockpit (spacers + saddle only)
+              </label>
+              <label class="toggle-label">
+                <input type="checkbox" id="solverCrankCompMirror" />
+                Crank-Length Compensation
+              </label>
+            </div>
+
+            <div id="solverRecipesContainer"></div>
+          </div>
+
+          <!-- Visual Saddle Rail Clamp Gauge -->
+          <div class="panel-box">
+            <div class="section-title">
+              <span>Bike B Saddle Rail Clamp Gauge (±25 mm Usable Travel)</span>
+              <span id="railGaugeStatus" style="font-family:var(--font-mono);"></span>
+            </div>
+            <div class="rail-gauge-wrap">
+              <div style="display:flex; justify-content:space-between; font-size:10px; color:var(--text-muted); font-family:var(--font-mono);">
+                <span>-25 mm (Rear Limit)</span>
+                <span>0 mm (Center)</span>
+                <span>+25 mm (Forward Limit)</span>
+              </div>
+              <div class="rail-track">
+                <div class="rail-center-mark"></div>
+                <div class="rail-dot" id="railDot" style="left:50%;"></div>
+              </div>
+              <div id="railAdvice" style="font-size:12px; color:var(--text-muted);"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Interactive BB-Normalized SVG CAD Overlay -->
+        <div class="panel-box">
+          <div class="cad-toolbar">
+            <div>
+              <strong style="font-size:13px;">BB-Normalized (0, 0) CAD Overlay</strong>
+              <span style="font-size:11px; color:var(--text-muted); margin-left:8px;">Hover for mm telemetry</span>
+            </div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-xs btn-cyan cad-zoom-btn" data-zoom="full">Full Bike</button>
+              <button class="btn btn-xs cad-zoom-btn" data-zoom="cockpit">Cockpit Close-Up</button>
+              <button class="btn btn-xs cad-zoom-btn" data-zoom="saddle">Saddle &amp; BB Close-Up</button>
+            </div>
+          </div>
+          <div class="cad-container" id="cadContainer">
+            <svg id="cadSvg" viewBox="-620 -820 1380 960" preserveAspectRatio="xMidYMid meet"></svg>
+            <div class="cad-legend">
+              <span style="color:var(--cyan);">━━ Bike A (Donor)</span>
+              <span style="color:var(--emerald);">━━ Bike B (Target)</span>
+            </div>
+            <div class="cad-telemetry" id="cadTelemetry">Cursor (BB=0,0): X: — mm | Y: — mm</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MANUAL GARAGE CALIBRATION -->
+    <section id="tab-calibration" class="tab-panel">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; padding:12px; background:var(--bg-card); border:1px solid var(--cyan-border); border-radius:8px;">
+        <label class="toggle-label" style="font-size:13px; color:var(--cyan);">
+          <input type="checkbox" id="chkUsePhysicalA" />
+          Use Physical Tape-Measure Baseline for Bike A (Overrides catalog targets in Solver &amp; Build Sheet)
+        </label>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <label class="toggle-label" style="font-size:12px;">
+            <input type="checkbox" id="chkGarageMode" />
+            Garage Tape-Measure Mode (Touch Steppers)
+          </label>
+          <button class="btn btn-xs" id="btnFillCatalogCalib">Pre-fill from Catalog</button>
+          <button class="btn btn-xs btn-red" id="btnClearCalib">Clear</button>
+        </div>
+      </div>
+
+      <div class="calib-layout" id="calibLayout">
+        <div>
+          <div id="calibRowsContainer"></div>
+
+          <div class="panel-box" style="margin-top:14px;">
+            <div class="section-title"><span>Live Reconciliation: Catalog Bike A vs Physical Measured Bike A</span></div>
+            <div style="overflow-x:auto;">
+              <table class="data-table" id="calibReconTable"></table>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="guide-panel" id="guidePanel">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="badge-cyan" style="padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700;" id="guideStepBadge">Measurement 1 of 9</span>
+              <div style="display:flex; gap:6px;">
+                <button class="btn btn-xs" id="btnGuidePrev">← Prev</button>
+                <button class="btn btn-xs" id="btnGuideNext">Next →</button>
+              </div>
+            </div>
+            <h3 id="guideTitle" style="font-size:15px;"></h3>
+            <div class="guide-svg-box" id="guideSvgBox"></div>
+            <p id="guideDesc" style="font-size:12px; color:var(--text-main); line-height:1.55;"></p>
+            <div style="padding:8px 10px; background:var(--bg-panel); border:1px solid var(--border); border-radius:6px; font-size:12px;">
+              <span style="color:var(--text-muted);">Catalog Bike A Prediction: </span>
+              <strong id="guideCatalogPred" style="font-family:var(--font-mono); color:var(--cyan);"></strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: PRINTABLE GARAGE WORKSTAND BUILD SHEET -->
+    <section id="tab-buildsheet" class="tab-panel">
+      <div class="no-print" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:14px;">
+        <div style="font-size:13px; color:var(--text-muted);">Executive 1-page garage build sheet — ready for printing or sharing.</div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-cyan" id="btnCopyShareLink">Copy Shareable Build Link</button>
+          <button class="btn btn-solid-emerald" id="btnPrintSheet">Print / Save PDF</button>
+        </div>
+      </div>
+
+      <div class="build-sheet" id="buildSheetContent"></div>
+    </section>
+  </main>
+
+  <!-- Live Delta Summary Strip -->
+  <footer class="delta-strip">
+    <div class="delta-strip-inner">
+      <div class="delta-pills" id="deltaPills"></div>
+      <div style="font-size:11px; color:var(--text-dim);">Auto-saved locally · Bike B vs Bike A</div>
+    </div>
+  </footer>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- MODAL: SMART PASTE -->
+  <div class="modal-backdrop" id="modalSmartPaste">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="smartPasteTitle">Smart Paste — Geometry Geeks / Brand Table</h2>
+        <button class="btn btn-xs" data-close-modal="modalSmartPaste">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <span style="font-size:12px; color:var(--text-muted);">Copy any geometry table from geometrygeeks.bike, Bike Insights, or a brand website and paste below.</span>
+          <button class="btn btn-xs btn-cyan" id="btnLoadSampleGG">Load Sample Geometry Geeks Table</button>
+        </div>
+        <div class="field">
+          <label>Frame Family Name</label>
+          <input type="text" id="spFrameName" placeholder="e.g. Specialized Tarmac SL8" />
+        </div>
+        <div class="field">
+          <label>Paste Geometry Table Text</label>
+          <textarea id="spTextarea" rows="7" placeholder="Paste tab, pipe, CSV, or space-separated table here..."></textarea>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button class="btn btn-solid-cyan" id="btnParseTable">Parse Table</button>
+          <span id="spUnitBadge" style="display:none; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700;" class="badge-amber">Auto-converted cm → mm</span>
+        </div>
+        <div id="spPreviewArea" style="display:none;">
+          <div class="section-title"><span>Parsed Sizes Preview (Editable)</span></div>
+          <div style="overflow-x:auto; max-height:220px; border:1px solid var(--border); border-radius:6px;">
+            <table class="data-table" id="spPreviewTable"></table>
+          </div>
+          <div style="display:flex; gap:8px; align-items:center; margin-top:10px; flex-wrap:wrap;">
+            <label style="font-size:12px; color:var(--text-muted);">Select Size to Load:</label>
+            <select id="spSizeSelect" style="background:var(--bg-input); color:var(--text-main); border:1px solid var(--border); padding:5px 10px; border-radius:6px;"></select>
+            <button class="btn btn-solid-emerald" id="btnSpApply">Apply Selected Size</button>
+            <button class="btn btn-cyan" id="btnSpSaveLib">Save Frame Family to Local Library</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AI SCREENSHOT / PROMPT IMPORTER -->
+  <div class="modal-backdrop" id="modalAiImport">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="aiModalTitle">AI Screenshot / Prompt Importer</h2>
+        <button class="btn btn-xs" data-close-modal="modalAiImport">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="sub-tabs">
+          <button class="btn btn-xs btn-cyan ai-subtab" data-aisub="prompt">A. Free 1-Click Prompt + JSON Paste</button>
+          <button class="btn btn-xs ai-subtab" data-aisub="byok">B. Direct Image Upload (BYOK Gemini API)</button>
+        </div>
+
+        <div id="aiTabPrompt">
+          <p style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">
+            1. Copy the strict JSON extraction prompt below. 2. Paste it with any frame chart screenshot or PDF into Gemini/ChatGPT. 3. Paste the returned JSON below.
+          </p>
+          <textarea id="aiPromptText" rows="5" readonly style="width:100%; background:var(--bg-input); color:var(--cyan); border:1px solid var(--border); border-radius:6px; padding:8px; font-family:var(--font-mono); font-size:11px;"></textarea>
+          <div style="margin:8px 0;">
+            <button class="btn btn-sm btn-cyan" id="btnCopyAiPrompt">Copy Prompt for Gemini / ChatGPT</button>
+          </div>
+          <div class="field">
+            <label>Paste Extracted JSON Here</label>
+            <textarea id="aiJsonInput" rows="6" placeholder='{"name":"Example Frame","sizes":[{"size":"52","stack":530,"reach":380,"headTubeAngle":72.5,"seatTubeAngle":74,"bottomBracketDrop":70,"chainStayLength":410,"forkRake":45,"headTubeLength":120}]}'></textarea>
+          </div>
+          <div style="margin-top:8px; display:flex; gap:8px;">
+            <button class="btn btn-solid-emerald" id="btnAiLoadJson">Validate, Load &amp; Save to Library</button>
+          </div>
+        </div>
+
+        <div id="aiTabByok" style="display:none;">
+          <p style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">
+            Upload a geometry chart screenshot directly. Your Gemini API key is stored strictly in your browser's localStorage and sent only to Google's Gemini API.
+          </p>
+          <div class="field" style="margin-bottom:8px;">
+            <label>Gemini API Key (Optional BYOK)</label>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <input type="password" id="byokApiKey" placeholder="Paste your Gemini API key" autocomplete="off" spellcheck="false" style="flex:1; min-width:0;" />
+              <button type="button" class="btn btn-sm btn-red" id="btnClearGeminiKey">Clear Key</button>
+            </div>
+            <span id="byokKeyStatus" role="status" style="font-size:11px; color:var(--text-muted);"></span>
+          </div>
+          <div class="field" style="margin-bottom:8px;">
+            <label for="byokModel">Gemini Model</label>
+            <select id="byokModel">
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (default, fastest)</option>
+              <option value="gemini-3.8-flash">gemini-3.8-flash (for hard-to-read charts)</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:8px;">
+            <label>Geometry Chart Image / Screenshot</label>
+            <input type="file" id="byokFileInput" accept="image/*" />
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button class="btn btn-solid-cyan" id="btnByokExtract">Extract Geometry with Gemini</button>
+            <span id="byokStatus" style="font-size:12px; color:var(--text-muted);"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: BIKEGEOCALC JSON / PHASE 2 URL -->
+  <div class="modal-backdrop" id="modalBgcUrl">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="bgcModalTitle">BikeGeoCalc JSON &amp; Phase 2 URL Fetcher</h2>
+        <button class="btn btn-xs" data-close-modal="modalBgcUrl">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="sub-tabs">
+          <button class="btn btn-xs btn-cyan bgc-subtab" data-bgcsub="json">A. BikeGeoCalc JSON I/O</button>
+          <button class="btn btn-xs bgc-subtab" data-bgcsub="url">B. Geometry Geeks URL (Phase 2 Ready)</button>
+        </div>
+
+        <div id="bgcTabJson">
+          <div style="display:flex; gap:8px; margin-bottom:8px;">
+            <button class="btn btn-xs btn-cyan" id="btnBgcExport">Load Current Bike JSON</button>
+            <button class="btn btn-xs" id="btnBgcCopy">Copy JSON</button>
+          </div>
+          <textarea id="bgcTextarea" rows="10" style="width:100%; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border); border-radius:6px; padding:8px; font-family:var(--font-mono); font-size:11px;" placeholder="Paste BikeGeoCalc JSON here..."></textarea>
+          <div style="margin-top:8px;">
+            <button class="btn btn-solid-emerald" id="btnBgcImport">Import BikeGeoCalc JSON</button>
+          </div>
+        </div>
+
+        <div id="bgcTabUrl" style="display:none;">
+          <div style="padding:10px; background:rgba(56,189,248,0.08); border:1px solid var(--cyan-border); border-radius:6px; font-size:12px; margin-bottom:10px;">
+            <strong>Phase 2 Cloudflare Worker Proxy:</strong> Once you deploy the optional Phase 2 Cloudflare Worker, paste its URL below to fetch <code>geometrygeeks.bike</code> pages directly without CORS errors.
+          </div>
+          <div class="field" style="margin-bottom:8px;">
+            <label>Cloudflare Worker Proxy Endpoint URL</label>
+            <input type="text" id="workerProxyUrl" placeholder="https://gg-proxy.your-subdomain.workers.dev" />
+          </div>
+          <div class="field" style="margin-bottom:8px;">
+            <label>Geometry Geeks Bike URL</label>
+            <input type="text" id="ggBikeUrl" placeholder="https://geometrygeeks.bike/bike/specialized-tarmac-sl8-2024/" />
+          </div>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button class="btn btn-solid-cyan" id="btnFetchGGUrl">Fetch via Phase 2 Proxy</button>
+            <span id="ggProxyStatus" style="font-size:12px; color:var(--text-muted);"></span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SNAPSHOTS / ROLLBACK -->
+  <div class="modal-backdrop" id="modalSnapshots">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Snapshots, Rollback &amp; Workspace Backup</h2>
+        <button class="btn btn-xs" data-close-modal="modalSnapshots">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <input type="text" id="snapshotLabelInput" placeholder="Snapshot note (e.g. Before 54cm test)" style="flex:1; min-width:200px; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border); padding:6px 10px; border-radius:6px; font-size:12px;" />
+          <button class="btn btn-solid-emerald" id="btnCreateSnapshot">Create Backup Snapshot</button>
+        </div>
+
+        <div style="max-height:220px; overflow-y:auto; border:1px solid var(--border); border-radius:6px;">
+          <table class="data-table" id="snapshotsTable"></table>
+        </div>
+
+        <div style="display:flex; flex-wrap:wrap; gap:8px; padding-top:8px; border-top:1px solid var(--border);">
+          <button class="btn btn-sm btn-cyan" id="btnExportWorkspace">Export Full Workspace JSON</button>
+          <label class="btn btn-sm" style="cursor:pointer;">
+            Import Workspace JSON
+            <input type="file" id="importWorkspaceFile" accept=".json" style="display:none;" />
+          </label>
+          <button class="btn btn-sm" id="btnCopyHashUrl">Copy Shareable URL (#transfer=...)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: GROWING LOCAL FRAME LIBRARY -->
+  <div class="modal-backdrop" id="modalLibrary">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Growing Local Frame Library</h2>
+        <button class="btn btn-xs" data-close-modal="modalLibrary">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:space-between;">
+          <input type="text" id="libSearchInput" placeholder="Search frames..." style="flex:1; min-width:200px; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border); padding:6px 10px; border-radius:6px; font-size:12px;" />
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-xs btn-cyan" id="btnExportFramesDb">Export frames-db.json</button>
+            <label class="btn btn-xs" style="cursor:pointer;">
+              Import frames-db.json
+              <input type="file" id="importFramesDbFile" accept=".json" style="display:none;" />
+            </label>
+          </div>
+        </div>
+        <div style="max-height:340px; overflow-y:auto; border:1px solid var(--border); border-radius:6px;">
+          <table class="data-table" id="libraryTable"></table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SIMPLE TEXT PROMPT (Replaces window.prompt) -->
+  <div class="modal-backdrop" id="modalInputPrompt">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-header">
+        <h2 id="promptModalTitle">Enter Name</h2>
+        <button class="btn btn-xs" data-close-modal="modalInputPrompt">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="text" id="promptModalInput" style="width:100%; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border); padding:8px 10px; border-radius:6px; font-size:13px;" />
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-sm" data-close-modal="modalInputPrompt">Cancel</button>
+        <button class="btn btn-sm btn-solid-emerald" id="promptModalConfirm">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'bikefit_transfer_studio_v1';
+      // The Gemini key lives in its own localStorage entry so it can never travel
+      // inside workspace exports, snapshots or share links.
+      const GEMINI_KEY_STORAGE = 'bikefit_transfer_gemini_key';
+      const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+      const DEG2RAD = Math.PI / 180;
+
+      // ============================================================
+      // 1. PRESETS & VERIFIED BUILT-IN FRAME LIBRARY
+      // ============================================================
+      const SHIFTER_PRESETS = {
+        'SRAM AXS E1': { reach: 46.0, rise: 11.0 },
+        'SRAM AXS D1/D2': { reach: 38.0, rise: 9.7 },
+        'Shimano 12sp Di2': { reach: 41.0, rise: 10.0 },
+        'Shimano 11sp': { reach: 39.0, rise: 9.5 },
+        'Campagnolo': { reach: 37.0, rise: 9.0 },
+        'Custom': { reach: 40.0, rise: 10.0 }
+      };
+
+      const SADDLE_PRESETS = {
+        'Fabric Scoop Shallow (282mm)': { length: 282, stack: 48, frontToCenter: 150 },
+        'Short-Nose Road (245mm)': { length: 245, stack: 45, frontToCenter: 130 },
+        'Specialized Power (242mm)': { length: 242, stack: 46, frontToCenter: 128 },
+        'Fizik Argo (265mm)': { length: 265, stack: 45, frontToCenter: 140 },
+        'Custom': { length: 280, stack: 45, frontToCenter: 150 }
+      };
+
+      const BUILTIN_FRAMES = [
+        {
+          id: 'hongfu-fm238s',
+          name: 'HongFu FM238-S',
+          builtin: true,
+          defaults: { headsetTopStack: 10, headsetSpacersStack: 0, stemLength: 90, stemAngle: 8, barReach: 73, seatpostSetback: 5, saddleHeight: 683, crankLength: 165, shifterPreset: 'SRAM AXS E1' },
+          sizes: [
+            { size: 'S', stack: 548, reach: 369, headTubeAngle: 71.0, seatTubeAngle: 73.5, bottomBracketDrop: 73, chainStayLength: 415, forkRake: 45, headTubeLength: 128 }
+          ]
+        },
+        {
+          id: 'lightcarbon-lcr018d',
+          name: 'LightCarbon LCR018-D',
+          builtin: true,
+          defaults: { headsetTopStack: 10, headsetSpacersStack: 5, stemLength: 90, stemAngle: 10, barReach: 73, seatpostSetback: 5, saddleHeight: 682.7, crankLength: 165, shifterPreset: 'SRAM AXS E1' },
+          sizes: [
+            { size: '520', stack: 552, reach: 377, headTubeAngle: 72.0, seatTubeAngle: 74.0, bottomBracketDrop: 78, chainStayLength: 415, forkRake: 50.57, headTubeLength: 136.6 }
+          ]
+        },
+        {
+          id: 'trek-madone-slr-g6',
+          name: 'Trek Madone SLR Gen 6 (+ Manta 80x380)',
+          builtin: true,
+          defaults: { headsetTopStack: 27, headsetSpacersStack: 15, stemStack: 35, stemLength: 80, stemAngle: 10, barReach: 75, seatpostSetback: 5, saddleHeight: 683, crankLength: 165, shifterPreset: 'SRAM AXS E1' },
+          sizes: [
+            { size: '52cm', stack: 533, reach: 383, headTubeAngle: 72.8, seatTubeAngle: 74.2, bottomBracketDrop: 72, chainStayLength: 410, forkRake: 45, headTubeLength: 121 }
+          ]
+        },
+        {
+          id: 'kprf-19',
+          name: 'KPRF-19',
+          builtin: true,
+          defaults: { headsetTopStack: 10, headsetSpacersStack: 20, stemLength: 90, stemAngle: 6, barReach: 72.5, seatpostSetback: 5, saddleHeight: 683, crankLength: 165 },
+          sizes: [
+            { size: '460', stack: 516.4, reach: 375, headTubeAngle: 71.0, seatTubeAngle: 74.5, bottomBracketDrop: 70, chainStayLength: 410, forkRake: 45, headTubeLength: 97 },
+            { size: '490', stack: 524.0, reach: 380, headTubeAngle: 72.5, seatTubeAngle: 73.5, bottomBracketDrop: 68, chainStayLength: 410, forkRake: 45, headTubeLength: 102 }
+          ]
+        },
+        {
+          id: 'avenger-r8rs-hb038',
+          name: 'Avenger R8-RS (HB-038 -10°)',
+          builtin: true,
+          defaults: { headsetTopStack: 10, headsetSpacersStack: 30, stemStack: 38, stemLength: 90, stemAngle: 10, barReach: 75, recessedPocketDepth: 0 },
+          sizes: [
+            { size: '520', stack: 523, reach: 375, headTubeAngle: 72.5, seatTubeAngle: 74.0, bottomBracketDrop: 70, chainStayLength: 405, forkRake: 45, headTubeLength: 118 },
+            { size: '540', stack: 542, reach: 384, headTubeAngle: 72.5, seatTubeAngle: 73.0, bottomBracketDrop: 70, chainStayLength: 405, forkRake: 45, headTubeLength: 138 }
+          ]
+        },
+        {
+          id: 'avenger-r8rs-ybar',
+          name: 'Avenger R8-RS (Y-Bar Recessed 20.5mm)',
+          builtin: true,
+          defaults: { headsetTopStack: 0, headsetSpacersStack: 0, stemStack: 40, stemLength: 90, stemAngle: 8, barReach: 75.6, recessedPocketDepth: 20.5, barSweepRise: 25 },
+          sizes: [
+            { size: '520', stack: 523, reach: 375, headTubeAngle: 72.5, seatTubeAngle: 74.0, bottomBracketDrop: 70, chainStayLength: 405, forkRake: 45, headTubeLength: 118 },
+            { size: '540', stack: 542, reach: 384, headTubeAngle: 72.5, seatTubeAngle: 73.0, bottomBracketDrop: 70, chainStayLength: 405, forkRake: 45, headTubeLength: 138 }
+          ]
+        },
+        {
+          id: 'incolor-voyager',
+          name: 'Incolor Voyager (+20mm Sweep Bar)',
+          builtin: true,
+          defaults: { headsetTopStack: 10, headsetSpacersStack: 0, stemStack: 37.5, stemLength: 90, stemAngle: 10, barReach: 70, barSweepRise: 20 },
+          sizes: [
+            { size: '48', stack: 526, reach: 366, headTubeAngle: 70.5, seatTubeAngle: 74.5, bottomBracketDrop: 74, chainStayLength: 415, forkRake: 53.7, headTubeLength: 119 },
+            { size: '51', stack: 539, reach: 375, headTubeAngle: 71.0, seatTubeAngle: 74.0, bottomBracketDrop: 74, chainStayLength: 415, forkRake: 49.7, headTubeLength: 129 },
+            { size: '54', stack: 555, reach: 385, headTubeAngle: 71.5, seatTubeAngle: 74.0, bottomBracketDrop: 74, chainStayLength: 415, forkRake: 49.7, headTubeLength: 144 }
+          ]
+        },
+        {
+          id: 'specialized-tarmac-sl8',
+          name: 'Specialized Tarmac SL8',
+          builtin: true,
+          defaults: { headsetTopStack: 12, headsetSpacersStack: 15, stemLength: 90, stemAngle: 6, barReach: 75 },
+          sizes: [
+            { size: '49', stack: 504, reach: 375, headTubeAngle: 71.75, seatTubeAngle: 75.5, bottomBracketDrop: 74, chainStayLength: 410, forkRake: 47, headTubeLength: 101 },
+            { size: '52', stack: 517, reach: 380, headTubeAngle: 72.5, seatTubeAngle: 74.0, bottomBracketDrop: 74, chainStayLength: 410, forkRake: 47, headTubeLength: 116 },
+            { size: '54', stack: 534, reach: 384, headTubeAngle: 73.0, seatTubeAngle: 74.0, bottomBracketDrop: 72, chainStayLength: 410, forkRake: 44, headTubeLength: 133 },
+            { size: '56', stack: 555, reach: 395, headTubeAngle: 73.5, seatTubeAngle: 73.5, bottomBracketDrop: 72, chainStayLength: 410, forkRake: 44, headTubeLength: 153 },
+            { size: '58', stack: 581, reach: 402, headTubeAngle: 73.5, seatTubeAngle: 73.5, bottomBracketDrop: 72, chainStayLength: 410, forkRake: 44, headTubeLength: 180 }
+          ]
+        },
+        {
+          id: 'canyon-ultimate-cfr',
+          name: 'Canyon Ultimate CFR',
+          builtin: true,
+          defaults: { headsetTopStack: 10, headsetSpacersStack: 15, stemLength: 90, stemAngle: 6, barReach: 74 },
+          sizes: [
+            { size: 'XS', stack: 522, reach: 378, headTubeAngle: 71.3, seatTubeAngle: 73.5, bottomBracketDrop: 73, chainStayLength: 410, forkRake: 46, headTubeLength: 113 },
+            { size: 'S', stack: 539, reach: 390, headTubeAngle: 72.25, seatTubeAngle: 73.5, bottomBracketDrop: 73, chainStayLength: 410, forkRake: 44, headTubeLength: 129 },
+            { size: 'M', stack: 560, reach: 393, headTubeAngle: 73.25, seatTubeAngle: 73.5, bottomBracketDrop: 70, chainStayLength: 410, forkRake: 43, headTubeLength: 147 },
+            { size: 'L', stack: 580, reach: 401, headTubeAngle: 73.25, seatTubeAngle: 73.5, bottomBracketDrop: 70, chainStayLength: 410, forkRake: 43, headTubeLength: 168 }
+          ]
+        },
+        {
+          id: 'cervelo-soloist',
+          name: 'Cervélo Soloist',
+          builtin: true,
+          defaults: { headsetTopStack: 15, headsetSpacersStack: 15, stemLength: 90, stemAngle: 8, barReach: 75 },
+          sizes: [
+            { size: '51', stack: 520, reach: 378, headTubeAngle: 72.0, seatTubeAngle: 73.0, bottomBracketDrop: 74.5, chainStayLength: 410, forkRake: 50, headTubeLength: 111 },
+            { size: '54', stack: 545, reach: 387, headTubeAngle: 73.0, seatTubeAngle: 73.0, bottomBracketDrop: 72, chainStayLength: 410, forkRake: 45, headTubeLength: 135 },
+            { size: '56', stack: 570, reach: 396, headTubeAngle: 73.5, seatTubeAngle: 73.0, bottomBracketDrop: 72, chainStayLength: 410, forkRake: 45, headTubeLength: 160 }
+          ]
+        },
+        {
+          id: 'giant-tcr-adv-sl',
+          name: 'Giant TCR Advanced SL',
+          builtin: true,
+          defaults: { headsetTopStack: 12, headsetSpacersStack: 15, stemLength: 90, stemAngle: 10, barReach: 72 },
+          sizes: [
+            { size: 'S', stack: 528, reach: 378, headTubeAngle: 72.3, seatTubeAngle: 74.0, bottomBracketDrop: 70, chainStayLength: 405, forkRake: 45, headTubeLength: 130 },
+            { size: 'M', stack: 545, reach: 388, headTubeAngle: 73.0, seatTubeAngle: 73.5, bottomBracketDrop: 70, chainStayLength: 405, forkRake: 45, headTubeLength: 145 },
+            { size: 'ML', stack: 562, reach: 393, headTubeAngle: 73.0, seatTubeAngle: 73.0, bottomBracketDrop: 67, chainStayLength: 405, forkRake: 45, headTubeLength: 165 }
+          ]
+        }
+      ];
+
+      function makeDefaultBike(overrides) {
+        return Object.assign({
+          name: 'Custom Bike',
+          familyId: null,
+          sizeLabel: '',
+          stack: 552,
+          reach: 377,
+          headTubeAngle: 72.0,
+          seatTubeAngle: 74.0,
+          bottomBracketDrop: 78,
+          chainStayLength: 415,
+          forkRake: 50.57,
+          headTubeLength: 136.6,
+          headsetTopStack: 10,
+          headsetSpacersStack: 5,
+          stemLength: 90,
+          stemAngle: 10,
+          stemStack: 40,
+          recessedPocketDepth: 0,
+          barSweepRise: 0,
+          handlebarDiameter: 31.8,
+          barReach: 73,
+          shifterPreset: 'SRAM AXS E1',
+          shifterHoodReach: 46.0,
+          shifterHoodRise: 11.0,
+          saddlePreset: 'Fabric Scoop Shallow (282mm)',
+          saddleHeight: 682.7,
+          saddleStack: 48,
+          saddleLength: 282,
+          saddleFrontToCenter: 150,
+          seatpostSetback: 5,
+          railSlideOffset: 0,
+          crankLength: 165,
+          tireWidthMm: 29
+        }, overrides || {});
+      }
+
+      function createDefaultState() {
+        const bikeA = makeDefaultBike({
+          name: 'LightCarbon LCR018-D 520',
+          familyId: 'lightcarbon-lcr018d',
+          sizeLabel: '520'
+        });
+        const bikeB = makeDefaultBike({
+          name: 'Specialized Tarmac SL8 (54)',
+          familyId: 'specialized-tarmac-sl8',
+          sizeLabel: '54',
+          stack: 534,
+          reach: 384,
+          headTubeAngle: 73.0,
+          seatTubeAngle: 74.0,
+          bottomBracketDrop: 72,
+          chainStayLength: 410,
+          forkRake: 44,
+          headTubeLength: 133,
+          headsetTopStack: 12,
+          headsetSpacersStack: 20,
+          stemLength: 90,
+          stemAngle: 6,
+          barReach: 75
+        });
+        const friendA = makeDefaultBike({
+          name: 'Specialized Tarmac SL8 (54)',
+          familyId: 'specialized-tarmac-sl8',
+          sizeLabel: '54',
+          stack: 534, reach: 384, headTubeAngle: 73.0, seatTubeAngle: 74.0, bottomBracketDrop: 72, chainStayLength: 410, forkRake: 44, headTubeLength: 133,
+          headsetTopStack: 12, headsetSpacersStack: 15, stemLength: 100, stemAngle: 6, barReach: 75,
+          shifterPreset: 'Shimano 12sp Di2', shifterHoodReach: 41.0, shifterHoodRise: 10.0,
+          saddleHeight: 715, seatpostSetback: 15, crankLength: 172.5
+        });
+        const friendB = makeDefaultBike({
+          name: 'Canyon Ultimate CFR (S)',
+          familyId: 'canyon-ultimate-cfr',
+          sizeLabel: 'S',
+          stack: 539, reach: 390, headTubeAngle: 72.25, seatTubeAngle: 73.5, bottomBracketDrop: 73, chainStayLength: 410, forkRake: 44, headTubeLength: 129,
+          headsetTopStack: 10, headsetSpacersStack: 10, stemLength: 90, stemAngle: 6, barReach: 74,
+          shifterPreset: 'Shimano 12sp Di2', shifterHoodReach: 41.0, shifterHoodRise: 10.0,
+          saddleHeight: 722.5, seatpostSetback: 15, crankLength: 165
+        });
+
+        return {
+          version: '1.0',
+          activeProfileId: 'my-builds',
+          profiles: [
+            {
+              id: 'my-builds',
+              name: 'My Builds',
+              crankComp: true,
+              usePhysicalA: false,
+              physicalA: { noseToBar: '', noseToHoods: '', noseBehindBB: '', floorToSaddle: '', floorToBar: '', floorToHoods: '', floorToBB: '', htSeamToStem: '', tireWidth: '' },
+              notes: 'Verify carbon steerer spacer stack <= 35 mm before cutting fork.',
+              bikeA,
+              bikeB
+            },
+            {
+              id: 'friend-template',
+              name: 'Friend Template',
+              crankComp: true,
+              usePhysicalA: false,
+              physicalA: { noseToBar: '', noseToHoods: '', noseBehindBB: '', floorToSaddle: '', floorToBar: '', floorToHoods: '', floorToBB: '', htSeamToStem: '', tireWidth: '' },
+              notes: 'Transitioning from 172.5 mm to 165 mm cranks (+7.5 mm saddle height compensation active).',
+              bikeA: friendA,
+              bikeB: friendB
+            }
+          ],
+          customFrames: [],
+          snapshots: [],
+          settings: {
+            workerProxyUrl: ''
+          }
+        };
+      }
+
+      let state = loadState();
+      let activeModalTarget = 'B'; // 'A' or 'B'
+      let activeGuideIdx = 0;
+      let cadZoomMode = 'full';
+      let solverAllowedAngles = [6, 8, 10, 12, 17, -6]; // BikeGeoCalc convention: +6 = -6° down, -6 = +6° up
+      let solverAllowedOffsets = [0, 5, 15, 20, 25];
+      let parsedSmartTable = null;
+
+      function getGeminiKey() {
+        try { return localStorage.getItem(GEMINI_KEY_STORAGE) || ''; } catch (e) { return ''; }
+      }
+
+      function setGeminiKey(key) {
+        try {
+          if (key) localStorage.setItem(GEMINI_KEY_STORAGE, key);
+          else localStorage.removeItem(GEMINI_KEY_STORAGE);
+          return true;
+        } catch (e) {
+          console.warn('Gemini key save failed:', e);
+          return false;
+        }
+      }
+
+      // Fills in missing collections and removes any API key (including from snapshots).
+      function normalizeState(s) {
+        if (!Array.isArray(s.customFrames)) s.customFrames = [];
+        if (!Array.isArray(s.snapshots)) s.snapshots = [];
+        if (!s.settings) s.settings = { workerProxyUrl: '' };
+        delete s.settings.geminiApiKey;
+        s.snapshots.forEach(snap => { if (snap && snap.data && snap.data.settings) delete snap.data.settings.geminiApiKey; });
+        return s;
+      }
+
+      // Data from links, files or AI output is rendered as HTML later, so markup
+      // characters are neutralised on the way in. Numbers pass through untouched.
+      function cleanImported(v) {
+        if (typeof v === 'string') return v.replace(/[<>]/g, '').replace(/"/g, '″').replace(/'/g, '’');
+        if (Array.isArray(v)) return v.map(cleanImported);
+        if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, cleanImported(x)]));
+        return v;
+      }
+
+      function loadState() {
+        try {
+          if (location.hash && location.hash.startsWith('#transfer=')) {
+            const raw = decodeURIComponent(atob(location.hash.slice(10)));
+            const parsed = cleanImported(JSON.parse(raw));
+            if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length) {
+              normalizeState(parsed);
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+              return parsed;
+            }
+          }
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length) {
+              const legacyKey = parsed.settings && parsed.settings.geminiApiKey;
+              if (legacyKey && !getGeminiKey()) setGeminiKey(legacyKey);
+              return normalizeState(parsed);
+            }
+          }
+        } catch (e) {
+          console.warn('State load fallback:', e);
+        }
+        return createDefaultState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          console.warn('localStorage save failed:', e);
+        }
+      }
+
+      function getActiveProfile() {
+        return state.profiles.find(p => p.id === state.activeProfileId) || state.profiles[0];
+      }
+
+      function getAllFrames() {
+        return [...BUILTIN_FRAMES, ...state.customFrames];
+      }
+
+      function showToast(msg) {
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.textContent = msg;
+        document.getElementById('toastContainer').appendChild(el);
+        setTimeout(() => el.remove(), 3200);
+      }
+
+      function copyToClipboard(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+      }
+
+      // ============================================================
+      // 2. EXACT BB-NORMALIZED (0, 0) KINEMATICS ENGINE
+      // ============================================================
+      function computeKinematics(bike) {
+        const htaRad = bike.headTubeAngle * DEG2RAD;
+        const staRad = bike.seatTubeAngle * DEG2RAD;
+
+        const steererDist = bike.headsetTopStack + bike.headsetSpacersStack + (bike.stemStack / 2) - (bike.recessedPocketDepth || 0);
+        const steererRise = steererDist * Math.sin(htaRad);
+        const steererPullback = steererDist * Math.cos(htaRad);
+
+        // BikeGeoCalc convention: positive stemAngle angles DOWNWARD from perpendicular to steerer
+        const stemHorizDeg = (90 - bike.headTubeAngle) - bike.stemAngle;
+        const stemHorizRad = stemHorizDeg * DEG2RAD;
+
+        const barCenterX = bike.reach - steererPullback + bike.stemLength * Math.cos(stemHorizRad);
+        const barCenterY = bike.stack + steererRise + bike.stemLength * Math.sin(stemHorizRad) + (bike.barSweepRise || 0);
+        const barTopY = barCenterY + (bike.handlebarDiameter / 2);
+
+        const hoodsX = barCenterX + bike.barReach + bike.shifterHoodReach;
+        const hoodsY = barCenterY + bike.shifterHoodRise;
+
+        const saddleClampX = -(bike.saddleHeight - bike.saddleStack) * Math.cos(staRad) - bike.seatpostSetback;
+        const saddleCenterX = saddleClampX + (bike.railSlideOffset || 0);
+        const saddleNoseX = saddleCenterX + bike.saddleFrontToCenter;
+        const saddleBackX = saddleCenterX - (bike.saddleLength - bike.saddleFrontToCenter);
+        const saddleTopY = (bike.saddleHeight - bike.saddleStack) * Math.sin(staRad) + bike.saddleStack;
+
+        const saddleNoseBehindBB = -saddleNoseX; // positive when behind BB
+        const saddleSetbackBack = -saddleBackX; // BB X - Saddle Back X
+        const drop = saddleTopY - barTopY;
+
+        const wheelRadius = 311 + (bike.tireWidthMm || 29);
+        const trail = (wheelRadius * Math.cos(htaRad) - bike.forkRake) / Math.sin(htaRad);
+        const bbHeight = wheelRadius - bike.bottomBracketDrop;
+
+        const floorToSaddle = bbHeight + saddleTopY;
+        const floorToBar = bbHeight + barTopY;
+        const floorToHoods = bbHeight + hoodsY;
+
+        const noseToBarCenter = Math.hypot(barCenterX - saddleNoseX, barCenterY - saddleTopY);
+        const noseToHoods = Math.hypot(hoodsX - saddleNoseX, hoodsY - saddleTopY);
+
+        // Additional frame points for CAD drawing (BB = 0,0)
+        const rearHubX = -Math.sqrt(Math.max(0, bike.chainStayLength * bike.chainStayLength - bike.bottomBracketDrop * bike.bottomBracketDrop));
+        const hubY = bike.bottomBracketDrop;
+        const htTopX = bike.reach;
+        const htTopY = bike.stack;
+        const htBotX = htTopX + bike.headTubeLength * Math.cos(htaRad);
+        const htBotY = htTopY - bike.headTubeLength * Math.sin(htaRad);
+        // Front hub X from fork rake & head tube axis intersection with hubY
+        const dyFork = htBotY - hubY;
+        const forkAxisDist = dyFork / Math.sin(htaRad);
+        const frontHubX = htBotX + forkAxisDist * Math.cos(htaRad) + bike.forkRake / Math.sin(htaRad);
+
+        const stemClampX = htTopX - steererPullback;
+        const stemClampY = htTopY + steererRise;
+
+        return {
+          steererDist, steererRise, steererPullback, stemHorizDeg,
+          barCenterX, barCenterY, barTopY,
+          hoodsX, hoodsY,
+          saddleClampX, saddleCenterX, saddleNoseX, saddleBackX, saddleTopY,
+          saddleNoseBehindBB, saddleSetbackBack, drop,
+          wheelRadius, trail, bbHeight,
+          floorToSaddle, floorToBar, floorToHoods,
+          noseToBarCenter, noseToHoods,
+          htSeamToStem: bike.headsetTopStack + bike.headsetSpacersStack,
+          // CAD points
+          rearHubX, hubY, htTopX, htTopY, htBotX, htBotY, frontHubX, stemClampX, stemClampY
+        };
+      }
+
+      // Compute Effective Target from Bike A (incorporating Physical Override + Crank Comp)
+      function getTargetKinematics(profile) {
+        const catA = computeKinematics(profile.bikeA);
+        const p = profile.physicalA || {};
+        let target = Object.assign({}, catA, { isPhysical: false });
+
+        if (profile.usePhysicalA) {
+          const flBB = parseFloat(p.floorToBB);
+          const flSad = parseFloat(p.floorToSaddle);
+          const flBar = parseFloat(p.floorToBar);
+          const flHood = parseFloat(p.floorToHoods);
+          const noseBB = parseFloat(p.noseBehindBB);
+          const nToBar = parseFloat(p.noseToBar);
+          const nToHood = parseFloat(p.noseToHoods);
+
+          const bbH = !isNaN(flBB) ? flBB : catA.bbHeight;
+          const sadY = !isNaN(flSad) ? (flSad - bbH) : catA.saddleTopY;
+          const barTopY = !isNaN(flBar) ? (flBar - bbH) : catA.barTopY;
+          const barCtrY = barTopY - (profile.bikeA.handlebarDiameter / 2);
+          const hoodsY = !isNaN(flHood) ? (flHood - bbH) : (barCtrY + profile.bikeA.shifterHoodRise);
+          const sadNoseX = !isNaN(noseBB) ? -noseBB : catA.saddleNoseX;
+
+          let barCtrX = catA.barCenterX;
+          if (!isNaN(nToBar)) {
+            const dy = barCtrY - sadY;
+            const dx = Math.sqrt(Math.max(0, nToBar * nToBar - dy * dy));
+            barCtrX = sadNoseX + dx;
+          }
+          let hoodsX = catA.hoodsX;
+          if (!isNaN(nToHood)) {
+            const dy = hoodsY - sadY;
+            const dx = Math.sqrt(Math.max(0, nToHood * nToHood - dy * dy));
+            hoodsX = sadNoseX + dx;
+          }
+
+          target.saddleTopY = sadY;
+          target.barTopY = barTopY;
+          target.barCenterY = barCtrY;
+          target.barCenterX = barCtrX;
+          target.hoodsX = hoodsX;
+          target.hoodsY = hoodsY;
+          target.saddleNoseX = sadNoseX;
+          target.saddleNoseBehindBB = -sadNoseX;
+          target.saddleBackX = sadNoseX - profile.bikeA.saddleLength;
+          target.saddleSetbackBack = -target.saddleBackX;
+          target.drop = sadY - barTopY;
+          target.isPhysical = true;
+        }
+
+        // Crank-length compensation
+        const crankDiff = profile.crankComp ? (profile.bikeA.crankLength - profile.bikeB.crankLength) : 0;
+        target.crankCompDelta = crankDiff;
+        target.targetSaddleHeight = profile.bikeA.saddleHeight + crankDiff;
+        if (crankDiff !== 0) {
+          const staRad = profile.bikeB.seatTubeAngle * DEG2RAD;
+          target.saddleTopY += crankDiff * Math.sin(staRad);
+        }
+        return target;
+      }
+
+      function deltaBadgeClass(absVal) {
+        if (absVal <= 3.0) return 'badge-green';
+        if (absVal <= 8.0) return 'badge-amber';
+        return 'badge-red';
+      }
+
+      function fmtSign(val, dec = 1) {
+        const v = Number(val);
+        if (isNaN(v)) return '—';
+        return (v >= 0 ? '+' : '') + v.toFixed(dec);
+      }
+
+      // ============================================================
+      // 3. RENDER HEADER, PROFILES & BIKE CARDS
+      // ============================================================
+      function renderProfileSelect() {
+        const sel = document.getElementById('profileSelect');
+        sel.innerHTML = state.profiles.map(p =>
+          `<option value="${p.id}" ${p.id === state.activeProfileId ? 'selected' : ''}>${escapeHtml(p.name)}</option>`
+        ).join('');
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      }
+
+      function renderBikeCard(side) {
+        const profile = getActiveProfile();
+        const bike = side === 'A' ? profile.bikeA : profile.bikeB;
+        const k = computeKinematics(bike);
+        const container = document.getElementById(side === 'A' ? 'cardBikeA' : 'cardBikeB');
+        const allFrames = getAllFrames();
+        const family = allFrames.find(f => f.id === bike.familyId);
+
+        const frameOptions = `<option value="">— Load Frame from Library —</option>` +
+          allFrames.map(f => `<option value="${f.id}" ${f.id === bike.familyId ? 'selected' : ''}>${escapeHtml(f.name)} (${f.sizes.map(s => s.size).join('/')})</option>`).join('');
+
+        let screenerHtml = '';
+        if (family && family.sizes.length > 1) {
+          screenerHtml = `
+            <div class="size-screener">
+              <span class="size-screener-lbl">Multi-Size Screener:</span>
+              ${family.sizes.map(s => `<button class="size-pill ${s.size === bike.sizeLabel ? 'active' : ''}" data-side="${side}" data-pick-size="${escapeHtml(s.size)}">${escapeHtml(s.size)}</button>`).join('')}
+            </div>`;
+        }
+
+        const shifterOpts = Object.keys(SHIFTER_PRESETS).map(k => `<option value="${k}" ${bike.shifterPreset === k ? 'selected' : ''}>${k}</option>`).join('');
+        const saddleOpts = Object.keys(SADDLE_PRESETS).map(k => `<option value="${k}" ${bike.saddlePreset === k ? 'selected' : ''}>${k}</option>`).join('');
+
+        container.innerHTML = `
+          <div class="bike-card-header">
+            <div class="bike-title-row">
+              <span class="bike-badge">${side === 'A' ? 'Bike A · Donor' : 'Bike B · Target'}</span>
+              <input class="bike-name-input" data-side="${side}" data-field="name" type="text" value="${escapeHtml(bike.name)}" />
+            </div>
+          </div>
+
+          <div class="intake-bar">
+            <select data-side="${side}" class="lib-picker">${frameOptions}</select>
+            <button class="btn btn-xs btn-cyan" data-open-sp="${side}">Smart Paste</button>
+            <button class="btn btn-xs btn-emerald" data-open-ai="${side}">AI / Image</button>
+            <button class="btn btn-xs" data-open-bgc="${side}">JSON / URL</button>
+          </div>
+
+          ${screenerHtml}
+
+          <div>
+            <div class="section-title"><span>Frame Geometry (mm / deg)</span></div>
+            <div class="form-grid">
+              <div class="field"><label>Stack (mm)</label><input type="number" step="0.5" data-side="${side}" data-field="stack" value="${bike.stack}" /></div>
+              <div class="field"><label>Reach (mm)</label><input type="number" step="0.5" data-side="${side}" data-field="reach" value="${bike.reach}" /></div>
+              <div class="field"><label>HTA (°)</label><input type="number" step="0.1" data-side="${side}" data-field="headTubeAngle" value="${bike.headTubeAngle}" /></div>
+              <div class="field"><label>STA (°)</label><input type="number" step="0.1" data-side="${side}" data-field="seatTubeAngle" value="${bike.seatTubeAngle}" /></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-title"><span>Cockpit &amp; Shifters (BikeGeoCalc: +angle = down)</span></div>
+            <div class="form-grid">
+              <div class="field"><label>Top Cap (mm)</label><input type="number" step="1" data-side="${side}" data-field="headsetTopStack" value="${bike.headsetTopStack}" /></div>
+              <div class="field"><label>Spacers (mm)</label><input type="number" step="1" data-side="${side}" data-field="headsetSpacersStack" value="${bike.headsetSpacersStack}" /></div>
+              <div class="field"><label>Stem Len (mm)</label><input type="number" step="5" data-side="${side}" data-field="stemLength" value="${bike.stemLength}" /></div>
+              <div class="field"><label>Stem Angle (+dn)</label><input type="number" step="1" data-side="${side}" data-field="stemAngle" value="${bike.stemAngle}" /></div>
+              <div class="field"><label>Bar Reach (mm)</label><input type="number" step="0.5" data-side="${side}" data-field="barReach" value="${bike.barReach}" /></div>
+              <div class="field" style="grid-column: span 2;"><label>Shifter Preset</label><select data-side="${side}" data-field="shifterPreset">${shifterOpts}</select></div>
+              <div class="field"><label>Hood Reach</label><input type="number" step="0.5" data-side="${side}" data-field="shifterHoodReach" value="${bike.shifterHoodReach}" /></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="section-title"><span>Saddle &amp; Crank</span></div>
+            <div class="form-grid">
+              <div class="field"><label>Saddle H (mm)</label><input type="number" step="0.5" data-side="${side}" data-field="saddleHeight" value="${bike.saddleHeight}" /></div>
+              <div class="field"><label>Post Setback</label><input type="number" step="5" data-side="${side}" data-field="seatpostSetback" value="${bike.seatpostSetback}" /></div>
+              <div class="field"><label>Rail Slide (±25)</label><input type="number" step="1" min="-25" max="25" data-side="${side}" data-field="railSlideOffset" value="${bike.railSlideOffset}" /></div>
+              <div class="field"><label>Crank (mm)</label><input type="number" step="2.5" data-side="${side}" data-field="crankLength" value="${bike.crankLength}" /></div>
+              <div class="field" style="grid-column: span 2;"><label>Saddle Preset</label><select data-side="${side}" data-field="saddlePreset">${saddleOpts}</select></div>
+              <div class="field"><label>Saddle Len</label><input type="number" step="1" data-side="${side}" data-field="saddleLength" value="${bike.saddleLength}" /></div>
+              <div class="field"><label>Nose-to-Ctr</label><input type="number" step="1" data-side="${side}" data-field="saddleFrontToCenter" value="${bike.saddleFrontToCenter}" /></div>
+            </div>
+          </div>
+
+          <details class="adv-drawer">
+            <summary>Integrated Cockpit &amp; Advanced Modifiers (Sweep Rise, Recessed Pocket, Fork, Tire)</summary>
+            <div class="form-grid">
+              <div class="field"><label>Bar Sweep Rise</label><input type="number" step="1" data-side="${side}" data-field="barSweepRise" value="${bike.barSweepRise}" /></div>
+              <div class="field"><label>Recessed Pocket</label><input type="number" step="0.5" data-side="${side}" data-field="recessedPocketDepth" value="${bike.recessedPocketDepth}" /></div>
+              <div class="field"><label>Stem Stack</label><input type="number" step="1" data-side="${side}" data-field="stemStack" value="${bike.stemStack}" /></div>
+              <div class="field"><label>Bar Diam</label><input type="number" step="0.2" data-side="${side}" data-field="handlebarDiameter" value="${bike.handlebarDiameter}" /></div>
+              <div class="field"><label>Hood Rise</label><input type="number" step="0.5" data-side="${side}" data-field="shifterHoodRise" value="${bike.shifterHoodRise}" /></div>
+              <div class="field"><label>Saddle Stack</label><input type="number" step="1" data-side="${side}" data-field="saddleStack" value="${bike.saddleStack}" /></div>
+              <div class="field"><label>BB Drop</label><input type="number" step="1" data-side="${side}" data-field="bottomBracketDrop" value="${bike.bottomBracketDrop}" /></div>
+              <div class="field"><label>Chainstay</label><input type="number" step="1" data-side="${side}" data-field="chainStayLength" value="${bike.chainStayLength}" /></div>
+              <div class="field"><label>Fork Rake</label><input type="number" step="0.5" data-side="${side}" data-field="forkRake" value="${bike.forkRake}" /></div>
+              <div class="field"><label>Head Tube Len</label><input type="number" step="1" data-side="${side}" data-field="headTubeLength" value="${bike.headTubeLength}" /></div>
+              <div class="field"><label>Tire Width (mm)</label><input type="number" step="1" data-side="${side}" data-field="tireWidthMm" value="${bike.tireWidthMm}" /></div>
+            </div>
+          </details>
+
+          <div class="mini-stats">
+            <div class="mini-stat"><span class="k">Bar Top Y</span><span class="v">${k.barTopY.toFixed(1)} mm</span></div>
+            <div class="mini-stat"><span class="k">Hoods X</span><span class="v">${k.hoodsX.toFixed(1)} mm</span></div>
+            <div class="mini-stat"><span class="k">Saddle Drop</span><span class="v">${k.drop.toFixed(1)} mm</span></div>
+            <div class="mini-stat"><span class="k">Mech Trail</span><span class="v">${k.trail.toFixed(1)} mm</span></div>
+          </div>
+        `;
+      }
+
+      function renderCrankBanner() {
+        const profile = getActiveProfile();
+        const chk = document.getElementById('chkCrankComp');
+        const mirror = document.getElementById('solverCrankCompMirror');
+        chk.checked = !!profile.crankComp;
+        if (mirror) mirror.checked = !!profile.crankComp;
+        const diff = profile.bikeA.crankLength - profile.bikeB.crankLength;
+        const txt = document.getElementById('crankBannerText');
+        if (diff === 0) {
+          txt.textContent = `Bike A (${profile.bikeA.crankLength} mm) vs Bike B (${profile.bikeB.crankLength} mm) — identical crank length.`;
+        } else if (profile.crankComp) {
+          txt.innerHTML = `Bike A (${profile.bikeA.crankLength} mm) → Bike B (${profile.bikeB.crankLength} mm): Target Saddle Height auto-adjusted by <strong style="color:var(--emerald);">${fmtSign(diff, 1)} mm</strong> (Target: ${(profile.bikeA.saddleHeight + diff).toFixed(1)} mm).`;
+        } else {
+          txt.textContent = `Bike A (${profile.bikeA.crankLength} mm) → Bike B (${profile.bikeB.crankLength} mm) — compensation OFF (${fmtSign(diff, 1)} mm difference).`;
+        }
+      }
+
+      function renderDeltaStrip() {
+        const profile = getActiveProfile();
+        const tA = getTargetKinematics(profile);
+        const kB = computeKinematics(profile.bikeB);
+
+        const items = [
+          { lbl: 'ΔBar Top Y', val: kB.barTopY - tA.barTopY },
+          { lbl: 'ΔBar Ctr X', val: kB.barCenterX - tA.barCenterX },
+          { lbl: 'ΔHoods X', val: kB.hoodsX - tA.hoodsX },
+          { lbl: 'ΔSaddle H', val: profile.bikeB.saddleHeight - tA.targetSaddleHeight },
+          { lbl: 'ΔSetback', val: kB.saddleNoseBehindBB - tA.saddleNoseBehindBB },
+          { lbl: 'ΔDrop', val: kB.drop - tA.drop },
+          { lbl: 'ΔTrail', val: kB.trail - tA.trail }
+        ];
+
+        document.getElementById('deltaPills').innerHTML =
+          (tA.isPhysical ? `<span class="delta-pill badge-cyan"><strong>Physical A Active</strong></span>` : '') +
+          items.map(it => `
+            <span class="delta-pill ${deltaBadgeClass(Math.abs(it.val))}">
+              <span class="lbl">${it.lbl}</span>
+              <span class="val">${fmtSign(it.val, 1)} mm</span>
+            </span>
+          `).join('');
+      }
+
+      // ============================================================
+      // 4. TAB 2: DISCRETE SHOP-PARTS AUTO-SOLVER & CAD OVERLAY
+      // ============================================================
+      function renderSolverChips() {
+        const angleOptions = [
+          { bgc: 6, lbl: '-6°' }, { bgc: 8, lbl: '-8°' }, { bgc: 10, lbl: '-10°' },
+          { bgc: 12, lbl: '-12°' }, { bgc: 17, lbl: '-17°' }, { bgc: -6, lbl: '+6°' }
+        ];
+        document.getElementById('solverAngleChips').innerHTML = angleOptions.map(a =>
+          `<span class="chip ${solverAllowedAngles.includes(a.bgc) ? 'selected' : ''}" data-toggle-angle="${a.bgc}">${a.lbl}</span>`
+        ).join('');
+
+        const offsetOptions = [0, 5, 15, 20, 25];
+        document.getElementById('solverOffsetChips').innerHTML = offsetOptions.map(o =>
+          `<span class="chip ${solverAllowedOffsets.includes(o) ? 'selected' : ''}" data-toggle-offset="${o}">${o} mm</span>`
+        ).join('');
+      }
+
+      function runSolver() {
+        const profile = getActiveProfile();
+        const tA = getTargetKinematics(profile);
+        const baseB = profile.bikeB;
+
+        const maxSpacers = parseInt(document.getElementById('solverMaxSpacers').value, 10);
+        const [minStem, maxStem] = document.getElementById('solverStemRange').value.split('-').map(Number);
+        const lockCockpit = document.getElementById('solverLockCockpit').checked;
+
+        const spacersList = [];
+        for (let s = 0; s <= maxSpacers; s += 5) spacersList.push(s);
+
+        const stemLengths = lockCockpit ? [baseB.stemLength] : [];
+        if (!lockCockpit) {
+          for (let l = minStem; l <= maxStem; l += 10) stemLengths.push(l);
+        }
+        const angles = lockCockpit ? [baseB.stemAngle] : (solverAllowedAngles.length ? solverAllowedAngles : [baseB.stemAngle]);
+        const offsets = solverAllowedOffsets.length ? solverAllowedOffsets : [baseB.seatpostSetback];
+
+        // Solve best saddle setback + rail slide first (independent of cockpit)
+        const targetSadH = tA.targetSaddleHeight;
+        let bestSaddle = null;
+        for (const offset of offsets) {
+          const testSad = Object.assign({}, baseB, { saddleHeight: targetSadH, seatpostSetback: offset, railSlideOffset: 0 });
+          const k0 = computeKinematics(testSad);
+          const neededSlide = tA.saddleNoseX - k0.saddleNoseX;
+          const clampedSlide = Math.max(-25, Math.min(25, Math.round(neededSlide)));
+          const errSetback = Math.abs((k0.saddleNoseX + clampedSlide) - tA.saddleNoseX);
+          const score = errSetback * 10 + Math.abs(clampedSlide) * 0.15;
+          if (!bestSaddle || score < bestSaddle.score) {
+            bestSaddle = { offset, railSlide: clampedSlide, errSetback, score };
+          }
+        }
+
+        const results = [];
+        for (const sp of spacersList) {
+          for (const sl of stemLengths) {
+            for (const ang of angles) {
+              const cand = Object.assign({}, baseB, {
+                headsetSpacersStack: sp,
+                stemLength: sl,
+                stemAngle: ang,
+                saddleHeight: targetSadH,
+                seatpostSetback: bestSaddle.offset,
+                railSlideOffset: bestSaddle.railSlide
+              });
+              const k = computeKinematics(cand);
+              const dBarY = k.barTopY - tA.barTopY;
+              const dHoodX = k.hoodsX - tA.hoodsX;
+              const dSetback = k.saddleNoseBehindBB - tA.saddleNoseBehindBB;
+              const err = Math.hypot(dHoodX * 1.15, dBarY * 1.0, dSetback * 0.8);
+              results.push({
+                spacers: sp, stemLength: sl, stemAngle: ang,
+                seatpostSetback: bestSaddle.offset, railSlide: bestSaddle.railSlide,
+                saddleHeight: targetSadH,
+                dBarY, dHoodX, dSetback, err
+              });
+            }
+          }
+        }
+
+        results.sort((a, b) => a.err - b.err);
+        const top3 = results.slice(0, 3);
+
+        const container = document.getElementById('solverRecipesContainer');
+        container.innerHTML = top3.map((r, idx) => {
+          const stdAngle = r.stemAngle > 0 ? `-${r.stemAngle}°` : `+${Math.abs(r.stemAngle)}°`;
+          const warns = [];
+          if (r.spacers > 35) warns.push('⚠ Carbon steerer > 35 mm');
+          if (Math.abs(r.railSlide) >= 20) warns.push('⚠ Saddle clamp near rail limit');
+          return `
+            <div class="recipe-card ${idx === 0 ? 'rank-1' : ''}">
+              <div class="recipe-header">
+                <strong style="font-size:12px; color:${idx === 0 ? 'var(--emerald)' : 'var(--text-main)'};">
+                  #${idx + 1} ${idx === 0 ? 'Best Match' : 'Alternative'} (Err: ${r.err.toFixed(1)} mm)
+                </strong>
+                <button class="btn btn-xs btn-emerald" data-apply-recipe='${JSON.stringify(r)}'>Apply to Bike B</button>
+              </div>
+              <div class="recipe-specs">
+                <span class="spec-tag">Spacers: <strong>${r.spacers} mm</strong></span>
+                <span class="spec-tag">Stem: <strong>${r.stemLength} mm (${stdAngle})</strong></span>
+                <span class="spec-tag">Post: <strong>${r.seatpostSetback} mm</strong></span>
+                <span class="spec-tag">Rail: <strong>${fmtSign(r.railSlide, 0)} mm</strong></span>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; font-size:11px; font-family:var(--font-mono);">
+                <span class="${deltaBadgeClass(Math.abs(r.dBarY))}" style="padding:2px 6px; border-radius:4px;">ΔBar Y: ${fmtSign(r.dBarY)}</span>
+                <span class="${deltaBadgeClass(Math.abs(r.dHoodX))}" style="padding:2px 6px; border-radius:4px;">ΔHoods X: ${fmtSign(r.dHoodX)}</span>
+                <span class="${deltaBadgeClass(Math.abs(r.dSetback))}" style="padding:2px 6px; border-radius:4px;">ΔSetback: ${fmtSign(r.dSetback)}</span>
+              </div>
+              ${warns.length ? `<div style="font-size:11px; color:var(--amber);">${warns.join(' · ')}</div>` : ''}
+            </div>
+          `;
+        }).join('');
+
+        renderRailGauge();
+      }
+
+      function renderRailGauge() {
+        const bikeB = getActiveProfile().bikeB;
+        const slide = bikeB.railSlideOffset || 0;
+        const pct = Math.max(0, Math.min(100, ((slide + 25) / 50) * 100));
+        const dot = document.getElementById('railDot');
+        dot.style.left = pct + '%';
+        const status = document.getElementById('railGaugeStatus');
+        const advice = document.getElementById('railAdvice');
+
+        if (Math.abs(slide) <= 15) {
+          dot.style.background = 'var(--emerald)';
+          status.textContent = `${fmtSign(slide, 0)} mm (Safe)`;
+          status.style.color = 'var(--emerald)';
+          advice.textContent = `Clamp is well centered on the ${bikeB.saddleLength} mm saddle rails with ${bikeB.seatpostSetback} mm seatpost setback.`;
+        } else if (Math.abs(slide) < 23) {
+          dot.style.background = 'var(--amber)';
+          status.textContent = `${fmtSign(slide, 0)} mm (Near Limit)`;
+          status.style.color = 'var(--amber)';
+          advice.textContent = slide > 0
+            ? `Saddle pushed far forward. Consider a smaller seatpost setback (e.g. ${Math.max(0, bikeB.seatpostSetback - 10)} mm).`
+            : `Saddle pushed far back. Consider a larger seatpost setback (e.g. ${bikeB.seatpostSetback + 10} mm).`;
+        } else {
+          dot.style.background = 'var(--red)';
+          status.textContent = `${fmtSign(slide, 0)} mm (AT LIMIT!)`;
+          status.style.color = 'var(--red)';
+          advice.textContent = `Clamp is at the ±25 mm rail limit. Change seatpost setback to keep rails safe.`;
+        }
+      }
+
+      function renderCadOverlay() {
+        const profile = getActiveProfile();
+        const kA = computeKinematics(profile.bikeA);
+        const kB = computeKinematics(profile.bikeB);
+        const svg = document.getElementById('cadSvg');
+
+        // Coordinate transform: BikeGeoCalc Y is UP; SVG Y is DOWN => svgY = -Y
+        let vb = '-640 -840 1440 1000';
+        if (cadZoomMode === 'cockpit') vb = '220 -740 500 320';
+        if (cadZoomMode === 'saddle') vb = '-440 -760 540 820';
+        svg.setAttribute('viewBox', vb);
+
+        function drawBikeSvg(k, color, dashed) {
+          const dash = dashed ? 'stroke-dasharray="7,5"' : '';
+          const op = dashed ? '0.82' : '0.98';
+          return `
+            <g stroke="${color}" fill="none" opacity="${op}" ${dash}>
+              <!-- Wheels -->
+              <circle cx="${k.rearHubX.toFixed(1)}" cy="${(-k.hubY).toFixed(1)}" r="${k.wheelRadius}" stroke-width="2" opacity="0.28" />
+              <circle cx="${k.frontHubX.toFixed(1)}" cy="${(-k.hubY).toFixed(1)}" r="${k.wheelRadius}" stroke-width="2" opacity="0.28" />
+              <!-- Frame -->
+              <line x1="${k.rearHubX.toFixed(1)}" y1="${(-k.hubY).toFixed(1)}" x2="0" y2="0" stroke-width="3" />
+              <line x1="0" y1="0" x2="${k.saddleClampX.toFixed(1)}" y2="${(-k.saddleTopY + 35).toFixed(1)}" stroke-width="3.5" />
+              <line x1="0" y1="0" x2="${k.htBotX.toFixed(1)}" y2="${(-k.htBotY).toFixed(1)}" stroke-width="4" />
+              <line x1="${k.htTopX.toFixed(1)}" y1="${(-k.htTopY).toFixed(1)}" x2="${k.htBotX.toFixed(1)}" y2="${(-k.htBotY).toFixed(1)}" stroke-width="5" />
+              <line x1="${k.htBotX.toFixed(1)}" y1="${(-k.htBotY).toFixed(1)}" x2="${k.frontHubX.toFixed(1)}" y2="${(-k.hubY).toFixed(1)}" stroke-width="3" />
+              <!-- Steerer + Stem -->
+              <line x1="${k.htTopX.toFixed(1)}" y1="${(-k.htTopY).toFixed(1)}" x2="${k.stemClampX.toFixed(1)}" y2="${(-k.stemClampY).toFixed(1)}" stroke-width="3" />
+              <line x1="${k.stemClampX.toFixed(1)}" y1="${(-k.stemClampY).toFixed(1)}" x2="${k.barCenterX.toFixed(1)}" y2="${(-k.barCenterY).toFixed(1)}" stroke-width="4" />
+              <!-- Bar & Hoods -->
+              <circle cx="${k.barCenterX.toFixed(1)}" cy="${(-k.barCenterY).toFixed(1)}" r="8" fill="${color}" />
+              <path d="M ${k.barCenterX.toFixed(1)} ${(-k.barCenterY).toFixed(1)} L ${k.hoodsX.toFixed(1)} ${(-k.hoodsY).toFixed(1)}" stroke-width="3.5" />
+              <circle cx="${k.hoodsX.toFixed(1)}" cy="${(-k.hoodsY).toFixed(1)}" r="6" fill="${color}" />
+              <!-- Saddle -->
+              <line x1="${k.saddleBackX.toFixed(1)}" y1="${(-k.saddleTopY).toFixed(1)}" x2="${k.saddleNoseX.toFixed(1)}" y2="${(-k.saddleTopY).toFixed(1)}" stroke-width="6" stroke-linecap="round" />
+            </g>
+          `;
+        }
+
+        const dBarY = kB.barTopY - kA.barTopY;
+        const dHoodX = kB.hoodsX - kA.hoodsX;
+        const dSet = kB.saddleNoseBehindBB - kA.saddleNoseBehindBB;
+
+        svg.innerHTML = `
+          <!-- Grid Axes at BB (0,0) -->
+          <line x1="-800" y1="0" x2="1000" y2="0" stroke="#1e293b" stroke-width="1.5" />
+          <line x1="0" y1="-900" x2="0" y2="300" stroke="#1e293b" stroke-width="1.5" />
+          <circle cx="0" cy="0" r="10" fill="#0b1120" stroke="#f8fafc" stroke-width="2.5" />
+          <text x="14" y="18" fill="#94a3b8" font-size="14" font-family="monospace">BB (0,0)</text>
+
+          ${drawBikeSvg(kA, '#38bdf8', true)}
+          ${drawBikeSvg(kB, '#10b981', false)}
+
+          <!-- Dimension Callouts -->
+          <g font-family="monospace" font-size="14" font-weight="700">
+            <rect x="${(kB.hoodsX + 16).toFixed(1)}" y="${(-kB.hoodsY - 26).toFixed(1)}" width="165" height="44" rx="6" fill="#0f172a" stroke="#334155" />
+            <text x="${(kB.hoodsX + 24).toFixed(1)}" y="${(-kB.hoodsY - 9).toFixed(1)}" fill="#10b981">ΔHoods X: ${fmtSign(dHoodX)} mm</text>
+            <text x="${(kB.hoodsX + 24).toFixed(1)}" y="${(-kB.hoodsY + 10).toFixed(1)}" fill="#38bdf8">ΔBar Y: ${fmtSign(dBarY)} mm</text>
+
+            <rect x="${(kB.saddleBackX - 20).toFixed(1)}" y="${(-kB.saddleTopY - 42).toFixed(1)}" width="165" height="26" rx="6" fill="#0f172a" stroke="#334155" />
+            <text x="${(kB.saddleBackX - 12).toFixed(1)}" y="${(-kB.saddleTopY - 24).toFixed(1)}" fill="#f8fafc">ΔSetback: ${fmtSign(dSet)} mm</text>
+          </g>
+        `;
+      }
+
+      // ============================================================
+      // 5. TAB 3: MANUAL GARAGE CALIBRATION & 9 SVG GUIDES
+      // ============================================================
+      const CALIB_FIELDS = [
+        {
+          key: 'noseToBar', num: 1, title: 'Saddle Nose to Bar Center',
+          pred: k => k.noseToBarCenter.toFixed(1) + ' mm',
+          desc: 'Hook your tape measure on the very tip of the saddle nose and pull straight to the center of the handlebar tops right beside the stem clamp.',
+          svg: `<svg viewBox="0 0 320 120" width="100%"><rect width="320" height="120" fill="#070d19"/><line x1="40" y1="60" x2="110" y2="60" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><circle cx="260" cy="70" r="10" fill="none" stroke="#94a3b8" stroke-width="3"/><line x1="110" y1="60" x2="260" y2="70" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="5,3"/><circle cx="110" cy="60" r="4" fill="#38bdf8"/><circle cx="260" cy="70" r="4" fill="#38bdf8"/><text x="150" y="52" fill="#38bdf8" font-size="11" font-family="monospace">Direct Tape</text></svg>`
+        },
+        {
+          key: 'noseToHoods', num: 2, title: 'Saddle Nose to Hoods Pocket',
+          pred: k => k.noseToHoods.toFixed(1) + ' mm',
+          desc: 'Measure straight from the tip of the saddle nose to the low thumb-web pocket of the shifter hood rubber. Captures real-world shifter clamp placement.',
+          svg: `<svg viewBox="0 0 320 120" width="100%"><rect width="320" height="120" fill="#070d19"/><line x1="30" y1="60" x2="95" y2="60" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><path d="M 220 70 L 265 65 L 275 45" fill="none" stroke="#94a3b8" stroke-width="4"/><line x1="95" y1="60" x2="265" y2="65" stroke="#10b981" stroke-width="2.5" stroke-dasharray="5,3"/><circle cx="265" cy="65" r="5" fill="#10b981"/><text x="145" y="48" fill="#10b981" font-size="11" font-family="monospace">To Hood Pocket</text></svg>`
+        },
+        {
+          key: 'noseBehindBB', num: 3, title: 'Saddle Nose Behind BB (Plumb Line)',
+          pred: k => k.saddleNoseBehindBB.toFixed(1) + ' mm',
+          desc: 'Hang a weighted string (plumb line) from the tip of the saddle nose down past the crankset. Measure the horizontal distance from the BB spindle center back to the string.',
+          svg: `<svg viewBox="0 0 320 120" width="100%"><rect width="320" height="120" fill="#070d19"/><line x1="70" y1="25" x2="145" y2="25" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><line x1="145" y1="25" x2="145" y2="105" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4,3"/><circle cx="195" cy="90" r="10" fill="none" stroke="#94a3b8" stroke-width="3"/><line x1="145" y1="90" x2="195" y2="90" stroke="#38bdf8" stroke-width="2.5"/><text x="150" y="82" fill="#38bdf8" font-size="11" font-family="monospace">Setback</text></svg>`
+        },
+        {
+          key: 'floorToSaddle', num: 4, title: 'Floor to Saddle Top',
+          pred: k => k.floorToSaddle.toFixed(1) + ' mm',
+          desc: 'With tires at riding pressure on a level floor, lay a flat book or carpenter level across the middle of the saddle and measure straight down to the floor.',
+          svg: `<svg viewBox="0 0 320 120" width="100%"><rect width="320" height="120" fill="#070d19"/><line x1="20" y1="105" x2="300" y2="105" stroke="#475569" stroke-width="2"/><line x1="110" y1="30" x2="210" y2="30" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><line x1="160" y1="30" x2="160" y2="105" stroke="#38bdf8" stroke-width="2.5"/><text x="170" y="72" fill="#38bdf8" font-size="11" font-family="monospace">Floor → Saddle</text></svg>`
+        },
+        {
+          key: 'floorToBar', num: 5, title: 'Floor to Bar Top',
+          pred: k => k.floorToBar.toFixed(1) + ' mm',
+          desc: 'Measure vertically from the top surface of the handlebar tops (right beside the stem) straight down to the level floor.',
+          svg: `<svg viewBox="0 0 320 120" width="100%"><rect width="320" height="120" fill="#070d19"/><line x1="20" y1="105" x2="300" y2="105" stroke="#475569" stroke-width="2"/><circle cx="160" cy="45" r="10" fill="none" stroke="#94a3b8" stroke-width="3"/><line x1="160" y1="35" x2="160" y2="105" stroke="#10b981" stroke-width="2.5"/><text x="174" y="75" fill="#10b981" font-size="11" font-family="monospace">Floor → Bar Top</text></svg>`
+        },
+        {
+          key: 'floorToHoods', num: 6, title: 'Floor to Hoods Pocket',
+          pred: k => k.floorToHoods.toFixed(1) + ' mm',
+          desc: 'Measure straight down from the low point of the shifter hood rest pocket to the level floor.',
+          svg: `<svg viewBox="0 0 320 120" width="100%"><rect width="320" height="120" fill="#070d19"/><line x1="20" y1="105" x2="300" y2="105" stroke="#475569" stroke-width="2"/><path d="M 110 48 L 160 44 L 172 24" fill="none" stroke="#94a3b8" stroke-width="4"/><line x1="160" y1="44" x2="160" y2="105" stroke="#38bdf8" stroke-width="2.5"/><text x="172" y="75" fill="#38bdf8" font-size="11" font-family="monospace">Floor → Hoods</text></svg>`
+        },
+        {
+          key: 'floorToBB', num: 7, title: 'Floor to BB Center',
+          pred: k => k.bbHeight.toFixed(1) + ' mm',
+          desc: 'Measure from the exact center of the bottom bracket spindle bolt straight down to the level floor. Removes tire-size height differences.',
+          svg: `<svg viewBox="0 0 320 120" width="100%"><rect width="320" height="120" fill="#070d19"/><line x1="20" y1="105" x2="300" y2="105" stroke="#475569" stroke-width="2"/><circle cx="160" cy="58" r="12" fill="none" stroke="#94a3b8" stroke-width="3"/><line x1="160" y1="58" x2="160" y2="105" stroke="#f59e0b" stroke-width="2.5"/><text x="176" y="86" fill="#f59e0b" font-size="11" font-family="monospace">BB Height</text></svg>`
+        },
+        {
+          key: 'htSeamToStem', num: 8, title: 'Head Tube Seam to Stem Bottom',
+          pred: k => k.htSeamToStem.toFixed(1) + ' mm',
+          desc: 'Rest a metric ruler along the steerer angle from the painted frame/headset seam up to the bottom edge of the stem clamp (includes bearing cover + spacers).',
+          svg: `<svg viewBox="0 0 320 120" width="100%"><rect width="320" height="120" fill="#070d19"/><line x1="155" y1="100" x2="140" y2="55" stroke="#94a3b8" stroke-width="10"/><line x1="140" y1="55" x2="132" y2="30" stroke="#38bdf8" stroke-width="8"/><line x1="132" y1="30" x2="195" y2="25" stroke="#94a3b8" stroke-width="8"/><text x="165" y="55" fill="#38bdf8" font-size="11" font-family="monospace">Cover + Spacers</text></svg>`
+        },
+        {
+          key: 'tireWidth', num: 9, title: 'Tire Width (mm)',
+          pred: k => (k.wheelRadius - 311).toFixed(0) + ' mm',
+          desc: 'Enter the actual measured or printed tire width in mm (e.g., 28 for 700x28c). Used to calculate true wheel radius, BB height, and mechanical trail.',
+          svg: `<svg viewBox="0 0 320 120" width="100%"><rect width="320" height="120" fill="#070d19"/><circle cx="160" cy="60" r="40" fill="none" stroke="#94a3b8" stroke-width="8"/><text x="135" y="64" fill="#38bdf8" font-size="12" font-family="monospace">700x28c</text></svg>`
+        }
+      ];
+
+      function renderCalibrationTab() {
+        const profile = getActiveProfile();
+        const catA = computeKinematics(profile.bikeA);
+        const effA = getTargetKinematics(profile);
+        document.getElementById('chkUsePhysicalA').checked = !!profile.usePhysicalA;
+
+        const rowsHtml = CALIB_FIELDS.map((f, idx) => {
+          const val = profile.physicalA[f.key] ?? '';
+          return `
+            <div class="calib-row ${idx === activeGuideIdx ? 'active-guide' : ''}" data-guide-idx="${idx}">
+              <div>
+                <div style="font-size:13px; font-weight:600;">${f.num}. ${f.title} <span class="badge-cyan" style="font-size:10px; padding:2px 6px; border-radius:4px; margin-left:6px;">(?) Guide</span></div>
+                <div style="font-size:11px; color:var(--text-muted);">Catalog prediction: <span style="font-family:var(--font-mono);">${f.pred(catA)}</span></div>
+              </div>
+              <div class="calib-input-group" onclick="event.stopPropagation()">
+                <button class="btn btn-xs stepper-btn" data-step-key="${f.key}" data-step="-0.5">-0.5</button>
+                <input type="number" step="0.5" data-calib-key="${f.key}" value="${val}" placeholder="mm" />
+                <button class="btn btn-xs stepper-btn" data-step-key="${f.key}" data-step="0.5">+0.5</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+        document.getElementById('calibRowsContainer').innerHTML = rowsHtml;
+
+        // Guide Panel
+        const g = CALIB_FIELDS[activeGuideIdx];
+        document.getElementById('guideStepBadge').textContent = `Measurement ${g.num} of 9`;
+        document.getElementById('guideTitle').textContent = g.title;
+        document.getElementById('guideSvgBox').innerHTML = g.svg;
+        document.getElementById('guideDesc').textContent = g.desc;
+        document.getElementById('guideCatalogPred').textContent = g.pred(catA);
+
+        // Reconciliation Table
+        const reconRows = [
+          ['Bar Top Height (Y)', catA.barTopY, effA.barTopY],
+          ['Bar Center Reach (X)', catA.barCenterX, effA.barCenterX],
+          ['Hoods Reach (X)', catA.hoodsX, effA.hoodsX],
+          ['Saddle Top Height (Y)', catA.saddleTopY, effA.saddleTopY],
+          ['Saddle Nose Behind BB', catA.saddleNoseBehindBB, effA.saddleNoseBehindBB],
+          ['True Saddle-to-Bar Drop', catA.drop, effA.drop]
+        ];
+        document.getElementById('calibReconTable').innerHTML = `
+          <thead><tr><th>Contact Point (BB = 0,0)</th><th class="num">Catalog A</th><th class="num">Active Target</th><th class="num">Δ Diff</th></tr></thead>
+          <tbody>
+            ${reconRows.map(([lbl, c, e]) => `
+              <tr>
+                <td>${lbl}</td>
+                <td class="num">${c.toFixed(1)} mm</td>
+                <td class="num" style="color:var(--cyan); font-weight:700;">${e.toFixed(1)} mm</td>
+                <td class="num">${fmtSign(e - c)} mm</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        `;
+      }
+
+      // ============================================================
+      // 6. TAB 4: PRINTABLE GARAGE WORKSTAND BUILD SHEET
+      // ============================================================
+      function renderBuildSheet() {
+        const profile = getActiveProfile();
+        const tA = getTargetKinematics(profile);
+        const bA = profile.bikeA;
+        const bB = profile.bikeB;
+        const kB = computeKinematics(bB);
+        const stdAngleB = bB.stemAngle > 0 ? `-${bB.stemAngle}°` : `+${Math.abs(bB.stemAngle)}°`;
+        const steererCutLen = bB.headsetTopStack + bB.headsetSpacersStack + bB.stemStack - 3;
+
+        const auditRows = [
+          ['Bar Top Height (above BB)', tA.barTopY, kB.barTopY],
+          ['Bar Center Reach (ahead BB)', tA.barCenterX, kB.barCenterX],
+          ['Hoods Rest Reach (ahead BB)', tA.hoodsX, kB.hoodsX],
+          ['Saddle Height (BB to Top)', tA.targetSaddleHeight, bB.saddleHeight],
+          ['Saddle Nose Behind BB', tA.saddleNoseBehindBB, kB.saddleNoseBehindBB],
+          ['Saddle-to-Bar Drop', tA.drop, kB.drop],
+          ['Mechanical Trail', tA.trail, kB.trail]
+        ];
+
+        document.getElementById('buildSheetContent').innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:10px; border-bottom:1px solid var(--border); padding-bottom:12px;">
+            <div>
+              <h2 style="font-size:18px; margin-bottom:2px;">Workstand Fit Transfer Build Sheet</h2>
+              <div style="font-size:12px; color:var(--text-muted);">
+                Rider: <strong>${escapeHtml(profile.name)}</strong> · Date: ${new Date().toLocaleDateString()}
+                ${tA.isPhysical ? ' · <strong style="color:var(--cyan);">Physical Bike A Baseline Active</strong>' : ''}
+              </div>
+            </div>
+            <div style="text-align:right; font-size:12px;">
+              <div><span style="color:var(--cyan);">Donor A:</span> <strong>${escapeHtml(bA.name)}</strong></div>
+              <div><span style="color:var(--emerald);">Target B:</span> <strong>${escapeHtml(bB.name)}</strong></div>
+              ${tA.crankCompDelta !== 0 ? `<div style="color:var(--amber);">Crank Comp: ${bA.crankLength}→${bB.crankLength} mm (${fmtSign(tA.crankCompDelta)} mm saddle)</div>` : ''}
+            </div>
+          </div>
+
+          <div class="bs-grid">
+            <div class="bs-box">
+              <div class="section-title"><span>Parts &amp; Cockpit Build Checklist (Bike B)</span></div>
+              <table class="data-table">
+                <tbody>
+                  <tr><td>Frame &amp; Size</td><td class="num"><strong>${escapeHtml(bB.name)} ${bB.sizeLabel ? `(${escapeHtml(bB.sizeLabel)})` : ''}</strong></td></tr>
+                  <tr><td>Headset Cover + Spacers</td><td class="num"><strong>${bB.headsetTopStack} mm + ${bB.headsetSpacersStack} mm</strong></td></tr>
+                  <tr><td>Stem Length / Angle</td><td class="num"><strong>${bB.stemLength} mm (${stdAngleB})</strong></td></tr>
+                  <tr><td>Handlebar Reach / Sweep</td><td class="num"><strong>${bB.barReach} mm / +${bB.barSweepRise} mm</strong></td></tr>
+                  <tr><td>Shifters</td><td class="num"><strong>${escapeHtml(bB.shifterPreset)}</strong></td></tr>
+                  <tr><td>Seatpost Setback / Rail Slide</td><td class="num"><strong>${bB.seatpostSetback} mm / ${fmtSign(bB.railSlideOffset, 0)} mm</strong></td></tr>
+                  <tr><td>Crank Length / Tire</td><td class="num"><strong>${bB.crankLength} mm / ${bB.tireWidthMm}c</strong></td></tr>
+                  <tr><td>Recommended Steerer Cut (above HT)</td><td class="num"><strong style="color:var(--emerald);">${steererCutLen.toFixed(0)} mm</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="bs-box">
+              <div class="section-title"><span>Workstand Tape-Measure Targets (Bike B)</span></div>
+              <table class="data-table">
+                <tbody>
+                  <tr><td>BB Center to Saddle Top</td><td class="num"><strong>${bB.saddleHeight.toFixed(1)} mm</strong></td></tr>
+                  <tr><td>Plumb-Line Saddle Nose Behind BB</td><td class="num"><strong>${kB.saddleNoseBehindBB.toFixed(1)} mm</strong></td></tr>
+                  <tr><td>Floor to Saddle Top</td><td class="num"><strong>${kB.floorToSaddle.toFixed(1)} mm</strong></td></tr>
+                  <tr><td>Floor to Bar Top</td><td class="num"><strong>${kB.floorToBar.toFixed(1)} mm</strong></td></tr>
+                  <tr><td>Floor to Hoods Pocket</td><td class="num"><strong>${kB.floorToHoods.toFixed(1)} mm</strong></td></tr>
+                  <tr><td>Saddle Nose to Bar Center</td><td class="num"><strong>${kB.noseToBarCenter.toFixed(1)} mm</strong></td></tr>
+                  <tr><td>Saddle Nose to Hoods Pocket</td><td class="num"><strong>${kB.noseToHoods.toFixed(1)} mm</strong></td></tr>
+                  <tr><td>Head Tube Seam to Stem Bottom</td><td class="num"><strong>${kB.htSeamToStem.toFixed(1)} mm</strong></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="bs-box" style="margin-top:16px;">
+            <div class="section-title"><span>Contact Point Audit (Bike A Target vs Bike B Result)</span></div>
+            <table class="data-table">
+              <thead><tr><th>Metric</th><th class="num">Bike A Target</th><th class="num">Bike B Result</th><th class="num">Δ Delta</th></tr></thead>
+              <tbody>
+                ${auditRows.map(([lbl, a, b]) => {
+                  const d = b - a;
+                  return `<tr><td>${lbl}</td><td class="num">${a.toFixed(1)} mm</td><td class="num">${b.toFixed(1)} mm</td><td class="num"><span class="${deltaBadgeClass(Math.abs(d))}" style="padding:2px 6px; border-radius:4px;">${fmtSign(d)} mm</span></td></tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+
+          <div class="field" style="margin-top:14px;">
+            <label>Builder Notes</label>
+            <textarea id="builderNotesInput" rows="3">${escapeHtml(profile.notes || '')}</textarea>
+          </div>
+        `;
+
+        document.getElementById('builderNotesInput').addEventListener('input', e => {
+          getActiveProfile().notes = e.target.value;
+          saveState();
+        });
+      }
+
+      // ============================================================
+      // 7. UNIVERSAL SMART-PASTE TABLE PARSER
+      // ============================================================
+      const METRIC_ALIASES = {
+        stack: ['stack', 'frame stack'],
+        reach: ['reach', 'frame reach'],
+        headTubeAngle: ['head angle', 'head tube angle', 'hta', 'head-tube angle'],
+        seatTubeAngle: ['seat angle', 'seat tube angle', 'sta', 'seat-tube angle'],
+        bottomBracketDrop: ['bb drop', 'bottom bracket drop', 'bb-drop'],
+        chainStayLength: ['chainstay', 'chain stay', 'rear center', 'cs length'],
+        forkRake: ['fork offset', 'fork rake', 'rake', 'offset'],
+        headTubeLength: ['head tube', 'head tube length', 'ht length', 'htl']
+      };
+
+      function matchMetricKey(text) {
+        const t = text.toLowerCase().replace(/[^a-z0-9\s-]/g, '').trim();
+        for (const [key, aliases] of Object.entries(METRIC_ALIASES)) {
+          if (aliases.some(a => t === a || t.startsWith(a + ' ') || t.includes(a))) return key;
+        }
+        return null;
+      }
+
+      function parseGeometryTable(rawText) {
+        const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (lines.length < 2) return null;
+
+        const splitLine = line => {
+          if (line.includes('\t')) return line.split('\t').map(c => c.trim());
+          if (line.includes('|')) return line.split('|').map(c => c.trim()).filter(Boolean);
+          if (line.includes(',')) return line.split(',').map(c => c.trim());
+          return line.split(/\s{2,}/).map(c => c.trim());
+        };
+
+        const rows = lines.map(splitLine);
+        const headerRow = rows[0];
+
+        // Detect orientation: check if header row contains metric names (column-oriented) or sizes (row-oriented like Geometry Geeks)
+        const headerMetricHits = headerRow.filter(c => matchMetricKey(c)).length;
+        let sizes = [];
+        let cmConverted = false;
+
+        if (headerMetricHits >= 2) {
+          // Column-oriented: rows are sizes, columns are metrics
+          const colMap = {};
+          headerRow.forEach((h, i) => {
+            const mk = matchMetricKey(h);
+            if (mk) colMap[mk] = i;
+          });
+          for (let r = 1; r < rows.length; r++) {
+            const row = rows[r];
+            if (!row[0]) continue;
+            const obj = { size: row[0], stack: 540, reach: 380, headTubeAngle: 72.5, seatTubeAngle: 73.5, bottomBracketDrop: 70, chainStayLength: 410, forkRake: 45, headTubeLength: 130 };
+            for (const [mk, ci] of Object.entries(colMap)) {
+              const num = parseFloat(String(row[ci] || '').replace(/[^\d.-]/g, ''));
+              if (!isNaN(num)) obj[mk] = num;
+            }
+            sizes.push(obj);
+          }
+        } else {
+          // Row-oriented (Geometry Geeks style): first row has size labels in cols 1..N
+          const sizeLabels = headerRow.slice(1).filter(Boolean);
+          sizes = sizeLabels.map(sz => ({ size: sz, stack: 540, reach: 380, headTubeAngle: 72.5, seatTubeAngle: 73.5, bottomBracketDrop: 70, chainStayLength: 410, forkRake: 45, headTubeLength: 130 }));
+          for (let r = 1; r < rows.length; r++) {
+            const mk = matchMetricKey(rows[r][0] || '');
+            if (!mk) continue;
+            for (let c = 0; c < sizes.length; c++) {
+              const num = parseFloat(String(rows[r][c + 1] || '').replace(/[^\d.-]/g, ''));
+              if (!isNaN(num)) sizes[c][mk] = num;
+            }
+          }
+        }
+
+        // Auto-convert cm -> mm if stack is between 40 and 75
+        if (sizes.some(s => s.stack >= 40 && s.stack <= 75)) {
+          cmConverted = true;
+          sizes.forEach(s => {
+            ['stack', 'reach', 'bottomBracketDrop', 'chainStayLength', 'forkRake', 'headTubeLength'].forEach(k => {
+              if (s[k] < 100) s[k] = Math.round(s[k] * 100) / 10;
+            });
+          });
+        }
+
+        return { sizes, cmConverted };
+      }
+
+      // ============================================================
+      // 8. MODALS: SNAPSHOTS & LIBRARY RENDERERS
+      // ============================================================
+      function renderSnapshotsTable() {
+        const tbl = document.getElementById('snapshotsTable');
+        if (!state.snapshots.length) {
+          tbl.innerHTML = '<tbody><tr><td style="color:var(--text-muted); text-align:center; padding:16px;">No backup snapshots yet. Create one above before making big changes.</td></tr></tbody>';
+          return;
+        }
+        tbl.innerHTML = `
+          <thead><tr><th>Timestamp</th><th>Note</th><th class="num">Actions</th></tr></thead>
+          <tbody>
+            ${state.snapshots.map((s, i) => `
+              <tr>
+                <td style="font-family:var(--font-mono); font-size:11px;">${escapeHtml(s.timestamp)}</td>
+                <td>${escapeHtml(s.label)}</td>
+                <td class="num">
+                  <button class="btn btn-xs btn-emerald" data-restore-snap="${i}">Rollback</button>
+                  <button class="btn btn-xs btn-red" data-del-snap="${i}">Del</button>
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        `;
+      }
+
+      function renderLibraryTable() {
+        const q = (document.getElementById('libSearchInput').value || '').toLowerCase();
+        const frames = getAllFrames().filter(f => f.name.toLowerCase().includes(q));
+        document.getElementById('libraryTable').innerHTML = `
+          <thead><tr><th>Frame Family</th><th>Sizes</th><th class="num">Actions</th></tr></thead>
+          <tbody>
+            ${frames.map(f => `
+              <tr>
+                <td><strong>${escapeHtml(f.name)}</strong> ${f.builtin ? '<span style="font-size:10px; color:var(--text-dim);">(Built-in)</span>' : '<span class="badge-emerald" style="font-size:10px; padding:1px 5px; border-radius:4px;">Custom</span>'}</td>
+                <td style="font-family:var(--font-mono); font-size:11px;">${f.sizes.map(s => s.size).join(', ')}</td>
+                <td class="num">
+                  <button class="btn btn-xs btn-cyan" data-lib-load-a="${f.id}">→ Bike A</button>
+                  <button class="btn btn-xs btn-emerald" data-lib-load-b="${f.id}">→ Bike B</button>
+                  ${!f.builtin ? `<button class="btn btn-xs btn-red" data-lib-del="${f.id}">Del</button>` : ''}
+                </td>
+              </tr>
+            `).join('')}
+          </tbody>
+        `;
+      }
+
+      function applyFrameFromLibrary(side, familyId, sizeLabel) {
+        const family = getAllFrames().find(f => f.id === familyId);
+        if (!family || !family.sizes.length) return;
+        const sz = family.sizes.find(s => s.size === sizeLabel) || family.sizes[0];
+        const profile = getActiveProfile();
+        const bike = side === 'A' ? profile.bikeA : profile.bikeB;
+
+        bike.name = `${family.name} (${sz.size})`;
+        bike.familyId = family.id;
+        bike.sizeLabel = sz.size;
+        bike.stack = sz.stack;
+        bike.reach = sz.reach;
+        bike.headTubeAngle = sz.headTubeAngle;
+        bike.seatTubeAngle = sz.seatTubeAngle;
+        if (sz.bottomBracketDrop !== undefined) bike.bottomBracketDrop = sz.bottomBracketDrop;
+        if (sz.chainStayLength !== undefined) bike.chainStayLength = sz.chainStayLength;
+        if (sz.forkRake !== undefined) bike.forkRake = sz.forkRake;
+        if (sz.headTubeLength !== undefined) bike.headTubeLength = sz.headTubeLength;
+
+        if (family.defaults) {
+          Object.assign(bike, family.defaults);
+          if (family.defaults.shifterPreset && SHIFTER_PRESETS[family.defaults.shifterPreset]) {
+            bike.shifterHoodReach = SHIFTER_PRESETS[family.defaults.shifterPreset].reach;
+            bike.shifterHoodRise = SHIFTER_PRESETS[family.defaults.shifterPreset].rise;
+          }
+        }
+        saveState();
+        renderAll();
+      }
+
+      // ============================================================
+      // 9. MASTER RENDER & EVENT WIRING
+      // ============================================================
+      function renderAll() {
+        renderProfileSelect();
+        renderCrankBanner();
+        renderBikeCard('A');
+        renderBikeCard('B');
+        renderDeltaStrip();
+        renderSolverChips();
+        runSolver();
+        renderCadOverlay();
+        renderCalibrationTab();
+        renderBuildSheet();
+      }
+
+      // Custom Input Prompt Modal helper
+      let promptCallback = null;
+      function openInputPrompt(title, defaultVal, cb) {
+        document.getElementById('promptModalTitle').textContent = title;
+        const inp = document.getElementById('promptModalInput');
+        inp.value = defaultVal || '';
+        promptCallback = cb;
+        document.getElementById('modalInputPrompt').classList.add('open');
+        setTimeout(() => inp.focus(), 50);
+      }
+
+      document.getElementById('promptModalConfirm').addEventListener('click', () => {
+        const val = document.getElementById('promptModalInput').value.trim();
+        document.getElementById('modalInputPrompt').classList.remove('open');
+        if (val && promptCallback) promptCallback(val);
+        promptCallback = null;
+      });
+
+      // Modal close buttons
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById(btn.getAttribute('data-close-modal')).classList.remove('open');
+        });
+      });
+
+      // Main Tabs
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById(btn.dataset.tab).classList.add('active');
+          if (btn.dataset.tab === 'tab-solver') { runSolver(); renderCadOverlay(); }
+          if (btn.dataset.tab === 'tab-buildsheet') renderBuildSheet();
+        });
+      });
+
+      // Profile Controls
+      document.getElementById('profileSelect').addEventListener('change', e => {
+        state.activeProfileId = e.target.value;
+        saveState();
+        renderAll();
+      });
+      document.getElementById('btnAddProfile').addEventListener('click', () => {
+        openInputPrompt('New Rider / Friend Profile Name', '', name => {
+          const id = 'rider-' + Date.now();
+          const cur = getActiveProfile();
+          state.profiles.push({
+            id, name,
+            crankComp: true,
+            usePhysicalA: false,
+            physicalA: { noseToBar: '', noseToHoods: '', noseBehindBB: '', floorToSaddle: '', floorToBar: '', floorToHoods: '', floorToBB: '', htSeamToStem: '', tireWidth: '' },
+            notes: '',
+            bikeA: JSON.parse(JSON.stringify(cur.bikeA)),
+            bikeB: JSON.parse(JSON.stringify(cur.bikeB))
+          });
+          state.activeProfileId = id;
+          saveState();
+          renderAll();
+          showToast(`Created profile "${name}"`);
+        });
+      });
+      document.getElementById('btnRenameProfile').addEventListener('click', () => {
+        const cur = getActiveProfile();
+        openInputPrompt('Rename Rider Profile', cur.name, name => {
+          cur.name = name;
+          saveState();
+          renderProfileSelect();
+          renderBuildSheet();
+          showToast(`Renamed profile to "${name}"`);
+        });
+      });
+      document.getElementById('btnDeleteProfile').addEventListener('click', () => {
+        if (state.profiles.length <= 1) {
+          showToast('Cannot delete the last remaining profile.');
+          return;
+        }
+        const cur = getActiveProfile();
+        state.profiles = state.profiles.filter(p => p.id !== cur.id);
+        state.activeProfileId = state.profiles[0].id;
+        saveState();
+        renderAll();
+        showToast(`Deleted profile "${cur.name}"`);
+      });
+
+      // Crank Comp Toggles
+      function toggleCrankComp(val) {
+        getActiveProfile().crankComp = val;
+        saveState();
+        renderCrankBanner();
+        renderDeltaStrip();
+        runSolver();
+        renderBuildSheet();
+      }
+      document.getElementById('chkCrankComp').addEventListener('change', e => toggleCrankComp(e.target.checked));
+      document.getElementById('solverCrankCompMirror').addEventListener('change', e => toggleCrankComp(e.target.checked));
+
+      // Delegated Bike A & B Inputs
+      document.getElementById('tab-setup').addEventListener('input', e => {
+        const el = e.target;
+        const side = el.dataset.side;
+        const field = el.dataset.field;
+        if (!side || !field) return;
+        const bike = side === 'A' ? getActiveProfile().bikeA : getActiveProfile().bikeB;
+        if (field === 'name') {
+          bike.name = el.value;
+        } else {
+          const num = parseFloat(el.value);
+          if (!isNaN(num)) bike[field] = num;
+        }
+        saveState();
+        renderCrankBanner();
+        renderDeltaStrip();
+        renderRailGauge();
+        renderCadOverlay();
+        renderBuildSheet();
+        // Update mini stats without losing focus
+        const k = computeKinematics(bike);
+        const card = document.getElementById(side === 'A' ? 'cardBikeA' : 'cardBikeB');
+        const vals = card.querySelectorAll('.mini-stat .v');
+        if (vals.length === 4) {
+          vals[0].textContent = k.barTopY.toFixed(1) + ' mm';
+          vals[1].textContent = k.hoodsX.toFixed(1) + ' mm';
+          vals[2].textContent = k.drop.toFixed(1) + ' mm';
+          vals[3].textContent = k.trail.toFixed(1) + ' mm';
+        }
+      });
+
+      document.getElementById('tab-setup').addEventListener('change', e => {
+        const el = e.target;
+        if (el.classList.contains('lib-picker') && el.value) {
+          applyFrameFromLibrary(el.dataset.side, el.value);
+          return;
+        }
+        const side = el.dataset.side;
+        const field = el.dataset.field;
+        if (!side || !field) return;
+        const bike = side === 'A' ? getActiveProfile().bikeA : getActiveProfile().bikeB;
+        if (field === 'shifterPreset' && SHIFTER_PRESETS[el.value]) {
+          bike.shifterPreset = el.value;
+          bike.shifterHoodReach = SHIFTER_PRESETS[el.value].reach;
+          bike.shifterHoodRise = SHIFTER_PRESETS[el.value].rise;
+          saveState(); renderAll();
+        } else if (field === 'saddlePreset' && SADDLE_PRESETS[el.value]) {
+          bike.saddlePreset = el.value;
+          bike.saddleLength = SADDLE_PRESETS[el.value].length;
+          bike.saddleStack = SADDLE_PRESETS[el.value].stack;
+          bike.saddleFrontToCenter = SADDLE_PRESETS[el.value].frontToCenter;
+          saveState(); renderAll();
+        }
+      });
+
+      document.getElementById('tab-setup').addEventListener('click', e => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        if (btn.dataset.pickSize) {
+          const side = btn.dataset.side;
+          const bike = side === 'A' ? getActiveProfile().bikeA : getActiveProfile().bikeB;
+          applyFrameFromLibrary(side, bike.familyId, btn.dataset.pickSize);
+        } else if (btn.dataset.openSp) {
+          activeModalTarget = btn.dataset.openSp;
+          document.getElementById('smartPasteTitle').textContent = `Smart Paste → Bike ${activeModalTarget}`;
+          document.getElementById('modalSmartPaste').classList.add('open');
+        } else if (btn.dataset.openAi) {
+          activeModalTarget = btn.dataset.openAi;
+          document.getElementById('aiModalTitle').textContent = `AI Screenshot / Prompt Importer → Bike ${activeModalTarget}`;
+          document.getElementById('byokApiKey').value = getGeminiKey();
+          document.getElementById('byokModel').value = getGeminiModel();
+          renderKeyStatus();
+          document.getElementById('modalAiImport').classList.add('open');
+        } else if (btn.dataset.openBgc) {
+          activeModalTarget = btn.dataset.openBgc;
+          document.getElementById('bgcModalTitle').textContent = `BikeGeoCalc JSON / Phase 2 URL → Bike ${activeModalTarget}`;
+          document.getElementById('workerProxyUrl').value = state.settings.workerProxyUrl || '';
+          document.getElementById('modalBgcUrl').classList.add('open');
+        }
+      });
+
+      // Solver Events
+      document.getElementById('btnRunSolver').addEventListener('click', runSolver);
+      document.getElementById('solverMaxSpacers').addEventListener('change', runSolver);
+      document.getElementById('solverStemRange').addEventListener('change', runSolver);
+      document.getElementById('solverLockCockpit').addEventListener('change', runSolver);
+      document.getElementById('solverAngleChips').addEventListener('click', e => {
+        const chip = e.target.closest('[data-toggle-angle]');
+        if (!chip) return;
+        const v = Number(chip.dataset.toggleAngle);
+        solverAllowedAngles = solverAllowedAngles.includes(v) ? solverAllowedAngles.filter(x => x !== v) : [...solverAllowedAngles, v];
+        renderSolverChips(); runSolver();
+      });
+      document.getElementById('solverOffsetChips').addEventListener('click', e => {
+        const chip = e.target.closest('[data-toggle-offset]');
+        if (!chip) return;
+        const v = Number(chip.dataset.toggleOffset);
+        solverAllowedOffsets = solverAllowedOffsets.includes(v) ? solverAllowedOffsets.filter(x => x !== v) : [...solverAllowedOffsets, v];
+        renderSolverChips(); runSolver();
+      });
+      document.getElementById('solverRecipesContainer').addEventListener('click', e => {
+        const btn = e.target.closest('[data-apply-recipe]');
+        if (!btn) return;
+        const r = JSON.parse(btn.dataset.applyRecipe);
+        const b = getActiveProfile().bikeB;
+        b.headsetSpacersStack = r.spacers;
+        b.stemLength = r.stemLength;
+        b.stemAngle = r.stemAngle;
+        b.seatpostSetback = r.seatpostSetback;
+        b.railSlideOffset = r.railSlide;
+        b.saddleHeight = Number(r.saddleHeight.toFixed(1));
+        saveState();
+        renderAll();
+        showToast('Applied build recipe to Bike B!');
+      });
+
+      // CAD Zoom & Telemetry
+      document.querySelectorAll('.cad-zoom-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.cad-zoom-btn').forEach(b => b.classList.remove('btn-cyan'));
+          btn.classList.add('btn-cyan');
+          cadZoomMode = btn.dataset.zoom;
+          renderCadOverlay();
+        });
+      });
+      document.getElementById('cadSvg').addEventListener('mousemove', e => {
+        const svg = e.currentTarget;
+        const pt = svg.createSVGPoint();
+        pt.x = e.clientX; pt.y = e.clientY;
+        const ctm = svg.getScreenCTM();
+        if (!ctm) return;
+        const loc = pt.matrixTransform(ctm.inverse());
+        document.getElementById('cadTelemetry').textContent = `Cursor (BB=0,0): X: ${loc.x.toFixed(1)} mm | Y: ${(-loc.y).toFixed(1)} mm`;
+      });
+
+      // Calibration Events
+      document.getElementById('chkUsePhysicalA').addEventListener('change', e => {
+        getActiveProfile().usePhysicalA = e.target.checked;
+        saveState(); renderAll();
+      });
+      document.getElementById('chkGarageMode').addEventListener('change', e => {
+        document.getElementById('calibLayout').classList.toggle('garage-mode', e.target.checked);
+      });
+      document.getElementById('btnFillCatalogCalib').addEventListener('click', () => {
+        const profile = getActiveProfile();
+        const k = computeKinematics(profile.bikeA);
+        profile.physicalA = {
+          noseToBar: k.noseToBarCenter.toFixed(1),
+          noseToHoods: k.noseToHoods.toFixed(1),
+          noseBehindBB: k.saddleNoseBehindBB.toFixed(1),
+          floorToSaddle: k.floorToSaddle.toFixed(1),
+          floorToBar: k.floorToBar.toFixed(1),
+          floorToHoods: k.floorToHoods.toFixed(1),
+          floorToBB: k.bbHeight.toFixed(1),
+          htSeamToStem: k.htSeamToStem.toFixed(1),
+          tireWidth: String(profile.bikeA.tireWidthMm)
+        };
+        saveState(); renderAll();
+        showToast('Pre-filled physical fields from Bike A catalog.');
+      });
+      document.getElementById('btnClearCalib').addEventListener('click', () => {
+        getActiveProfile().physicalA = { noseToBar: '', noseToHoods: '', noseBehindBB: '', floorToSaddle: '', floorToBar: '', floorToHoods: '', floorToBB: '', htSeamToStem: '', tireWidth: '' };
+        saveState(); renderAll();
+      });
+      document.getElementById('calibRowsContainer').addEventListener('click', e => {
+        const stepBtn = e.target.closest('[data-step-key]');
+        if (stepBtn) {
+          const key = stepBtn.dataset.stepKey;
+          const delta = parseFloat(stepBtn.dataset.step);
+          const p = getActiveProfile().physicalA;
+          const cur = parseFloat(p[key]) || 0;
+          p[key] = (cur + delta).toFixed(1);
+          saveState(); renderAll();
+          return;
+        }
+        const row = e.target.closest('[data-guide-idx]');
+        if (row) {
+          activeGuideIdx = parseInt(row.dataset.guideIdx, 10);
+          renderCalibrationTab();
+        }
+      });
+      document.getElementById('calibRowsContainer').addEventListener('input', e => {
+        const key = e.target.dataset.calibKey;
+        if (!key) return;
+        getActiveProfile().physicalA[key] = e.target.value;
+        saveState();
+        renderDeltaStrip();
+        runSolver();
+        renderBuildSheet();
+      });
+      document.getElementById('btnGuidePrev').addEventListener('click', () => {
+        activeGuideIdx = (activeGuideIdx + CALIB_FIELDS.length - 1) % CALIB_FIELDS.length;
+        renderCalibrationTab();
+      });
+      document.getElementById('btnGuideNext').addEventListener('click', () => {
+        activeGuideIdx = (activeGuideIdx + 1) % CALIB_FIELDS.length;
+        renderCalibrationTab();
+      });
+
+      // Smart Paste Modal Events
+      document.getElementById('btnLoadSampleGG').addEventListener('click', () => {
+        document.getElementById('spFrameName').value = 'Cannondale SuperSix EVO 4';
+        document.getElementById('spTextarea').value =
+`Size\t48\t51\t54\t56
+Stack\t50.5\t53.5\t55.5\t57.5
+Reach\t37.0\t37.8\t38.9\t39.5
+Head Angle\t71.2\t71.2\t71.2\t73.0
+Seat Angle\t74.3\t74.3\t73.7\t73.3
+BB Drop\t7.4\t7.4\t7.4\t7.2
+Chainstay\t41.0\t41.0\t41.0\t41.0
+Fork Offset\t5.5\t5.5\t5.5\t4.5
+Head Tube\t10.9\t13.0\t15.4\t17.1`;
+        showToast('Loaded sample cm table — click Parse Table!');
+      });
+
+      document.getElementById('btnParseTable').addEventListener('click', () => {
+        const raw = document.getElementById('spTextarea').value;
+        const res = parseGeometryTable(raw);
+        if (!res || !res.sizes.length) {
+          showToast('Could not parse table. Ensure headers and numeric rows are present.');
+          return;
+        }
+        parsedSmartTable = res;
+        document.getElementById('spUnitBadge').style.display = res.cmConverted ? 'inline-block' : 'none';
+        document.getElementById('spPreviewArea').style.display = 'block';
+        document.getElementById('spPreviewTable').innerHTML = `
+          <thead><tr><th>Size</th><th class="num">Stack</th><th class="num">Reach</th><th class="num">HTA</th><th class="num">STA</th><th class="num">BB Drop</th><th class="num">CS</th><th class="num">Rake</th></tr></thead>
+          <tbody>
+            ${res.sizes.map(s => `<tr><td><strong>${escapeHtml(s.size)}</strong></td><td class="num">${s.stack}</td><td class="num">${s.reach}</td><td class="num">${s.headTubeAngle}</td><td class="num">${s.seatTubeAngle}</td><td class="num">${s.bottomBracketDrop}</td><td class="num">${s.chainStayLength}</td><td class="num">${s.forkRake}</td></tr>`).join('')}
+          </tbody>
+        `;
+        document.getElementById('spSizeSelect').innerHTML = res.sizes.map(s => `<option value="${escapeHtml(s.size)}">${escapeHtml(s.size)}</option>`).join('');
+      });
+
+      document.getElementById('btnSpApply').addEventListener('click', () => {
+        if (!parsedSmartTable) return;
+        const name = document.getElementById('spFrameName').value.trim() || 'Imported Frame';
+        const selSize = document.getElementById('spSizeSelect').value;
+        const sz = parsedSmartTable.sizes.find(s => s.size === selSize) || parsedSmartTable.sizes[0];
+        const bike = activeModalTarget === 'A' ? getActiveProfile().bikeA : getActiveProfile().bikeB;
+        Object.assign(bike, sz, { name: `${name} (${sz.size})`, sizeLabel: sz.size, familyId: null });
+        saveState(); renderAll();
+        document.getElementById('modalSmartPaste').classList.remove('open');
+        showToast(`Applied ${name} (${sz.size}) to Bike ${activeModalTarget}`);
+      });
+
+      document.getElementById('btnSpSaveLib').addEventListener('click', () => {
+        if (!parsedSmartTable) return;
+        const name = document.getElementById('spFrameName').value.trim() || 'Imported Frame';
+        const id = 'custom-' + Date.now();
+        state.customFrames.push({ id, name, builtin: false, sizes: parsedSmartTable.sizes });
+        saveState();
+        applyFrameFromLibrary(activeModalTarget, id, document.getElementById('spSizeSelect').value);
+        document.getElementById('modalSmartPaste').classList.remove('open');
+        showToast(`Saved "${name}" to Local Frame Library!`);
+      });
+
+      // AI Importer Modal
+      document.getElementById('aiPromptText').value = `Extract all frame sizes from this geometry chart into strict JSON (mm and degrees only, no markdown):
+{"name":"Brand Model","sizes":[{"size":"52","stack":530,"reach":380,"headTubeAngle":72.5,"seatTubeAngle":74.0,"bottomBracketDrop":70,"chainStayLength":410,"forkRake":45,"headTubeLength":120}]}`;
+
+      document.querySelectorAll('.ai-subtab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.ai-subtab').forEach(b => b.classList.remove('btn-cyan'));
+          btn.classList.add('btn-cyan');
+          document.getElementById('aiTabPrompt').style.display = btn.dataset.aisub === 'prompt' ? 'block' : 'none';
+          document.getElementById('aiTabByok').style.display = btn.dataset.aisub === 'byok' ? 'block' : 'none';
+        });
+      });
+
+      document.getElementById('btnCopyAiPrompt').addEventListener('click', () => {
+        copyToClipboard(document.getElementById('aiPromptText').value);
+        showToast('Copied AI extraction prompt to clipboard!');
+      });
+
+      function ingestAiJsonObject(raw) {
+        const obj = cleanImported(raw);
+        if (!obj || !Array.isArray(obj.sizes) || !obj.sizes.length) {
+          showToast('Invalid JSON format: expected { name, sizes: [...] }');
+          return;
+        }
+        const id = 'ai-' + Date.now();
+        state.customFrames.push({ id, name: obj.name || 'AI Imported Frame', builtin: false, sizes: obj.sizes });
+        saveState();
+        applyFrameFromLibrary(activeModalTarget, id, obj.sizes[0].size);
+        document.getElementById('modalAiImport').classList.remove('open');
+        showToast(`Loaded "${obj.name}" (${obj.sizes.length} sizes) into Bike ${activeModalTarget}!`);
+      }
+
+      document.getElementById('btnAiLoadJson').addEventListener('click', () => {
+        try {
+          const clean = document.getElementById('aiJsonInput').value.replace(/```json|```/g, '').trim();
+          ingestAiJsonObject(JSON.parse(clean));
+        } catch (e) {
+          showToast('JSON parse error: ' + e.message);
+        }
+      });
+
+      function getGeminiModel() {
+        return GEMINI_MODELS.includes(state.settings.geminiModel) ? state.settings.geminiModel : GEMINI_MODELS[0];
+      }
+
+      function renderKeyStatus() {
+        const saved = !!getGeminiKey();
+        const el = document.getElementById('byokKeyStatus');
+        el.textContent = saved ? '✓ Key saved in this browser' : 'No key saved';
+        el.style.color = saved ? 'var(--emerald)' : 'var(--text-muted)';
+        document.getElementById('btnClearGeminiKey').disabled = !saved;
+      }
+
+      document.getElementById('byokApiKey').addEventListener('change', e => {
+        const key = e.target.value.trim();
+        if (!key) return; // removing a saved key is done with Clear Key
+        showToast(setGeminiKey(key) ? 'Gemini key saved in this browser.' : 'Could not save the key in this browser.');
+        renderKeyStatus();
+      });
+      document.getElementById('btnClearGeminiKey').addEventListener('click', () => {
+        setGeminiKey('');
+        document.getElementById('byokApiKey').value = '';
+        renderKeyStatus();
+        showToast('Gemini key cleared from this browser.');
+      });
+      document.getElementById('byokModel').addEventListener('change', e => {
+        state.settings.geminiModel = e.target.value;
+        saveState();
+      });
+
+      document.getElementById('btnByokExtract').addEventListener('click', async () => {
+        const key = document.getElementById('byokApiKey').value.trim();
+        const file = document.getElementById('byokFileInput').files[0];
+        const status = document.getElementById('byokStatus');
+        if (!key || !file) { showToast('Enter Gemini API key and select an image.'); return; }
+        setGeminiKey(key);
+        renderKeyStatus();
+        status.textContent = 'Extracting...';
+        try {
+          const b64 = await new Promise((res, rej) => {
+            const r = new FileReader();
+            r.onload = () => res(r.result.split(',')[1]);
+            r.onerror = rej;
+            r.readAsDataURL(file);
+          });
+          const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${getGeminiModel()}:generateContent`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+            body: JSON.stringify({
+              contents: [{ parts: [
+                { text: document.getElementById('aiPromptText').value },
+                { inline_data: { mime_type: file.type, data: b64 } }
+              ] }]
+            })
+          });
+          const data = await resp.json();
+          if (!resp.ok) throw new Error(data?.error?.message || `Gemini request failed (HTTP ${resp.status})`);
+          const txt = (data?.candidates?.[0]?.content?.parts || []).filter(p => p.text && !p.thought).map(p => p.text).join('');
+          if (!txt) throw new Error('Gemini returned no text for this image.');
+          const clean = txt.replace(/```json|```/g, '').trim();
+          ingestAiJsonObject(JSON.parse(clean));
+          status.textContent = 'Done!';
+        } catch (e) {
+          status.textContent = 'Error: ' + e.message;
+        }
+      });
+
+      // BikeGeoCalc JSON & Phase 2 URL Modal
+      document.querySelectorAll('.bgc-subtab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.bgc-subtab').forEach(b => b.classList.remove('btn-cyan'));
+          btn.classList.add('btn-cyan');
+          document.getElementById('bgcTabJson').style.display = btn.dataset.bgcsub === 'json' ? 'block' : 'none';
+          document.getElementById('bgcTabUrl').style.display = btn.dataset.bgcsub === 'url' ? 'block' : 'none';
+        });
+      });
+
+      document.getElementById('btnBgcExport').addEventListener('click', () => {
+        const b = activeModalTarget === 'A' ? getActiveProfile().bikeA : getActiveProfile().bikeB;
+        document.getElementById('bgcTextarea').value = JSON.stringify({
+          name: b.name, stack: b.stack, reach: b.reach, headTubeAngle: b.headTubeAngle, seatTubeAngle: b.seatTubeAngle,
+          bottomBracketDrop: b.bottomBracketDrop, chainStayLength: b.chainStayLength, forkRake: b.forkRake,
+          headTubeLength: b.headTubeLength, headsetTopStack: b.headsetTopStack, headsetSpacersStack: b.headsetSpacersStack,
+          stemLength: b.stemLength, stemAngle: b.stemAngle, stemStack: b.stemStack,
+          handlebarAndHoodsReach: b.barReach + b.shifterHoodReach, seatpostSetback: b.seatpostSetback,
+          saddleTopToBottomBracket: b.saddleHeight, crankLength: b.crankLength
+        }, null, 2);
+      });
+      document.getElementById('btnBgcCopy').addEventListener('click', () => {
+        copyToClipboard(document.getElementById('bgcTextarea').value);
+        showToast('Copied BikeGeoCalc JSON!');
+      });
+      document.getElementById('btnBgcImport').addEventListener('click', () => {
+        try {
+          const j = cleanImported(JSON.parse(document.getElementById('bgcTextarea').value));
+          const b = activeModalTarget === 'A' ? getActiveProfile().bikeA : getActiveProfile().bikeB;
+          if (j.name) b.name = j.name;
+          ['stack', 'reach', 'headTubeAngle', 'seatTubeAngle', 'bottomBracketDrop', 'chainStayLength', 'forkRake', 'headTubeLength', 'headsetTopStack', 'headsetSpacersStack', 'stemLength', 'stemAngle', 'stemStack', 'seatpostSetback', 'crankLength'].forEach(k => {
+            if (typeof j[k] === 'number') b[k] = Math.round(j[k] * 100) / 100;
+          });
+          if (typeof j.saddleTopToBottomBracket === 'number') b.saddleHeight = Math.round(j.saddleTopToBottomBracket * 10) / 10;
+          saveState(); renderAll();
+          document.getElementById('modalBgcUrl').classList.remove('open');
+          showToast(`Imported BikeGeoCalc JSON into Bike ${activeModalTarget}`);
+        } catch (e) {
+          showToast('Invalid JSON: ' + e.message);
+        }
+      });
+
+      document.getElementById('btnFetchGGUrl').addEventListener('click', async () => {
+        const workerUrl = document.getElementById('workerProxyUrl').value.trim();
+        const ggUrl = document.getElementById('ggBikeUrl').value.trim();
+        const status = document.getElementById('ggProxyStatus');
+        state.settings.workerProxyUrl = workerUrl;
+        saveState();
+        if (!workerUrl) { status.textContent = 'Phase 2 proxy URL not configured yet.'; return; }
+        if (!ggUrl) { status.textContent = 'Enter a geometrygeeks.bike URL.'; return; }
+        status.textContent = 'Fetching via proxy...';
+        try {
+          const resp = await fetch(workerUrl + '?url=' + encodeURIComponent(ggUrl));
+          const data = await resp.json();
+          ingestAiJsonObject(data);
+          document.getElementById('modalBgcUrl').classList.remove('open');
+          status.textContent = 'Loaded!';
+        } catch (e) {
+          status.textContent = 'Proxy error: ' + e.message;
+        }
+      });
+
+      // Snapshots & Rollback Modal
+      document.getElementById('btnOpenSnapshots').addEventListener('click', () => {
+        renderSnapshotsTable();
+        document.getElementById('modalSnapshots').classList.add('open');
+      });
+      document.getElementById('btnCreateSnapshot').addEventListener('click', () => {
+        const label = document.getElementById('snapshotLabelInput').value.trim() || 'Manual Backup';
+        const copy = JSON.parse(JSON.stringify(state));
+        copy.snapshots = []; // avoid nesting
+        state.snapshots.unshift({
+          timestamp: new Date().toLocaleString(),
+          label,
+          data: copy
+        });
+        if (state.snapshots.length > 25) state.snapshots.pop();
+        document.getElementById('snapshotLabelInput').value = '';
+        saveState();
+        renderSnapshotsTable();
+        showToast('Backup snapshot created!');
+      });
+      document.getElementById('snapshotsTable').addEventListener('click', e => {
+        const restoreIdx = e.target.dataset.restoreSnap;
+        const delIdx = e.target.dataset.delSnap;
+        if (restoreIdx !== undefined) {
+          const snap = state.snapshots[Number(restoreIdx)];
+          const keptSnaps = state.snapshots;
+          state = JSON.parse(JSON.stringify(snap.data));
+          state.snapshots = keptSnaps;
+          saveState(); renderAll();
+          document.getElementById('modalSnapshots').classList.remove('open');
+          showToast(`Rolled back to "${snap.label}"`);
+        } else if (delIdx !== undefined) {
+          state.snapshots.splice(Number(delIdx), 1);
+          saveState(); renderSnapshotsTable();
+        }
+      });
+
+      document.getElementById('btnExportWorkspace').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `bikefit-transfer-workspace-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+      });
+      document.getElementById('importWorkspaceFile').addEventListener('change', e => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const parsed = cleanImported(JSON.parse(r.result));
+            if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length) {
+              state = normalizeState(parsed);
+              saveState(); renderAll();
+              document.getElementById('modalSnapshots').classList.remove('open');
+              showToast('Workspace imported!');
+            }
+          } catch (err) { showToast('Invalid workspace JSON'); }
+        };
+        r.readAsText(f);
+      });
+
+      function copyShareableLink() {
+        const shareObj = { version: state.version, activeProfileId: state.activeProfileId, profiles: [getActiveProfile()], customFrames: state.customFrames, snapshots: [], settings: { workerProxyUrl: '' } };
+        const hash = '#transfer=' + btoa(encodeURIComponent(JSON.stringify(shareObj)));
+        const url = location.origin + location.pathname + hash;
+        copyToClipboard(url);
+        showToast('Copied shareable build link to clipboard!');
+      }
+      document.getElementById('btnCopyHashUrl').addEventListener('click', copyShareableLink);
+      document.getElementById('btnCopyShareLink').addEventListener('click', copyShareableLink);
+      document.getElementById('btnPrintSheet').addEventListener('click', () => window.print());
+
+      // Library Modal
+      document.getElementById('btnOpenLibrary').addEventListener('click', () => {
+        renderLibraryTable();
+        document.getElementById('modalLibrary').classList.add('open');
+      });
+      document.getElementById('libSearchInput').addEventListener('input', renderLibraryTable);
+      document.getElementById('libraryTable').addEventListener('click', e => {
+        if (e.target.dataset.libLoadA) {
+          applyFrameFromLibrary('A', e.target.dataset.libLoadA);
+          document.getElementById('modalLibrary').classList.remove('open');
+          showToast('Loaded frame into Bike A');
+        } else if (e.target.dataset.libLoadB) {
+          applyFrameFromLibrary('B', e.target.dataset.libLoadB);
+          document.getElementById('modalLibrary').classList.remove('open');
+          showToast('Loaded frame into Bike B');
+        } else if (e.target.dataset.libDel) {
+          state.customFrames = state.customFrames.filter(f => f.id !== e.target.dataset.libDel);
+          saveState(); renderLibraryTable(); renderAll();
+        }
+      });
+      document.getElementById('btnExportFramesDb').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state.customFrames, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'frames-db.json';
+        a.click();
+      });
+      document.getElementById('importFramesDbFile').addEventListener('change', e => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => {
+          try {
+            const arr = cleanImported(JSON.parse(r.result));
+            if (Array.isArray(arr)) {
+              state.customFrames = [...state.customFrames, ...arr];
+              saveState(); renderLibraryTable(); renderAll();
+              showToast(`Imported ${arr.length} frame families!`);
+            }
+          } catch (err) { showToast('Invalid frames-db.json'); }
+        };
+        r.readAsText(f);
+      });
+
+      // Initial Render
+      renderAll();
+    })();
+  </script>
+  <script>
+    // Offline support: registers sw.js (relative path keeps GitHub Pages subpath routing intact)
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(e => console.warn('Service worker registration failed:', e));
+      });
+    }
+  </script>
+</body>
+</html>

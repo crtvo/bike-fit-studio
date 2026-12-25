@@ -1,0 +1,50 @@
+# bike-fit-studio
+
+Static bike-fit web apps on GitHub Pages. The repository is **public**.
+
+- Live: https://crtvo.github.io/bike-fit-studio/ and https://crtvo.github.io/bike-fit-studio/transfer.html
+- Pages deploys from `main`, so a push to `main` is a production release.
+- Architecture, fit math and major UI design are decided by the owner in a separate planning chat. Work here covers git, wiring, audits, backups and deployment.
+
+## Architecture
+- Single-file HTML/CSS/JS apps. No build step, bundler or package dependencies. Use relative paths (`./`) because the site lives under a subpath.
+- `index.html`: personal CAD studio, anchored to the verified 3-bike envelope (HongFu FM238-S, LightCarbon LCR018-D 520, Trek Madone SLR 52cm). It loads Tailwind and fonts from CDNs, which `sw.js` does not cache.
+- `transfer.html`: Fit Transfer Studio, Bike A (donor) to Bike B (new build).
+- `manifest.json` and `sw.js`: PWA support. Both pages register `sw.js`.
+- `sw.js` is cache-first: **bump the version in `CACHE_NAME` on every deploy**, and add new pages to `ASSETS`. Keep the `bikefit-cad-studio-` prefix; cleanup only touches caches that have it.
+- Theme: dark CAD, `#0b1120` background, `#0ea5e9` accent.
+
+## Math and sign conventions (never alter without explicit instruction)
+- All geometry is normalized to each bike's bottom bracket `(0, 0)`.
+- BikeGeoCalc signs: positive `stemAngle` (`+8`, `+10`) angles **downward** from perpendicular to the steerer; negative `stemToHoodsAngle` (`-5.0`) angles **upward** toward the hood pocket.
+- Integrated cockpit modifiers: conical bearing cover height, recessed steerer pocket depth, built-in bar sweep rise.
+
+## localStorage keys (never rename or break)
+- `bikefit_cad_studio_v2_state`: `index.html` state
+- `bikefit_transfer_studio_v1`: `transfer.html` state
+- `bikefit_transfer_gemini_key`: Gemini API key. Keep it out of the state object, so exports, snapshots and share links cannot contain it.
+
+## Rule 1: back up before every change
+Before editing or pushing to `main`:
+1. Push a backup branch from the current `main` HEAD, named `backup/<YYYY-MM-DD>-<short-label>`:
+   `git fetch origin; git push origin origin/main:refs/heads/backup/<YYYY-MM-DD>-<short-label>`
+2. Copy the files being modified to `./backups/<short-label>/`.
+3. Confirm `backups/` is still in `.gitignore`.
+
+### Rolling back
+Restore the backed-up files as a new commit (no force-push, history kept):
+
+    git switch main; git pull; git restore --source=origin/backup/<name> --staged --worktree .; git commit -m "Roll back to backup/<name>"; git push
+
+After a rollback, set `CACHE_NAME` to a new, unused version so browsers drop the rolled-back files.
+
+## Rule 2: zero secrets
+Never commit API keys, tokens or `.env` files. Scan `git diff --cached` before every commit, and confirm nothing from `backups/` is staged.
+
+## Rule 3: preserve working behavior
+Do not break fit math, sign conventions, CAD calculations or existing `localStorage` keys.
+
+## Roadmap (do not build until the owner asks)
+- Phase 2A: Cloudflare Worker proxy that parses `geometrygeeks.bike` URLs
+- Phase 2B: Gemini key held as a Worker secret
+- Phase 2C: repo-backed `frames-db.json`

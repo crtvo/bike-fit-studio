@@ -1,0 +1,5 @@
+# Local rollback snapshots (never publish)
+backups/
+
+# Secrets
+.env*
