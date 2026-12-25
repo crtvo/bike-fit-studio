@@ -1645,15 +1645,6 @@
 
       function loadState() {
         try {
-          if (location.hash && location.hash.startsWith('#transfer=')) {
-            const raw = decodeURIComponent(atob(location.hash.slice(10)));
-            const parsed = cleanImported(JSON.parse(raw));
-            if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length) {
-              normalizeState(parsed);
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
-              return parsed;
-            }
-          }
           const saved = localStorage.getItem(STORAGE_KEY);
           if (saved) {
             const parsed = JSON.parse(saved);
@@ -1667,6 +1658,60 @@
           console.warn('State load fallback:', e);
         }
         return createDefaultState();
+      }
+
+      // Adds the fit in a #transfer= link as an extra rider. Saved riders, frames,
+      // snapshots and settings are never replaced. Returns a message for the user, or ''.
+      function importSharedLink() {
+        if (!location.hash.startsWith('#transfer=')) return '';
+        const payload = location.hash.slice(10);
+        // Drop the hash so a reload does not import the same link again.
+        history.replaceState(null, '', location.pathname + location.search);
+        try {
+          const shared = cleanImported(JSON.parse(decodeURIComponent(atob(payload))));
+          const incoming = (shared && Array.isArray(shared.profiles) ? shared.profiles : [])
+            .filter(p => p && p.bikeA && p.bikeB);
+          if (!incoming.length) return 'This share link has no fit in it.';
+
+          const stamp = Date.now();
+          const frameIds = {};
+          const frameOf = f => JSON.stringify({ ...f, id: '', builtin: false });
+          (Array.isArray(shared.customFrames) ? shared.customFrames : []).forEach((f, i) => {
+            if (!f || !Array.isArray(f.sizes) || !f.sizes.length) return;
+            const same = state.customFrames.find(x => frameOf(x) === frameOf(f));
+            if (same) { frameIds[f.id] = same.id; return; }
+            const id = getAllFrames().some(x => x.id === f.id) ? `shared-${stamp}-${i}` : f.id;
+            frameIds[f.id] = id;
+            state.customFrames.push({ ...f, id, builtin: false });
+          });
+
+          const fitOf = p => JSON.stringify({ ...p, id: '', name: '' });
+          let added = 0;
+          incoming.forEach((p, i) => {
+            [p.bikeA, p.bikeB].forEach(b => { if (frameIds[b.familyId]) b.familyId = frameIds[b.familyId]; });
+            let target = state.profiles.find(x => fitOf(x) === fitOf(p));
+            if (!target) {
+              const base = `${p.name || 'Rider'} (shared)`;
+              let name = base;
+              for (let n = 2; state.profiles.some(x => x.name === name); n++) name = `${base} ${n}`;
+              target = { ...p, id: `shared-${stamp}-${i}`, name };
+              state.profiles.push(target);
+              added++;
+            }
+            if (i === 0) state.activeProfileId = target.id;
+          });
+          saveState();
+          return added ? `Added "${getActiveProfile().name}" from the link. Your saved riders are unchanged.` : 'You already have this fit, so nothing was added.';
+        } catch (e) {
+          console.warn('Share link import failed:', e);
+          return 'This share link could not be read. Your saved riders are unchanged.';
+        }
+      }
+
+      function openSharedLink() {
+        const msg = importSharedLink();
+        renderAll();
+        if (msg) showToast(msg);
       }
 
       function saveState() {
@@ -3247,8 +3292,9 @@ Head Tube\t10.9\t13.0\t15.4\t17.1`;
         r.readAsText(f);
       });
 
-      // Initial Render
-      renderAll();
+      // Initial Render (also handles a share link opened in a tab that is already on this page)
+      openSharedLink();
+      window.addEventListener('hashchange', () => { if (location.hash.startsWith('#transfer=')) openSharedLink(); });
     })();
   </script>
   <script>

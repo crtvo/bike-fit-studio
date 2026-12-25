@@ -15,6 +15,7 @@ Sub-app for transferring a rider's fit from **Bike A (Donor)** to **Bike B (New 
 - Geometry intake: library picker, smart-paste tables (auto `cm -> mm`), AI screenshot/prompt import, BikeGeoCalc JSON
 - Crank-length compensation, a top-3 shop-parts solver, `±25 mm` saddle rail gauge, BB-normalized overlay, physical calibration and a printable build sheet
 - **Gemini API key (optional):** entered in the app and kept only in that browser's `localStorage`. It is never included in exports, snapshots or share links. Use **Clear Key** to remove it.
+- **Share links:** opening one adds the shared fit as an extra rider. Riders already saved in that browser are kept.
 
 ### Roadmap
 - **Phase 1 (this release):** `transfer.html` as a static, offline-capable sub-app
