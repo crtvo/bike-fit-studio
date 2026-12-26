@@ -3,3 +3,8 @@ backups/
 
 # Secrets
 .env*
+
+# Cloudflare Worker (local secrets, build state, packages)
+worker/.dev.vars*
+worker/.wrangler/
+worker/node_modules/

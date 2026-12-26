@@ -11,15 +11,30 @@ Interactive BB-normalized `(0, 0)` vector kinematics and geometry comparison stu
 ## BikeFit Transfer Studio (`transfer.html`)
 Sub-app for transferring a rider's fit from **Bike A (Donor)** to **Bike B (New Build)**. Switch between the two apps from the top bar.
 
-- Rider profiles, a local frame library (`frames-db.json` import/export) and a multi-size screener
+- Rider profiles, a frame library (shared `frames-db.json` plus your own frames, with import/export) and a multi-size screener
 - Geometry intake: library picker, smart-paste tables (auto `cm -> mm`), AI screenshot/prompt import, BikeGeoCalc JSON
+- Smart Paste and AI imports open an editable review table first. Values that were not found stay blank and are never guessed.
 - Crank-length compensation, a top-3 shop-parts solver, `±25 mm` saddle rail gauge, BB-normalized overlay, physical calibration and a printable build sheet
 - **Gemini API key (optional):** entered in the app and kept only in that browser's `localStorage`. It is never included in exports, snapshots or share links. Use **Clear Key** to remove it.
 - **Share links:** opening one adds the shared fit as an extra rider. Riders already saved in that browser are kept.
 
 ### Roadmap
-- **Phase 1 (this release):** `transfer.html` as a static, offline-capable sub-app
-- **Phase 2 (planned, not built):** Cloudflare Worker proxy for Geometry Geeks URLs, optional server-side Gemini key, repo-backed `frames-db.json`
+- **Phase 1:** `transfer.html` as a static, offline-capable sub-app
+- **Phase 2:** shared AI image importer (`worker/`) and repo-backed `frames-db.json`. Geometry Geeks URL import was dropped because their terms do not allow automated access.
+
+### Shared AI importer (`worker/`)
+A small Cloudflare Worker that sends a chart image to Gemini, so friends need a passcode instead of their own API key. In `worker/`:
+
+    npm install
+    npx wrangler login
+    npx wrangler deploy
+    npx wrangler secret put GEMINI_API_KEY
+    npx wrangler secret put FRIEND_PASSCODE
+
+Then set `DEFAULT_WORKER_URL` in `transfer.html` to the address `wrangler deploy` prints (no trailing slash), bump `CACHE_NAME` in `sw.js` and publish. The shared option stays hidden until that address is set.
+
+- Use a Gemini key from a Google project with billing off, and a long passcode. To shut out everyone at once, set a new `FRIEND_PASSCODE`.
+- `GET /health` shows whether both secrets are set.
 
 ## Personal 3-Bike Verified Fit Envelope
 Derived from your three owned bikes (**HongFu FM238-S**, **LightCarbon LCR018-D 520**, and **Trek Madone SLR 52cm** equipped with the **Rolling Stone Manta 80x380** integrated cockpit):
@@ -41,6 +56,8 @@ Derived from your three owned bikes (**HongFu FM238-S**, **LightCarbon LCR018-D 
 - `index.html` — Single-file BikeFit CAD Studio v2 web application
 - `transfer.html` — Single-file BikeFit Transfer Studio v1.0 (Bike A → Bike B)
 - `manifest.json` — Web App Manifest for "Add to Home Screen" / desktop app installation
+- `frames-db.json` — Shared frame library loaded by `transfer.html`; each entry names its source
+- `worker/` — Cloudflare Worker for the shared AI importer (not part of the static site)
 - `sw.js` — Offline cache service worker for reliable garage access
 - `bike-fit-baseline-workspace.json` — Verified 3-bike + candidate frame baseline backup
 - `physical-calibration-worksheet.csv` — Printable 9-point tape-measure & plumb-line garage log

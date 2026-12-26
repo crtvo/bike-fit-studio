@@ -10,9 +10,11 @@ Static bike-fit web apps on GitHub Pages. The repository is **public**.
 - Single-file HTML/CSS/JS apps. No build step, bundler or package dependencies. Use relative paths (`./`) because the site lives under a subpath.
 - `index.html`: personal CAD studio, anchored to the verified 3-bike envelope (HongFu FM238-S, LightCarbon LCR018-D 520, Trek Madone SLR 52cm). Its Tailwind CSS is compiled and inlined in `<style id="tailwind-compiled">`. Only the web fonts load from a CDN; offline it falls back to system fonts.
 - `transfer.html`: Fit Transfer Studio, Bike A (donor) to Bike B (new build). `#transfer=` share links must only ever add a rider, never replace saved state.
+- `frames-db.json`: shared frame library for `transfer.html`. It overrides `BUILTIN_FRAMES` entries with the same id, and the user's own frames override both. When a frame is in both places, change both. Never invent geometry: every entry needs a `source`.
+- `worker/`: Cloudflare Worker for the shared AI importer. It has its own `package.json`; the site itself stays dependency-free. Deploying it is separate from Pages (steps in `README.md`). Secrets `GEMINI_API_KEY` and `FRIEND_PASSCODE` live only in Cloudflare.
 - `tailwind.config.js`: only for regenerating the inlined CSS. After using a Tailwind class in `index.html` that was not there before, run `npx tailwindcss@3.4.17 -c tailwind.config.js -i in.css -o out.css --minify` (`in.css` holds the three `@tailwind` directives; keep both files out of the repo) and replace the contents of that style block.
 - `manifest.json` and `sw.js`: PWA support. Both pages register `sw.js`.
-- `sw.js` is cache-first: **bump the version in `CACHE_NAME` on every deploy**, and add new pages to `ASSETS`. Keep the `bikefit-cad-studio-` prefix; cleanup only touches caches that have it.
+- `sw.js` is cache-first, except `frames-db.json`, which is network-first: **bump the version in `CACHE_NAME` on every deploy**, and add new pages to `ASSETS`. Keep the `bikefit-cad-studio-` prefix; cleanup only touches caches that have it.
 - Theme: dark CAD, `#0b1120` background, `#0ea5e9` accent.
 
 ## Math and sign conventions (never alter without explicit instruction)
@@ -24,6 +26,7 @@ Static bike-fit web apps on GitHub Pages. The repository is **public**.
 - `bikefit_cad_studio_v2_state`: `index.html` state
 - `bikefit_transfer_studio_v1`: `transfer.html` state
 - `bikefit_transfer_gemini_key`: Gemini API key. Keep it out of the state object, so exports, snapshots and share links cannot contain it.
+- `bikefit_transfer_passcode`: friend passcode for the shared AI importer. Keep it out of the state object for the same reason.
 
 ## Rule 1: back up before every change
 Before editing or pushing to `main`:
@@ -46,6 +49,4 @@ Never commit API keys, tokens or `.env` files. Scan `git diff --cached` before e
 Do not break fit math, sign conventions, CAD calculations or existing `localStorage` keys.
 
 ## Roadmap (do not build until the owner asks)
-- Phase 2A: Cloudflare Worker proxy that parses `geometrygeeks.bike` URLs
-- Phase 2B: Gemini key held as a Worker secret
-- Phase 2C: repo-backed `frames-db.json`
+- Phase 2A (importing `geometrygeeks.bike` URLs) was dropped: their terms ban automated access without written consent.

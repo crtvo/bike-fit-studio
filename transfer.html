@@ -185,6 +185,12 @@
     .btn-solid-cyan { background: var(--cyan); color: #082f49; border-color: var(--cyan); }
     .btn-solid-cyan:hover { background: #7dd3fc; }
 
+    /* Extracted-geometry review table */
+    .review-table input { width: 68px; background: var(--bg-input); color: var(--text-main); border: 1px solid var(--border); border-radius: 5px; padding: 4px 6px; font-family: var(--font-mono); font-size: 12px; text-align: right; }
+    .review-table input.rv-missing { border-color: var(--red); background: var(--red-bg); }
+    .review-table input.rv-blank, .review-table input.rv-odd { border-color: var(--amber); background: var(--amber-bg); }
+    .review-note { font-size: 12px; margin-top: 8px; color: var(--text-muted); }
+
     /* Main Tabs */
     .tabs-bar {
       max-width: 1480px;
@@ -1130,8 +1136,8 @@
       </div>
       <div class="modal-body">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-          <span style="font-size:12px; color:var(--text-muted);">Copy any geometry table from geometrygeeks.bike, Bike Insights, or a brand website and paste below.</span>
-          <button class="btn btn-xs btn-cyan" id="btnLoadSampleGG">Load Sample Geometry Geeks Table</button>
+          <span style="font-size:12px; color:var(--text-muted);">Copy any geometry table from a brand website or geometry database and paste below.</span>
+          <button class="btn btn-xs btn-cyan" id="btnLoadSampleGG">Load Sample Table</button>
         </div>
         <div class="field">
           <label>Frame Family Name</label>
@@ -1146,10 +1152,8 @@
           <span id="spUnitBadge" style="display:none; padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700;" class="badge-amber">Auto-converted cm → mm</span>
         </div>
         <div id="spPreviewArea" style="display:none;">
-          <div class="section-title"><span>Parsed Sizes Preview (Editable)</span></div>
-          <div style="overflow-x:auto; max-height:220px; border:1px solid var(--border); border-radius:6px;">
-            <table class="data-table" id="spPreviewTable"></table>
-          </div>
+          <div class="section-title"><span>Review Parsed Sizes (Editable)</span></div>
+          <div id="spReview"></div>
           <div style="display:flex; gap:8px; align-items:center; margin-top:10px; flex-wrap:wrap;">
             <label style="font-size:12px; color:var(--text-muted);">Select Size to Load:</label>
             <select id="spSizeSelect" style="background:var(--bg-input); color:var(--text-main); border:1px solid var(--border); padding:5px 10px; border-radius:6px;"></select>
@@ -1171,7 +1175,7 @@
       <div class="modal-body">
         <div class="sub-tabs">
           <button class="btn btn-xs btn-cyan ai-subtab" data-aisub="prompt">A. Free 1-Click Prompt + JSON Paste</button>
-          <button class="btn btn-xs ai-subtab" data-aisub="byok">B. Direct Image Upload (BYOK Gemini API)</button>
+          <button class="btn btn-xs ai-subtab" data-aisub="byok">B. Direct Image Upload</button>
         </div>
 
         <div id="aiTabPrompt">
@@ -1187,21 +1191,15 @@
             <textarea id="aiJsonInput" rows="6" placeholder='{"name":"Example Frame","sizes":[{"size":"52","stack":530,"reach":380,"headTubeAngle":72.5,"seatTubeAngle":74,"bottomBracketDrop":70,"chainStayLength":410,"forkRake":45,"headTubeLength":120}]}'></textarea>
           </div>
           <div style="margin-top:8px; display:flex; gap:8px;">
-            <button class="btn btn-solid-emerald" id="btnAiLoadJson">Validate, Load &amp; Save to Library</button>
+            <button class="btn btn-solid-emerald" id="btnAiLoadJson">Check &amp; Review Sizes</button>
           </div>
         </div>
 
         <div id="aiTabByok" style="display:none;">
-          <p style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">
-            Upload a geometry chart screenshot directly. Your Gemini API key is stored strictly in your browser's localStorage and sent only to Google's Gemini API.
-          </p>
           <div class="field" style="margin-bottom:8px;">
-            <label>Gemini API Key (Optional BYOK)</label>
-            <div style="display:flex; gap:8px; align-items:center;">
-              <input type="password" id="byokApiKey" placeholder="Paste your Gemini API key" autocomplete="off" spellcheck="false" style="flex:1; min-width:0;" />
-              <button type="button" class="btn btn-sm btn-red" id="btnClearGeminiKey">Clear Key</button>
-            </div>
-            <span id="byokKeyStatus" role="status" style="font-size:11px; color:var(--text-muted);"></span>
+            <label for="byokFileInput">Geometry Chart Image / Screenshot</label>
+            <input type="file" id="byokFileInput" accept="image/*" />
+            <span id="aiFileInfo" style="font-size:11px; color:var(--text-muted);">Images are shrunk in your browser before upload. For a PDF, take a screenshot of the geometry table.</span>
           </div>
           <div class="field" style="margin-bottom:8px;">
             <label for="byokModel">Gemini Model</label>
@@ -1210,32 +1208,57 @@
               <option value="gemini-3.8-flash">gemini-3.8-flash (for hard-to-read charts)</option>
             </select>
           </div>
-          <div class="field" style="margin-bottom:8px;">
-            <label>Geometry Chart Image / Screenshot</label>
-            <input type="file" id="byokFileInput" accept="image/*" />
+          <div id="aiSharedBlock">
+            <div class="field" style="margin-bottom:8px;">
+              <label for="aiPasscode">Friend Passcode</label>
+              <input type="password" id="aiPasscode" placeholder="Ask the site owner" autocomplete="off" spellcheck="false" />
+            </div>
+            <button class="btn btn-solid-cyan" id="btnSharedExtract">Extract Geometry</button>
           </div>
-          <div style="display:flex; gap:8px; align-items:center;">
-            <button class="btn btn-solid-cyan" id="btnByokExtract">Extract Geometry with Gemini</button>
-            <span id="byokStatus" style="font-size:12px; color:var(--text-muted);"></span>
+          <details id="aiOwnKeyBlock" style="margin-top:12px;">
+            <summary style="cursor:pointer; font-size:12px; color:var(--text-muted);">Advanced: Use My Own Gemini Key</summary>
+            <p style="font-size:12px; color:var(--text-muted); margin:8px 0;">
+              Your key is stored only in this browser's localStorage and sent only to Google's Gemini API.
+            </p>
+            <div class="field" style="margin-bottom:8px;">
+              <label for="byokApiKey">Gemini API Key</label>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <input type="password" id="byokApiKey" placeholder="Paste your Gemini API key" autocomplete="off" spellcheck="false" style="flex:1; min-width:0;" />
+                <button type="button" class="btn btn-sm btn-red" id="btnClearGeminiKey">Clear Key</button>
+              </div>
+              <span id="byokKeyStatus" role="status" style="font-size:11px; color:var(--text-muted);"></span>
+            </div>
+            <button class="btn btn-cyan" id="btnByokExtract">Extract with My Key</button>
+          </details>
+          <p style="font-size:11px; color:var(--text-dim); margin-top:10px;">On Gemini's free tier, Google may use uploaded images to improve its products. Upload geometry charts only.</p>
+          <div id="byokStatus" role="status" style="font-size:12px; color:var(--text-muted); margin-top:8px;"></div>
+        </div>
+
+        <div id="aiReviewArea" style="display:none; margin-top:12px;">
+          <div class="section-title"><span>Extracted Geometry Review (Editable)</span></div>
+          <div class="field" style="margin-bottom:8px;">
+            <label for="aiFrameName">Frame Family Name</label>
+            <input type="text" id="aiFrameName" />
+          </div>
+          <div id="aiReview"></div>
+          <div style="display:flex; gap:8px; align-items:center; margin-top:10px; flex-wrap:wrap;">
+            <label for="aiSizeSelect" style="font-size:12px; color:var(--text-muted);">Select Size to Load:</label>
+            <select id="aiSizeSelect" style="background:var(--bg-input); color:var(--text-main); border:1px solid var(--border); padding:5px 10px; border-radius:6px;"></select>
+            <button class="btn btn-solid-emerald" id="btnAiConfirm">Confirm &amp; Load Sizes</button>
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: BIKEGEOCALC JSON / PHASE 2 URL -->
+  <!-- MODAL: BIKEGEOCALC JSON -->
   <div class="modal-backdrop" id="modalBgcUrl">
     <div class="modal">
       <div class="modal-header">
-        <h2 id="bgcModalTitle">BikeGeoCalc JSON &amp; Phase 2 URL Fetcher</h2>
+        <h2 id="bgcModalTitle">BikeGeoCalc JSON</h2>
         <button class="btn btn-xs" data-close-modal="modalBgcUrl">✕</button>
       </div>
       <div class="modal-body">
-        <div class="sub-tabs">
-          <button class="btn btn-xs btn-cyan bgc-subtab" data-bgcsub="json">A. BikeGeoCalc JSON I/O</button>
-          <button class="btn btn-xs bgc-subtab" data-bgcsub="url">B. Geometry Geeks URL (Phase 2 Ready)</button>
-        </div>
-
         <div id="bgcTabJson">
           <div style="display:flex; gap:8px; margin-bottom:8px;">
             <button class="btn btn-xs btn-cyan" id="btnBgcExport">Load Current Bike JSON</button>
@@ -1247,23 +1270,6 @@
           </div>
         </div>
 
-        <div id="bgcTabUrl" style="display:none;">
-          <div style="padding:10px; background:rgba(56,189,248,0.08); border:1px solid var(--cyan-border); border-radius:6px; font-size:12px; margin-bottom:10px;">
-            <strong>Phase 2 Cloudflare Worker Proxy:</strong> Once you deploy the optional Phase 2 Cloudflare Worker, paste its URL below to fetch <code>geometrygeeks.bike</code> pages directly without CORS errors.
-          </div>
-          <div class="field" style="margin-bottom:8px;">
-            <label>Cloudflare Worker Proxy Endpoint URL</label>
-            <input type="text" id="workerProxyUrl" placeholder="https://gg-proxy.your-subdomain.workers.dev" />
-          </div>
-          <div class="field" style="margin-bottom:8px;">
-            <label>Geometry Geeks Bike URL</label>
-            <input type="text" id="ggBikeUrl" placeholder="https://geometrygeeks.bike/bike/specialized-tarmac-sl8-2024/" />
-          </div>
-          <div style="display:flex; gap:8px; align-items:center;">
-            <button class="btn btn-solid-cyan" id="btnFetchGGUrl">Fetch via Phase 2 Proxy</button>
-            <span id="ggProxyStatus" style="font-size:12px; color:var(--text-muted);"></span>
-          </div>
-        </div>
       </div>
     </div>
   </div>
@@ -1348,10 +1354,18 @@
       // inside workspace exports, snapshots or share links.
       const GEMINI_KEY_STORAGE = 'bikefit_transfer_gemini_key';
       const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+      // Shared AI importer (worker/). Empty until the Cloudflare Worker is deployed; the
+      // shared option stays hidden while it is empty. Never read this from saved or
+      // imported data: the passcode is sent to whatever address is here.
+      const DEFAULT_WORKER_URL = '';
+      // Kept out of the state object for the same reason as the Gemini key.
+      const PASSCODE_STORAGE = 'bikefit_transfer_passcode';
       const DEG2RAD = Math.PI / 180;
 
       // ============================================================
-      // 1. PRESETS & VERIFIED BUILT-IN FRAME LIBRARY
+      // 1. PRESETS & BUILT-IN FRAME LIBRARY
+      // frames-db.json overrides entries here with the same id. Keep both in step:
+      // these are what loads when that file is unavailable.
       // ============================================================
       const SHIFTER_PRESETS = {
         'SRAM AXS E1': { reach: 46.0, rise: 11.0 },
@@ -1402,7 +1416,7 @@
           id: 'kprf-19',
           name: 'KPRF-19',
           builtin: true,
-          defaults: { headsetTopStack: 10, headsetSpacersStack: 20, stemLength: 90, stemAngle: 6, barReach: 72.5, seatpostSetback: 5, saddleHeight: 683, crankLength: 165 },
+          defaults: { headsetTopStack: 10, headsetSpacersStack: 20, stemLength: 90, stemAngle: 0, barReach: 72.5, seatpostSetback: 5, saddleHeight: 683, crankLength: 165 },
           sizes: [
             { size: '460', stack: 516.4, reach: 375, headTubeAngle: 71.0, seatTubeAngle: 74.5, bottomBracketDrop: 70, chainStayLength: 410, forkRake: 45, headTubeLength: 97 },
             { size: '490', stack: 524.0, reach: 380, headTubeAngle: 72.5, seatTubeAngle: 73.5, bottomBracketDrop: 68, chainStayLength: 410, forkRake: 45, headTubeLength: 102 }
@@ -1414,8 +1428,8 @@
           builtin: true,
           defaults: { headsetTopStack: 10, headsetSpacersStack: 30, stemStack: 38, stemLength: 90, stemAngle: 10, barReach: 75, recessedPocketDepth: 0 },
           sizes: [
-            { size: '520', stack: 523, reach: 375, headTubeAngle: 72.5, seatTubeAngle: 74.0, bottomBracketDrop: 70, chainStayLength: 405, forkRake: 45, headTubeLength: 118 },
-            { size: '540', stack: 542, reach: 384, headTubeAngle: 72.5, seatTubeAngle: 73.0, bottomBracketDrop: 70, chainStayLength: 405, forkRake: 45, headTubeLength: 138 }
+            { size: '520', stack: 523, reach: 375, headTubeAngle: 72.5, seatTubeAngle: 74.0, bottomBracketDrop: 72, chainStayLength: 405, forkRake: 45, headTubeLength: 115, defaults: { headsetSpacersStack: 35 } },
+            { size: '540', stack: 542, reach: 384, headTubeAngle: 72.5, seatTubeAngle: 73.0, bottomBracketDrop: 70, chainStayLength: 405, forkRake: 45, headTubeLength: 137 }
           ]
         },
         {
@@ -1424,8 +1438,8 @@
           builtin: true,
           defaults: { headsetTopStack: 0, headsetSpacersStack: 0, stemStack: 40, stemLength: 90, stemAngle: 8, barReach: 75.6, recessedPocketDepth: 20.5, barSweepRise: 25 },
           sizes: [
-            { size: '520', stack: 523, reach: 375, headTubeAngle: 72.5, seatTubeAngle: 74.0, bottomBracketDrop: 70, chainStayLength: 405, forkRake: 45, headTubeLength: 118 },
-            { size: '540', stack: 542, reach: 384, headTubeAngle: 72.5, seatTubeAngle: 73.0, bottomBracketDrop: 70, chainStayLength: 405, forkRake: 45, headTubeLength: 138 }
+            { size: '520', stack: 523, reach: 375, headTubeAngle: 72.5, seatTubeAngle: 74.0, bottomBracketDrop: 72, chainStayLength: 405, forkRake: 45, headTubeLength: 115 },
+            { size: '540', stack: 542, reach: 384, headTubeAngle: 72.5, seatTubeAngle: 73.0, bottomBracketDrop: 70, chainStayLength: 405, forkRake: 45, headTubeLength: 137 }
           ]
         },
         {
@@ -1434,9 +1448,11 @@
           builtin: true,
           defaults: { headsetTopStack: 10, headsetSpacersStack: 0, stemStack: 37.5, stemLength: 90, stemAngle: 10, barReach: 70, barSweepRise: 20 },
           sizes: [
+            { size: '45', stack: 515, reach: 358, headTubeAngle: 70.0, seatTubeAngle: 75.0, bottomBracketDrop: 74, chainStayLength: 415, forkRake: 53.7, headTubeLength: 109 },
             { size: '48', stack: 526, reach: 366, headTubeAngle: 70.5, seatTubeAngle: 74.5, bottomBracketDrop: 74, chainStayLength: 415, forkRake: 53.7, headTubeLength: 119 },
             { size: '51', stack: 539, reach: 375, headTubeAngle: 71.0, seatTubeAngle: 74.0, bottomBracketDrop: 74, chainStayLength: 415, forkRake: 49.7, headTubeLength: 129 },
-            { size: '54', stack: 555, reach: 385, headTubeAngle: 71.5, seatTubeAngle: 74.0, bottomBracketDrop: 74, chainStayLength: 415, forkRake: 49.7, headTubeLength: 144 }
+            { size: '54', stack: 555, reach: 385, headTubeAngle: 71.5, seatTubeAngle: 74.0, bottomBracketDrop: 74, chainStayLength: 415, forkRake: 49.7, headTubeLength: 144 },
+            { size: '57', stack: 580, reach: 397, headTubeAngle: 72.0, seatTubeAngle: 73.5, bottomBracketDrop: 74, chainStayLength: 415, forkRake: 49.7, headTubeLength: 168 }
           ]
         },
         {
@@ -1608,6 +1624,8 @@
       let solverAllowedAngles = [6, 8, 10, 12, 17, -6]; // BikeGeoCalc convention: +6 = -6° down, -6 = +6° up
       let solverAllowedOffsets = [0, 5, 15, 20, 25];
       let parsedSmartTable = null;
+      let aiReviewSizes = null;
+      let repoFrames = [];
 
       function getGeminiKey() {
         try { return localStorage.getItem(GEMINI_KEY_STORAGE) || ''; } catch (e) { return ''; }
@@ -1727,7 +1745,28 @@
       }
 
       function getAllFrames() {
-        return [...BUILTIN_FRAMES, ...state.customFrames];
+        // Later sources win when ids match: built-in, then frames-db.json, then the user's own.
+        const byId = new Map();
+        [...BUILTIN_FRAMES, ...repoFrames, ...state.customFrames].forEach(f => byId.set(f.id, f));
+        return [...byId.values()];
+      }
+
+      async function loadRepoFrames() {
+        try {
+          const resp = await fetch('./frames-db.json');
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          const frames = cleanImported(await resp.json());
+          repoFrames = frames.filter(isFrameFamily).map(f => ({ ...f, builtin: true, repo: true }));
+          renderBikeCard('A');
+          renderBikeCard('B');
+          renderLibraryTable();
+        } catch (e) {
+          console.warn('frames-db.json unavailable, using the built-in frames:', e);
+        }
+      }
+
+      function isFrameFamily(f) {
+        return !!f && typeof f.id === 'string' && !!f.id && typeof f.name === 'string' && Array.isArray(f.sizes) && f.sizes.length > 0;
       }
 
       function showToast(msg) {
@@ -2477,86 +2516,173 @@
       // ============================================================
       // 7. UNIVERSAL SMART-PASTE TABLE PARSER
       // ============================================================
-      const METRIC_ALIASES = {
-        stack: ['stack', 'frame stack'],
-        reach: ['reach', 'frame reach'],
-        headTubeAngle: ['head angle', 'head tube angle', 'hta', 'head-tube angle'],
-        seatTubeAngle: ['seat angle', 'seat tube angle', 'sta', 'seat-tube angle'],
-        bottomBracketDrop: ['bb drop', 'bottom bracket drop', 'bb-drop'],
-        chainStayLength: ['chainstay', 'chain stay', 'rear center', 'cs length'],
-        forkRake: ['fork offset', 'fork rake', 'rake', 'offset'],
-        headTubeLength: ['head tube', 'head tube length', 'ht length', 'htl']
-      };
+      // Order matters: the first pattern that matches a label wins.
+      const METRIC_PATTERNS = [
+        ['chainStayLength', /\bchain ?stays?\b|\brear cent(er|re)\b|^(cs|rc)( length)?$/],
+        ['headTubeAngle', /\bhead ?(tube )?angle\b|^hta$|^ha$/],
+        ['seatTubeAngle', /\bseat ?(tube )?angle\b|^e?sta$|^sa$/],
+        ['bottomBracketDrop', /\b(bb|bottom bracket) drop\b|^drop$/],
+        ['forkRake', /\bfork (offset|rake)\b|^(rake|offset)( (rake|offset))?$/],
+        ['headTubeLength', /^head ?tube( length)?$|^htl?( length)?$/],
+        ['stack', /^(frame )?stack( height)?$/],
+        ['reach', /^(frame )?reach( length)?$/]
+      ];
+      // Rows about other parts, such as "Handlebar reach", and the actual (not effective) seat angle.
+      const NOT_FRAME_METRIC = /\b(handlebars?|bars?|stem|saddle|seat ?post|cranks?|shifters?|hoods?|spacers?|actual|real)\b/;
 
       function matchMetricKey(text) {
-        const t = text.toLowerCase().replace(/[^a-z0-9\s-]/g, '').trim();
-        for (const [key, aliases] of Object.entries(METRIC_ALIASES)) {
-          if (aliases.some(a => t === a || t.startsWith(a + ' ') || t.includes(a))) return key;
+        const t = String(text).toLowerCase()
+          .replace(/\([^)]*\)/g, ' ')
+          .replace(/[^a-z0-9]+/g, ' ')
+          .replace(/\b(mm|cm|deg|degrees?)\b/g, ' ')
+          .replace(/\s+/g, ' ').trim()
+          .replace(/^[a-z0-9] (?=[a-z]{2})/, ''); // chart letters, as in "A. Stack"
+        if (!t || NOT_FRAME_METRIC.test(t)) return null;
+        const hit = METRIC_PATTERNS.find(([, re]) => re.test(t));
+        return hit ? hit[0] : null;
+      }
+
+      // The geometry a frame size carries. A value that was not in the source is null, never a guess.
+      // min/max only flag a number for a second look.
+      const GEO_FIELDS = [
+        { key: 'stack', label: 'Stack', core: true, min: 400, max: 720 },
+        { key: 'reach', label: 'Reach', core: true, min: 300, max: 540 },
+        { key: 'headTubeAngle', label: 'Head angle', core: true, min: 60, max: 78 },
+        { key: 'seatTubeAngle', label: 'Seat angle', core: true, min: 65, max: 82 },
+        { key: 'bottomBracketDrop', label: 'BB drop', min: 0, max: 100 },
+        { key: 'chainStayLength', label: 'Chainstay', min: 380, max: 480 },
+        { key: 'forkRake', label: 'Fork rake', min: 30, max: 70 },
+        { key: 'headTubeLength', label: 'Head tube', min: 60, max: 280 }
+      ];
+
+      function parseCellNumber(cell) {
+        if (typeof cell === 'number') return Number.isFinite(cell) ? cell : null;
+        const t = String(cell == null ? '' : cell)
+          .replace(/−/g, '-')
+          .replace(/(\d),(?=\d{3}(?!\d))/g, '$1') // 1,007
+          .replace(/(\d),(?=\d)/g, '$1.');        // 71,2
+        const m = t.match(/-?\d+(?:\.\d+)?/);
+        return m ? parseFloat(m[0]) : null;
+      }
+
+      function makeSize(label, source) {
+        const sz = { size: String(label == null ? '' : label).trim() };
+        GEO_FIELDS.forEach(f => { sz[f.key] = parseCellNumber(source[f.key]); });
+        // Some charts write BB drop as -72.
+        if (sz.bottomBracketDrop !== null) sz.bottomBracketDrop = Math.abs(sz.bottomBracketDrop);
+        return sz;
+      }
+
+      function missingFields(sz, core) {
+        return GEO_FIELDS.filter(f => !!f.core === core && !Number.isFinite(sz[f.key])).map(f => f.label);
+      }
+
+      function oddFields(sz) {
+        return GEO_FIELDS.filter(f => Number.isFinite(sz[f.key]) && (sz[f.key] < f.min || sz[f.key] > f.max)).map(f => f.label);
+      }
+
+      function splitTableRows(rawText) {
+        // Leading tabs are kept: they are an empty first header cell.
+        const lines = rawText.split(/\r?\n/).map(l => l.replace(/^ +| +$/g, '')).filter(l => l.trim());
+        const has = ch => lines.filter(l => l.includes(ch)).length >= 2;
+        let rows;
+        if (has('\t')) rows = lines.map(l => l.split('\t'));
+        else if (has('|')) rows = lines.filter(l => !/^[\s|:-]+$/.test(l)).map(l => l.replace(/^\|/, '').replace(/\|$/, '').split('|'));
+        else if (has(',') && !lines.some(l => /\S\s{2,}\S/.test(l))) rows = lines.map(l => l.split(','));
+        else if (lines.filter(l => /\S\s{2,}\S/.test(l)).length >= 2) rows = lines.map(l => l.split(/\s{2,}/));
+        else {
+          // Single spaces: a label followed by one number per size.
+          const data = lines.map(l => l.match(/^(.*?[a-z)°].*?)\s+(-?\d[\d.,°\s-]*)$/i));
+          const count = Math.max(0, ...data.map((m, i) => (i && m ? m[2].trim().split(/\s+/).length : 0)));
+          if (!count) return [];
+          rows = lines.map((l, i) => {
+            if (i && data[i]) return [data[i][1], ...data[i][2].trim().split(/\s+/)];
+            const words = l.split(/\s+/);
+            return [words.slice(0, -count).join(' '), ...words.slice(-count)];
+          });
         }
-        return null;
+        rows = rows.map(r => r.map(c => c.trim()));
+        // A header row that starts straight at the first size is one cell short.
+        if (rows.length > 1 && rows[0][0] && rows.slice(1).every(r => r.length === rows[0].length + 1)) rows[0].unshift('');
+        return rows;
       }
 
       function parseGeometryTable(rawText) {
-        const lines = rawText.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        if (lines.length < 2) return null;
+        const rows = splitTableRows(rawText);
+        if (rows.length < 2) return null;
+        const header = rows[0];
+        const columns = []; // one { label, values } per frame size
 
-        const splitLine = line => {
-          if (line.includes('\t')) return line.split('\t').map(c => c.trim());
-          if (line.includes('|')) return line.split('|').map(c => c.trim()).filter(Boolean);
-          if (line.includes(',')) return line.split(',').map(c => c.trim());
-          return line.split(/\s{2,}/).map(c => c.trim());
-        };
-
-        const rows = lines.map(splitLine);
-        const headerRow = rows[0];
-
-        // Detect orientation: check if header row contains metric names (column-oriented) or sizes (row-oriented like Geometry Geeks)
-        const headerMetricHits = headerRow.filter(c => matchMetricKey(c)).length;
-        let sizes = [];
-        let cmConverted = false;
-
-        if (headerMetricHits >= 2) {
-          // Column-oriented: rows are sizes, columns are metrics
-          const colMap = {};
-          headerRow.forEach((h, i) => {
-            const mk = matchMetricKey(h);
-            if (mk) colMap[mk] = i;
+        if (header.filter(c => matchMetricKey(c)).length >= 2) {
+          // Rows are sizes, columns are metrics
+          const keys = header.map(h => matchMetricKey(h));
+          rows.slice(1).forEach(row => {
+            if (!row[0]) return;
+            const values = {};
+            keys.forEach((k, i) => { if (k && i && values[k] == null) values[k] = parseCellNumber(row[i]); });
+            columns.push({ label: row[0], values });
           });
-          for (let r = 1; r < rows.length; r++) {
-            const row = rows[r];
-            if (!row[0]) continue;
-            const obj = { size: row[0], stack: 540, reach: 380, headTubeAngle: 72.5, seatTubeAngle: 73.5, bottomBracketDrop: 70, chainStayLength: 410, forkRake: 45, headTubeLength: 130 };
-            for (const [mk, ci] of Object.entries(colMap)) {
-              const num = parseFloat(String(row[ci] || '').replace(/[^\d.-]/g, ''));
-              if (!isNaN(num)) obj[mk] = num;
-            }
-            sizes.push(obj);
-          }
         } else {
-          // Row-oriented (Geometry Geeks style): first row has size labels in cols 1..N
-          const sizeLabels = headerRow.slice(1).filter(Boolean);
-          sizes = sizeLabels.map(sz => ({ size: sz, stack: 540, reach: 380, headTubeAngle: 72.5, seatTubeAngle: 73.5, bottomBracketDrop: 70, chainStayLength: 410, forkRake: 45, headTubeLength: 130 }));
-          for (let r = 1; r < rows.length; r++) {
-            const mk = matchMetricKey(rows[r][0] || '');
-            if (!mk) continue;
-            for (let c = 0; c < sizes.length; c++) {
-              const num = parseFloat(String(rows[r][c + 1] || '').replace(/[^\d.-]/g, ''));
-              if (!isNaN(num)) sizes[c][mk] = num;
-            }
-          }
-        }
-
-        // Auto-convert cm -> mm if stack is between 40 and 75
-        if (sizes.some(s => s.stack >= 40 && s.stack <= 75)) {
-          cmConverted = true;
-          sizes.forEach(s => {
-            ['stack', 'reach', 'bottomBracketDrop', 'chainStayLength', 'forkRake', 'headTubeLength'].forEach(k => {
-              if (s[k] < 100) s[k] = Math.round(s[k] * 100) / 10;
+          // Rows are metrics, columns are sizes
+          header.forEach((label, c) => {
+            if (!c || !label) return;
+            const values = {};
+            rows.slice(1).forEach(row => {
+              const k = matchMetricKey(row[0]);
+              if (k && values[k] == null) values[k] = parseCellNumber(row[c]);
             });
+            columns.push({ label, values });
           });
         }
 
+        const sizes = columns.map(c => makeSize(c.label, c.values)).filter(s => GEO_FIELDS.some(f => s[f.key] !== null));
+        if (!sizes.length) return null;
+
+        // Stack or reach in centimetres means the chart is in cm. Each length is then converted
+        // only if it is in its own cm range, so a fork rake already given in mm is left alone.
+        const CM_RANGES = { stack: [30, 90], reach: [20, 65], bottomBracketDrop: [2, 12], chainStayLength: [35, 60], forkRake: [3, 8], headTubeLength: [5, 30] };
+        const inCm = (s, k) => s[k] !== null && s[k] >= CM_RANGES[k][0] && s[k] <= CM_RANGES[k][1];
+        const cmConverted = sizes.some(s => inCm(s, 'stack') || inCm(s, 'reach'));
+        if (cmConverted) {
+          sizes.forEach(s => Object.keys(CM_RANGES).forEach(k => {
+            if (inCm(s, k)) s[k] = Math.round(s[k] * 1000) / 100;
+          }));
+        }
         return { sizes, cmConverted };
+      }
+
+      // Editable table for checking imported sizes before they reach a bike. Edits go straight into `sizes`.
+      function renderReview(hostId, selectId, sizes) {
+        const host = document.getElementById(hostId);
+        host.innerHTML = `
+          <div style="overflow-x:auto; max-height:260px; border:1px solid var(--border); border-radius:6px;">
+            <table class="data-table review-table">
+              <thead><tr><th>Size</th>${GEO_FIELDS.map(f => `<th class="num">${f.label}${f.core ? ' *' : ''}</th>`).join('')}</tr></thead>
+              <tbody>${sizes.map((s, i) => `<tr><td><strong>${escapeHtml(s.size)}</strong></td>${GEO_FIELDS.map(f =>
+                `<td class="num"><input type="number" step="any" data-rv="${i}" data-key="${f.key}" aria-label="${escapeHtml(s.size)} ${f.label}" value="${s[f.key] === null ? '' : s[f.key]}" /></td>`).join('')}</tr>`).join('')}</tbody>
+            </table>
+          </div>
+          <div class="review-note" role="status"></div>`;
+        const refresh = () => {
+          host.querySelectorAll('input').forEach(inp => {
+            const f = GEO_FIELDS.find(x => x.key === inp.dataset.key);
+            const v = sizes[inp.dataset.rv][f.key];
+            inp.className = v === null ? (f.core ? 'rv-missing' : 'rv-blank') : (v < f.min || v > f.max ? 'rv-odd' : '');
+          });
+          const notes = [];
+          if (sizes.some(s => missingFields(s, true).length)) notes.push('Red values were not found. A size needs all four starred values before it can be loaded.');
+          if (sizes.some(s => missingFields(s, false).length)) notes.push('Blank amber values were not found either. If left blank, the bike keeps the number it has now.');
+          if (sizes.some(s => oddFields(s).length)) notes.push('Filled amber values look unusual, so check them against the chart.');
+          host.querySelector('.review-note').textContent = notes.join(' ') || 'All values found. Check them against the chart before loading.';
+        };
+        host.oninput = e => {
+          if (!e.target.dataset.key) return;
+          const v = parseFloat(e.target.value);
+          sizes[e.target.dataset.rv][e.target.dataset.key] = Number.isFinite(v) ? v : null;
+          refresh();
+        };
+        refresh();
+        document.getElementById(selectId).innerHTML = sizes.map((s, i) => `<option value="${i}">${escapeHtml(s.size)}</option>`).join('');
       }
 
       // ============================================================
@@ -2593,7 +2719,7 @@
           <tbody>
             ${frames.map(f => `
               <tr>
-                <td><strong>${escapeHtml(f.name)}</strong> ${f.builtin ? '<span style="font-size:10px; color:var(--text-dim);">(Built-in)</span>' : '<span class="badge-emerald" style="font-size:10px; padding:1px 5px; border-radius:4px;">Custom</span>'}</td>
+                <td><strong>${escapeHtml(f.name)}</strong> ${f.builtin ? `<span style="font-size:10px; color:var(--text-dim);">(${f.repo ? 'Repo' : 'Built-in'})</span>` : '<span class="badge-emerald" style="font-size:10px; padding:1px 5px; border-radius:4px;">Custom</span>'}</td>
                 <td style="font-family:var(--font-mono); font-size:11px;">${f.sizes.map(s => s.size).join(', ')}</td>
                 <td class="num">
                   <button class="btn btn-xs btn-cyan" data-lib-load-a="${f.id}">→ Bike A</button>
@@ -2606,34 +2732,53 @@
         `;
       }
 
-      function applyFrameFromLibrary(side, familyId, sizeLabel) {
+      // Copies a size onto a bike. Returns what the user should know, or null if the size
+      // is missing a value the fit depends on, in which case the bike is not touched.
+      function setBikeGeometry(bike, sz) {
+        const missing = missingFields(sz, true);
+        if (missing.length) {
+          showToast(`Size ${sz.size} has no ${missing.join(', ').toLowerCase()}, so it was not loaded.`);
+          return null;
+        }
+        GEO_FIELDS.forEach(f => { if (Number.isFinite(sz[f.key])) bike[f.key] = sz[f.key]; });
+        const kept = missingFields(sz, false);
+        const odd = oddFields(sz);
+        return [
+          kept.length ? `Not in this chart, so unchanged: ${kept.join(', ').toLowerCase()}.` : '',
+          odd.length ? `Check ${odd.join(', ').toLowerCase()}: unusual value.` : ''
+        ].filter(Boolean).join(' ');
+      }
+
+      // Loads a library frame and reports the result. Returns false if nothing was loaded.
+      function loadFrame(side, familyId, sizeLabel, doneMsg) {
         const family = getAllFrames().find(f => f.id === familyId);
-        if (!family || !family.sizes.length) return;
-        const sz = family.sizes.find(s => s.size === sizeLabel) || family.sizes[0];
+        if (!family || !family.sizes.length) return false;
+        const sz = family.sizes.find(s => s.size === sizeLabel) || family.sizes.find(s => !missingFields(s, true).length) || family.sizes[0];
         const profile = getActiveProfile();
         const bike = side === 'A' ? profile.bikeA : profile.bikeB;
+        const note = setBikeGeometry(bike, sz);
+        if (note === null) return false;
 
         bike.name = `${family.name} (${sz.size})`;
         bike.familyId = family.id;
         bike.sizeLabel = sz.size;
-        bike.stack = sz.stack;
-        bike.reach = sz.reach;
-        bike.headTubeAngle = sz.headTubeAngle;
-        bike.seatTubeAngle = sz.seatTubeAngle;
-        if (sz.bottomBracketDrop !== undefined) bike.bottomBracketDrop = sz.bottomBracketDrop;
-        if (sz.chainStayLength !== undefined) bike.chainStayLength = sz.chainStayLength;
-        if (sz.forkRake !== undefined) bike.forkRake = sz.forkRake;
-        if (sz.headTubeLength !== undefined) bike.headTubeLength = sz.headTubeLength;
 
-        if (family.defaults) {
-          Object.assign(bike, family.defaults);
-          if (family.defaults.shifterPreset && SHIFTER_PRESETS[family.defaults.shifterPreset]) {
-            bike.shifterHoodReach = SHIFTER_PRESETS[family.defaults.shifterPreset].reach;
-            bike.shifterHoodRise = SHIFTER_PRESETS[family.defaults.shifterPreset].rise;
-          }
+        // A size can carry its own defaults on top of the family's.
+        // A frame with its own cockpit starts from a plain one, so an integrated bar's rise,
+        // pocket or stem height is not carried over from the previous frame.
+        const plainCockpit = family.defaults ? { stemStack: 40, recessedPocketDepth: 0, barSweepRise: 0 } : {};
+        const defaults = { ...plainCockpit, ...family.defaults, ...sz.defaults };
+        Object.assign(bike, defaults);
+        const shifter = SHIFTER_PRESETS[defaults.shifterPreset];
+        if (shifter) {
+          bike.shifterHoodReach = shifter.reach;
+          bike.shifterHoodRise = shifter.rise;
         }
         saveState();
         renderAll();
+        const msg = [doneMsg, note].filter(Boolean).join('. ');
+        if (msg) showToast(msg);
+        return true;
       }
 
       // ============================================================
@@ -2783,7 +2928,7 @@
       document.getElementById('tab-setup').addEventListener('change', e => {
         const el = e.target;
         if (el.classList.contains('lib-picker') && el.value) {
-          applyFrameFromLibrary(el.dataset.side, el.value);
+          if (!loadFrame(el.dataset.side, el.value)) renderBikeCard(el.dataset.side);
           return;
         }
         const side = el.dataset.side;
@@ -2810,7 +2955,7 @@
         if (btn.dataset.pickSize) {
           const side = btn.dataset.side;
           const bike = side === 'A' ? getActiveProfile().bikeA : getActiveProfile().bikeB;
-          applyFrameFromLibrary(side, bike.familyId, btn.dataset.pickSize);
+          loadFrame(side, bike.familyId, btn.dataset.pickSize);
         } else if (btn.dataset.openSp) {
           activeModalTarget = btn.dataset.openSp;
           document.getElementById('smartPasteTitle').textContent = `Smart Paste → Bike ${activeModalTarget}`;
@@ -2820,12 +2965,13 @@
           document.getElementById('aiModalTitle').textContent = `AI Screenshot / Prompt Importer → Bike ${activeModalTarget}`;
           document.getElementById('byokApiKey').value = getGeminiKey();
           document.getElementById('byokModel').value = getGeminiModel();
+          document.getElementById('aiPasscode').value = getPasscode();
           renderKeyStatus();
+          closeAiReview();
           document.getElementById('modalAiImport').classList.add('open');
         } else if (btn.dataset.openBgc) {
           activeModalTarget = btn.dataset.openBgc;
-          document.getElementById('bgcModalTitle').textContent = `BikeGeoCalc JSON / Phase 2 URL → Bike ${activeModalTarget}`;
-          document.getElementById('workerProxyUrl').value = state.settings.workerProxyUrl || '';
+          document.getElementById('bgcModalTitle').textContent = `BikeGeoCalc JSON → Bike ${activeModalTarget}`;
           document.getElementById('modalBgcUrl').classList.add('open');
         }
       });
@@ -2974,41 +3120,47 @@ Head Tube\t10.9\t13.0\t15.4\t17.1`;
         parsedSmartTable = res;
         document.getElementById('spUnitBadge').style.display = res.cmConverted ? 'inline-block' : 'none';
         document.getElementById('spPreviewArea').style.display = 'block';
-        document.getElementById('spPreviewTable').innerHTML = `
-          <thead><tr><th>Size</th><th class="num">Stack</th><th class="num">Reach</th><th class="num">HTA</th><th class="num">STA</th><th class="num">BB Drop</th><th class="num">CS</th><th class="num">Rake</th></tr></thead>
-          <tbody>
-            ${res.sizes.map(s => `<tr><td><strong>${escapeHtml(s.size)}</strong></td><td class="num">${s.stack}</td><td class="num">${s.reach}</td><td class="num">${s.headTubeAngle}</td><td class="num">${s.seatTubeAngle}</td><td class="num">${s.bottomBracketDrop}</td><td class="num">${s.chainStayLength}</td><td class="num">${s.forkRake}</td></tr>`).join('')}
-          </tbody>
-        `;
-        document.getElementById('spSizeSelect').innerHTML = res.sizes.map(s => `<option value="${escapeHtml(s.size)}">${escapeHtml(s.size)}</option>`).join('');
+        renderReview('spReview', 'spSizeSelect', res.sizes);
       });
 
       document.getElementById('btnSpApply').addEventListener('click', () => {
         if (!parsedSmartTable) return;
         const name = document.getElementById('spFrameName').value.trim() || 'Imported Frame';
-        const selSize = document.getElementById('spSizeSelect').value;
-        const sz = parsedSmartTable.sizes.find(s => s.size === selSize) || parsedSmartTable.sizes[0];
+        const sz = parsedSmartTable.sizes[document.getElementById('spSizeSelect').value];
         const bike = activeModalTarget === 'A' ? getActiveProfile().bikeA : getActiveProfile().bikeB;
-        Object.assign(bike, sz, { name: `${name} (${sz.size})`, sizeLabel: sz.size, familyId: null });
+        const note = setBikeGeometry(bike, sz);
+        if (note === null) return;
+        Object.assign(bike, { name: `${name} (${sz.size})`, sizeLabel: sz.size, familyId: null });
         saveState(); renderAll();
         document.getElementById('modalSmartPaste').classList.remove('open');
-        showToast(`Applied ${name} (${sz.size}) to Bike ${activeModalTarget}`);
+        showToast(`Applied ${name} (${sz.size}) to Bike ${activeModalTarget}. ${note}`);
       });
+
+      // Saves reviewed sizes as a library frame and loads the chosen one. Nothing is saved if that size is incomplete.
+      function saveAndLoad(idPrefix, name, sizes, index) {
+        const sz = sizes[index];
+        const missing = missingFields(sz, true);
+        if (missing.length) {
+          showToast(`Size ${sz.size} still needs: ${missing.join(', ').toLowerCase()}.`);
+          return false;
+        }
+        const id = idPrefix + Date.now();
+        state.customFrames.push({ id, name, builtin: false, sizes: sizes.map(s => ({ ...s })) });
+        return loadFrame(activeModalTarget, id, sz.size, `Saved "${name}" and loaded ${sz.size} into Bike ${activeModalTarget}`);
+      }
 
       document.getElementById('btnSpSaveLib').addEventListener('click', () => {
         if (!parsedSmartTable) return;
         const name = document.getElementById('spFrameName').value.trim() || 'Imported Frame';
-        const id = 'custom-' + Date.now();
-        state.customFrames.push({ id, name, builtin: false, sizes: parsedSmartTable.sizes });
-        saveState();
-        applyFrameFromLibrary(activeModalTarget, id, document.getElementById('spSizeSelect').value);
-        document.getElementById('modalSmartPaste').classList.remove('open');
-        showToast(`Saved "${name}" to Local Frame Library!`);
+        if (saveAndLoad('custom-', name, parsedSmartTable.sizes, document.getElementById('spSizeSelect').value)) {
+          document.getElementById('modalSmartPaste').classList.remove('open');
+        }
       });
 
       // AI Importer Modal
       document.getElementById('aiPromptText').value = `Extract all frame sizes from this geometry chart into strict JSON (mm and degrees only, no markdown):
-{"name":"Brand Model","sizes":[{"size":"52","stack":530,"reach":380,"headTubeAngle":72.5,"seatTubeAngle":74.0,"bottomBracketDrop":70,"chainStayLength":410,"forkRake":45,"headTubeLength":120}]}`;
+{"name":"Brand Model","sizes":[{"size":"label","stack":0,"reach":0,"headTubeAngle":0,"seatTubeAngle":0,"bottomBracketDrop":0,"chainStayLength":0,"forkRake":0,"headTubeLength":0}]}
+Use null for any value that is missing or unreadable. Never guess or estimate. Give bottomBracketDrop as a positive number. Use the effective seat tube angle if both are listed.`;
 
       document.querySelectorAll('.ai-subtab').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -3024,24 +3176,36 @@ Head Tube\t10.9\t13.0\t15.4\t17.1`;
         showToast('Copied AI extraction prompt to clipboard!');
       });
 
-      function ingestAiJsonObject(raw) {
-        const obj = cleanImported(raw);
-        if (!obj || !Array.isArray(obj.sizes) || !obj.sizes.length) {
-          showToast('Invalid JSON format: expected { name, sizes: [...] }');
-          return;
-        }
-        const id = 'ai-' + Date.now();
-        state.customFrames.push({ id, name: obj.name || 'AI Imported Frame', builtin: false, sizes: obj.sizes });
-        saveState();
-        applyFrameFromLibrary(activeModalTarget, id, obj.sizes[0].size);
-        document.getElementById('modalAiImport').classList.remove('open');
-        showToast(`Loaded "${obj.name}" (${obj.sizes.length} sizes) into Bike ${activeModalTarget}!`);
+      function closeAiReview() {
+        aiReviewSizes = null;
+        document.getElementById('aiReviewArea').style.display = 'none';
       }
+
+      // Shows AI output for checking. Nothing reaches a bike or the library until Confirm.
+      function openAiReview(raw) {
+        const obj = cleanImported(raw);
+        const sizes = (obj && Array.isArray(obj.sizes) ? obj.sizes : []).filter(s => s && typeof s === 'object').map(s => makeSize(s.size, s));
+        if (!sizes.length) throw new Error('No frame sizes found. Expected { name, sizes: [...] }.');
+        aiReviewSizes = sizes;
+        document.getElementById('aiFrameName').value = typeof obj.name === 'string' ? obj.name : '';
+        renderReview('aiReview', 'aiSizeSelect', sizes);
+        document.getElementById('aiReviewArea').style.display = 'block';
+        document.getElementById('aiReviewArea').scrollIntoView({ block: 'nearest' });
+      }
+
+      document.getElementById('btnAiConfirm').addEventListener('click', () => {
+        if (!aiReviewSizes) return;
+        const name = document.getElementById('aiFrameName').value.trim() || 'AI Imported Frame';
+        if (saveAndLoad('ai-', name, aiReviewSizes, document.getElementById('aiSizeSelect').value)) {
+          document.getElementById('modalAiImport').classList.remove('open');
+          closeAiReview();
+        }
+      });
 
       document.getElementById('btnAiLoadJson').addEventListener('click', () => {
         try {
           const clean = document.getElementById('aiJsonInput').value.replace(/```json|```/g, '').trim();
-          ingestAiJsonObject(JSON.parse(clean));
+          openAiReview(JSON.parse(clean));
         } catch (e) {
           showToast('JSON parse error: ' + e.message);
         }
@@ -3076,53 +3240,106 @@ Head Tube\t10.9\t13.0\t15.4\t17.1`;
         saveState();
       });
 
-      document.getElementById('btnByokExtract').addEventListener('click', async () => {
-        const key = document.getElementById('byokApiKey').value.trim();
+      function getPasscode() {
+        try { return localStorage.getItem(PASSCODE_STORAGE) || ''; } catch (e) { return ''; }
+      }
+      document.getElementById('aiPasscode').addEventListener('change', e => {
+        try { localStorage.setItem(PASSCODE_STORAGE, e.target.value.trim()); } catch (err) { console.warn('Passcode save failed:', err); }
+      });
+      document.getElementById('aiSharedBlock').style.display = DEFAULT_WORKER_URL ? 'block' : 'none';
+      document.getElementById('aiOwnKeyBlock').open = !DEFAULT_WORKER_URL;
+
+      // Re-encodes the image as a small JPEG: at most 1600 px on the long side, aiming for under 500 KB.
+      async function shrinkImage(file) {
+        if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) throw new Error('PDFs are not supported here. Take a screenshot of the geometry table, or use tab A.');
+        let bmp;
+        try { bmp = await createImageBitmap(file); } catch (e) { throw new Error('This browser could not open that image. Try a PNG or JPEG screenshot.'); }
+        const canvas = document.createElement('canvas');
+        let blob;
+        for (const [side, quality] of [[1600, 0.82], [1600, 0.65], [1280, 0.6]]) {
+          const scale = Math.min(1, side / Math.max(bmp.width, bmp.height));
+          canvas.width = Math.max(1, Math.round(bmp.width * scale));
+          canvas.height = Math.max(1, Math.round(bmp.height * scale));
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#fff'; // transparent PNGs would turn black in JPEG
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+          blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', quality));
+          if (blob && blob.size <= 500 * 1024) break;
+        }
+        bmp.close();
+        if (!blob) throw new Error('This image could not be prepared for upload.');
+        document.getElementById('aiFileInfo').textContent = `Uploading ${canvas.width} × ${canvas.height} px, ${Math.round(blob.size / 1024)} KB (original ${Math.round(file.size / 1024)} KB)`;
+        return new Promise((res, rej) => {
+          const r = new FileReader();
+          r.onload = () => res(r.result.split(',')[1]);
+          r.onerror = () => rej(new Error('This image could not be read.'));
+          r.readAsDataURL(blob);
+        });
+      }
+
+      // Runs one extraction: shrink, send, then open the review table.
+      async function extractFromImage(send) {
         const file = document.getElementById('byokFileInput').files[0];
+        if (!file) { showToast('Choose an image first.'); return; }
         const status = document.getElementById('byokStatus');
-        if (!key || !file) { showToast('Enter Gemini API key and select an image.'); return; }
-        setGeminiKey(key);
-        renderKeyStatus();
+        const buttons = [document.getElementById('btnSharedExtract'), document.getElementById('btnByokExtract')];
+        buttons.forEach(b => { b.disabled = true; });
+        closeAiReview();
         status.textContent = 'Extracting...';
         try {
-          const b64 = await new Promise((res, rej) => {
-            const r = new FileReader();
-            r.onload = () => res(r.result.split(',')[1]);
-            r.onerror = rej;
-            r.readAsDataURL(file);
+          openAiReview(await send(await shrinkImage(file)));
+          status.textContent = 'Done. Check the values below before loading.';
+        } catch (e) {
+          status.textContent = 'Error: ' + (e.name === 'TimeoutError' ? 'no answer after 60 seconds. Try again.' : e.message);
+        } finally {
+          buttons.forEach(b => { b.disabled = false; });
+        }
+      }
+
+      document.getElementById('btnSharedExtract').addEventListener('click', () => {
+        const passcode = document.getElementById('aiPasscode').value.trim();
+        if (!passcode) { showToast('Enter the friend passcode.'); return; }
+        extractFromImage(async imageBase64 => {
+          const resp = await fetch(DEFAULT_WORKER_URL + '/api/extract-image', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-Fit-Passcode': encodeURIComponent(passcode) },
+            body: JSON.stringify({ imageBase64, mimeType: 'image/jpeg', model: getGeminiModel() }),
+            signal: AbortSignal.timeout(60000)
           });
+          const data = await resp.json().catch(() => null);
+          if (!data || !data.ok) throw new Error((data && data.error) || `The shared importer failed (HTTP ${resp.status}). Use Smart Paste or tab A instead.`);
+          return data.data;
+        });
+      });
+
+      document.getElementById('btnByokExtract').addEventListener('click', () => {
+        const key = document.getElementById('byokApiKey').value.trim();
+        if (!key) { showToast('Enter your Gemini API key.'); return; }
+        setGeminiKey(key);
+        renderKeyStatus();
+        extractFromImage(async imageBase64 => {
           const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${getGeminiModel()}:generateContent`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
             body: JSON.stringify({
               contents: [{ parts: [
                 { text: document.getElementById('aiPromptText').value },
-                { inline_data: { mime_type: file.type, data: b64 } }
-              ] }]
-            })
+                { inline_data: { mime_type: 'image/jpeg', data: imageBase64 } }
+              ] }],
+              generationConfig: { responseMimeType: 'application/json' }
+            }),
+            signal: AbortSignal.timeout(60000)
           });
-          const data = await resp.json();
+          const data = await resp.json().catch(() => null);
           if (!resp.ok) throw new Error(data?.error?.message || `Gemini request failed (HTTP ${resp.status})`);
           const txt = (data?.candidates?.[0]?.content?.parts || []).filter(p => p.text && !p.thought).map(p => p.text).join('');
           if (!txt) throw new Error('Gemini returned no text for this image.');
-          const clean = txt.replace(/```json|```/g, '').trim();
-          ingestAiJsonObject(JSON.parse(clean));
-          status.textContent = 'Done!';
-        } catch (e) {
-          status.textContent = 'Error: ' + e.message;
-        }
-      });
-
-      // BikeGeoCalc JSON & Phase 2 URL Modal
-      document.querySelectorAll('.bgc-subtab').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.bgc-subtab').forEach(b => b.classList.remove('btn-cyan'));
-          btn.classList.add('btn-cyan');
-          document.getElementById('bgcTabJson').style.display = btn.dataset.bgcsub === 'json' ? 'block' : 'none';
-          document.getElementById('bgcTabUrl').style.display = btn.dataset.bgcsub === 'url' ? 'block' : 'none';
+          return JSON.parse(txt.replace(/```json|```/g, '').trim());
         });
       });
 
+      // BikeGeoCalc JSON Modal
       document.getElementById('btnBgcExport').addEventListener('click', () => {
         const b = activeModalTarget === 'A' ? getActiveProfile().bikeA : getActiveProfile().bikeB;
         document.getElementById('bgcTextarea').value = JSON.stringify({
@@ -3152,26 +3369,6 @@ Head Tube\t10.9\t13.0\t15.4\t17.1`;
           showToast(`Imported BikeGeoCalc JSON into Bike ${activeModalTarget}`);
         } catch (e) {
           showToast('Invalid JSON: ' + e.message);
-        }
-      });
-
-      document.getElementById('btnFetchGGUrl').addEventListener('click', async () => {
-        const workerUrl = document.getElementById('workerProxyUrl').value.trim();
-        const ggUrl = document.getElementById('ggBikeUrl').value.trim();
-        const status = document.getElementById('ggProxyStatus');
-        state.settings.workerProxyUrl = workerUrl;
-        saveState();
-        if (!workerUrl) { status.textContent = 'Phase 2 proxy URL not configured yet.'; return; }
-        if (!ggUrl) { status.textContent = 'Enter a geometrygeeks.bike URL.'; return; }
-        status.textContent = 'Fetching via proxy...';
-        try {
-          const resp = await fetch(workerUrl + '?url=' + encodeURIComponent(ggUrl));
-          const data = await resp.json();
-          ingestAiJsonObject(data);
-          document.getElementById('modalBgcUrl').classList.remove('open');
-          status.textContent = 'Loaded!';
-        } catch (e) {
-          status.textContent = 'Proxy error: ' + e.message;
         }
       });
 
@@ -3256,13 +3453,9 @@ Head Tube\t10.9\t13.0\t15.4\t17.1`;
       document.getElementById('libSearchInput').addEventListener('input', renderLibraryTable);
       document.getElementById('libraryTable').addEventListener('click', e => {
         if (e.target.dataset.libLoadA) {
-          applyFrameFromLibrary('A', e.target.dataset.libLoadA);
-          document.getElementById('modalLibrary').classList.remove('open');
-          showToast('Loaded frame into Bike A');
+          if (loadFrame('A', e.target.dataset.libLoadA, null, 'Loaded frame into Bike A')) document.getElementById('modalLibrary').classList.remove('open');
         } else if (e.target.dataset.libLoadB) {
-          applyFrameFromLibrary('B', e.target.dataset.libLoadB);
-          document.getElementById('modalLibrary').classList.remove('open');
-          showToast('Loaded frame into Bike B');
+          if (loadFrame('B', e.target.dataset.libLoadB, null, 'Loaded frame into Bike B')) document.getElementById('modalLibrary').classList.remove('open');
         } else if (e.target.dataset.libDel) {
           state.customFrames = state.customFrames.filter(f => f.id !== e.target.dataset.libDel);
           saveState(); renderLibraryTable(); renderAll();
@@ -3282,11 +3475,12 @@ Head Tube\t10.9\t13.0\t15.4\t17.1`;
         r.onload = () => {
           try {
             const arr = cleanImported(JSON.parse(r.result));
-            if (Array.isArray(arr)) {
-              state.customFrames = [...state.customFrames, ...arr];
-              saveState(); renderLibraryTable(); renderAll();
-              showToast(`Imported ${arr.length} frame families!`);
-            }
+            const frames = Array.isArray(arr) ? arr.filter(isFrameFamily).map(f => ({ ...f, builtin: false, repo: false })) : [];
+            if (!frames.length) { showToast('No frame families found in that file.'); return; }
+            const ids = new Set(frames.map(f => f.id));
+            state.customFrames = [...state.customFrames.filter(f => !ids.has(f.id)), ...frames];
+            saveState(); renderLibraryTable(); renderAll();
+            showToast(`Imported ${frames.length} frame families!`);
           } catch (err) { showToast('Invalid frames-db.json'); }
         };
         r.readAsText(f);
@@ -3294,6 +3488,7 @@ Head Tube\t10.9\t13.0\t15.4\t17.1`;
 
       // Initial Render (also handles a share link opened in a tab that is already on this page)
       openSharedLink();
+      loadRepoFrames();
       window.addEventListener('hashchange', () => { if (location.hash.startsWith('#transfer=')) openSharedLink(); });
     })();
   </script>

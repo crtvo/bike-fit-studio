@@ -742,7 +742,7 @@
         shortName: "Madone SLR 52",
         note: "Owned #3 (Corrected) — Rolling Stone Manta 80×380 (-10°, 75mm reach) over 27mm conical cover + 15mm spacers.",
         stack: 533.0, reach: 383.0, sta: 74.2, hta: 72.8, topTubeH: 534.0,
-        bbDrop: 70.0, chainstay: 410.0, forkLength: 370.0, forkRake: 45.0,
+        bbDrop: 72.0, chainstay: 410.0, forkLength: 370.0, forkRake: 45.0,
         headTubeLength: 121.0, seatTubeCT: 475.0, frontCenter: 576.0, wheelbase: 981.0, standover: 742.0,
         headsetTopStack: 27.0, headsetSpacersStack: 15.0, stemStack: 35.0,
         stemLength: 80.0, stemAngle: 10.0, barReach: 75.0, barWidth: 380, barBuiltInRise: 0.0,
@@ -790,7 +790,7 @@
         note: "Supports live toggle between HB-038 (-10°) and Proprietary Y-Bar (flush E=572mm).",
         stack: 523.0, reach: 375.0, sta: 74.0, hta: 72.5, topTubeH: 525.0,
         bbDrop: 70.0, chainstay: 405.0, forkLength: 372.0, forkRake: 45.0,
-        headTubeLength: 112.0, seatTubeCT: 490.0, frontCenter: 565.0, wheelbase: 962.9, standover: 752.0,
+        headTubeLength: 115.0, seatTubeCT: 490.0, frontCenter: 565.0, wheelbase: 962.9, standover: 752.0,
         headsetTopStack: 10.0, headsetSpacersStack: 35.0, stemStack: 40.0,
         stemLength: 90.0, stemAngle: 10.0, barReach: 75.0, barWidth: 380, barBuiltInRise: 0.0,
         seatpostSetback: 5.0, railShift: 0.0, saddleTopToBB: 683.0,
@@ -807,7 +807,7 @@
         note: "Supports live toggle between Proprietary Y-Bar (flush E=590mm) and HB-038 (-10°).",
         stack: 542.0, reach: 384.0, sta: 73.0, hta: 72.5, topTubeH: 550.0,
         bbDrop: 70.0, chainstay: 405.0, forkLength: 372.0, forkRake: 45.0,
-        headTubeLength: 132.0, seatTubeCT: 510.0, frontCenter: 581.0, wheelbase: 978.9, standover: 774.0,
+        headTubeLength: 137.0, seatTubeCT: 510.0, frontCenter: 581.0, wheelbase: 978.9, standover: 774.0,
         headsetTopStack: 0.0, headsetSpacersStack: 20.0, stemStack: 40.0,
         stemLength: 90.0, stemAngle: 0.0, barReach: 75.6, barWidth: 380, barBuiltInRise: 0.0,
         seatpostSetback: 5.0, railShift: 0.0, saddleTopToBB: 683.0,
@@ -884,11 +884,27 @@
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.bikes) && parsed.bikes.length >= 3) {
             state = Object.assign(state, parsed);
+            applyDataCorrections();
           }
         }
       } catch (e) {
         console.warn("LocalStorage load skipped:", e);
       }
+    }
+
+    // Saved bikes are copies of FACTORY_BIKES, so corrected factory numbers never reach
+    // browsers with saved state. Runs once, and only where the old number is untouched.
+    function applyDataCorrections() {
+      if (state.dataCorrections === 1) return;
+      [
+        ["trek_madone_slr52", "bbDrop", 70, 72],
+        ["avenger_r8rs_520", "headTubeLength", 112, 115],
+        ["avenger_r8rs_540", "headTubeLength", 132, 137]
+      ].forEach(([id, key, from, to]) => {
+        const bike = state.bikes.find(b => b.id === id);
+        if (bike && bike[key] === from) bike[key] = to;
+      });
+      state.dataCorrections = 1;
     }
 
     function saveState() {

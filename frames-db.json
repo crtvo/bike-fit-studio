@@ -1,0 +1,72 @@
+[
+  {
+    "id": "hongfu-fm238s",
+    "name": "HongFu FM238-S",
+    "source": "Owner's verified bike",
+    "defaults": {"headsetTopStack": 10, "headsetSpacersStack": 0, "stemLength": 90, "stemAngle": 8, "barReach": 73, "seatpostSetback": 5, "saddleHeight": 683, "crankLength": 165, "shifterPreset": "SRAM AXS E1"},
+    "sizes": [
+      {"size": "S", "stack": 548, "reach": 369, "headTubeAngle": 71, "seatTubeAngle": 73.5, "bottomBracketDrop": 73, "chainStayLength": 415, "forkRake": 45, "headTubeLength": 128}
+    ]
+  },
+  {
+    "id": "lightcarbon-lcr018d",
+    "name": "LightCarbon LCR018-D",
+    "source": "Owner's verified bike",
+    "defaults": {"headsetTopStack": 10, "headsetSpacersStack": 5, "stemLength": 90, "stemAngle": 10, "barReach": 73, "seatpostSetback": 5, "saddleHeight": 682.7, "crankLength": 165, "shifterPreset": "SRAM AXS E1"},
+    "sizes": [
+      {"size": "520", "stack": 552, "reach": 377, "headTubeAngle": 72, "seatTubeAngle": 74, "bottomBracketDrop": 78, "chainStayLength": 415, "forkRake": 50.57, "headTubeLength": 136.6}
+    ]
+  },
+  {
+    "id": "trek-madone-slr-g6",
+    "name": "Trek Madone SLR Gen 6 (+ Manta 80x380)",
+    "source": "Owner's verified bike. Frame matches the 52 cm chart on bikeinsights.com",
+    "defaults": {"headsetTopStack": 27, "headsetSpacersStack": 15, "stemStack": 35, "stemLength": 80, "stemAngle": 10, "barReach": 75, "seatpostSetback": 5, "saddleHeight": 683, "crankLength": 165, "shifterPreset": "SRAM AXS E1"},
+    "sizes": [
+      {"size": "52cm", "stack": 533, "reach": 383, "headTubeAngle": 72.8, "seatTubeAngle": 74.2, "bottomBracketDrop": 72, "chainStayLength": 410, "forkRake": 45, "headTubeLength": 121}
+    ]
+  },
+  {
+    "id": "kprf-19",
+    "name": "KPRF-19",
+    "source": "Owner audit. No published chart found",
+    "defaults": {"headsetTopStack": 10, "headsetSpacersStack": 20, "stemLength": 90, "stemAngle": 0, "barReach": 72.5, "seatpostSetback": 5, "saddleHeight": 683, "crankLength": 165},
+    "sizes": [
+      {"size": "460", "stack": 516.4, "reach": 375, "headTubeAngle": 71, "seatTubeAngle": 74.5, "bottomBracketDrop": 70, "chainStayLength": 410, "forkRake": 45, "headTubeLength": 97},
+      {"size": "490", "stack": 524, "reach": 380, "headTubeAngle": 72.5, "seatTubeAngle": 73.5, "bottomBracketDrop": 68, "chainStayLength": 410, "forkRake": 45, "headTubeLength": 102}
+    ]
+  },
+  {
+    "id": "avenger-r8rs-hb038",
+    "name": "Avenger R8-RS (HB-038 -10°)",
+    "source": "Frame: avengerbikes.com chart (sizes 52 and 54) via bikeinsights.com. Cockpit: owner audit",
+    "defaults": {"headsetTopStack": 10, "headsetSpacersStack": 30, "stemStack": 38, "stemLength": 90, "stemAngle": 10, "barReach": 75, "recessedPocketDepth": 0},
+    "sizes": [
+      {"size": "520", "stack": 523, "reach": 375, "headTubeAngle": 72.5, "seatTubeAngle": 74, "bottomBracketDrop": 72, "chainStayLength": 405, "forkRake": 45, "headTubeLength": 115, "defaults": {"headsetSpacersStack": 35}},
+      {"size": "540", "stack": 542, "reach": 384, "headTubeAngle": 72.5, "seatTubeAngle": 73, "bottomBracketDrop": 70, "chainStayLength": 405, "forkRake": 45, "headTubeLength": 137}
+    ]
+  },
+  {
+    "id": "avenger-r8rs-ybar",
+    "name": "Avenger R8-RS (Y-Bar Recessed 20.5mm)",
+    "source": "Frame: avengerbikes.com chart (sizes 52 and 54) via bikeinsights.com. Cockpit: owner audit",
+    "defaults": {"headsetTopStack": 0, "headsetSpacersStack": 0, "stemStack": 40, "stemLength": 90, "stemAngle": 8, "barReach": 75.6, "recessedPocketDepth": 20.5, "barSweepRise": 25},
+    "sizes": [
+      {"size": "520", "stack": 523, "reach": 375, "headTubeAngle": 72.5, "seatTubeAngle": 74, "bottomBracketDrop": 72, "chainStayLength": 405, "forkRake": 45, "headTubeLength": 115},
+      {"size": "540", "stack": 542, "reach": 384, "headTubeAngle": 72.5, "seatTubeAngle": 73, "bottomBracketDrop": 70, "chainStayLength": 405, "forkRake": 45, "headTubeLength": 137}
+    ]
+  },
+  {
+    "id": "incolor-voyager",
+    "name": "Incolor Voyager (+20mm Sweep Bar)",
+    "source": "Frame: incolor.vip chart via bikeinsights.com. Cockpit: owner audit",
+    "defaults": {"headsetTopStack": 10, "headsetSpacersStack": 0, "stemStack": 37.5, "stemLength": 90, "stemAngle": 10, "barReach": 70, "barSweepRise": 20},
+    "sizes": [
+      {"size": "45", "stack": 515, "reach": 358, "headTubeAngle": 70, "seatTubeAngle": 75, "bottomBracketDrop": 74, "chainStayLength": 415, "forkRake": 53.7, "headTubeLength": 109, "topTubeHorizontal": 496, "wheelBase": 984, "standover": 735},
+      {"size": "48", "stack": 526, "reach": 366, "headTubeAngle": 70.5, "seatTubeAngle": 74.5, "bottomBracketDrop": 74, "chainStayLength": 415, "forkRake": 53.7, "headTubeLength": 119, "topTubeHorizontal": 512, "wheelBase": 991, "standover": 748.5},
+      {"size": "51", "stack": 539, "reach": 375, "headTubeAngle": 71, "seatTubeAngle": 74, "bottomBracketDrop": 74, "chainStayLength": 415, "forkRake": 49.7, "headTubeLength": 129, "topTubeHorizontal": 530, "wheelBase": 996, "standover": 762},
+      {"size": "54", "stack": 555, "reach": 385, "headTubeAngle": 71.5, "seatTubeAngle": 74, "bottomBracketDrop": 74, "chainStayLength": 415, "forkRake": 49.7, "headTubeLength": 144, "topTubeHorizontal": 544, "wheelBase": 1007, "standover": 781},
+      {"size": "57", "stack": 580, "reach": 397, "headTubeAngle": 72, "seatTubeAngle": 73.5, "bottomBracketDrop": 74, "chainStayLength": 415, "forkRake": 49.7, "headTubeLength": 168, "topTubeHorizontal": 569, "wheelBase": 1022, "standover": 806}
+    ]
+  }
+]
