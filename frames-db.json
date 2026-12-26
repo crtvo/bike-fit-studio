@@ -29,11 +29,14 @@
   {
     "id": "kprf-19",
     "name": "KPRF-19",
-    "source": "Owner audit. No published chart found",
+    "source": "Frame and stock stem lengths: maker's KPRF19 geometry chart, supplied by the owner. Stem angle and bar reach: owner audit",
     "defaults": {"headsetTopStack": 10, "headsetSpacersStack": 20, "stemLength": 90, "stemAngle": 0, "barReach": 72.5, "seatpostSetback": 5, "saddleHeight": 683, "crankLength": 165},
     "sizes": [
+      {"size": "440", "stack": 507.1, "reach": 370, "headTubeAngle": 71, "seatTubeAngle": 74.5, "bottomBracketDrop": 70, "chainStayLength": 410, "forkRake": 45, "headTubeLength": 87, "defaults": {"stemLength": 80}},
       {"size": "460", "stack": 516.4, "reach": 375, "headTubeAngle": 71, "seatTubeAngle": 74.5, "bottomBracketDrop": 70, "chainStayLength": 410, "forkRake": 45, "headTubeLength": 97},
-      {"size": "490", "stack": 524, "reach": 380, "headTubeAngle": 72.5, "seatTubeAngle": 73.5, "bottomBracketDrop": 68, "chainStayLength": 410, "forkRake": 45, "headTubeLength": 102}
+      {"size": "490", "stack": 524, "reach": 380, "headTubeAngle": 72.5, "seatTubeAngle": 73.5, "bottomBracketDrop": 68, "chainStayLength": 410, "forkRake": 45, "headTubeLength": 102},
+      {"size": "520", "stack": 544.6, "reach": 385, "headTubeAngle": 73, "seatTubeAngle": 73, "bottomBracketDrop": 68, "chainStayLength": 410, "forkRake": 45, "headTubeLength": 122, "defaults": {"stemLength": 100}},
+      {"size": "540", "stack": 563.7, "reach": 395, "headTubeAngle": 73, "seatTubeAngle": 73, "bottomBracketDrop": 67.5, "chainStayLength": 410, "forkRake": 45, "headTubeLength": 142, "defaults": {"stemLength": 110}}
     ]
   },
   {
