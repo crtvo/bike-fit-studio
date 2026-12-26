@@ -25,10 +25,17 @@
   {
     "id": "trek-madone-slr-g6",
     "name": "Trek Madone SLR Gen 6 (+ Manta 80x380)",
-    "source": "Owner's verified bike. Frame matches the 52 cm chart on bikeinsights.com",
+    "source": "Frame: Trek's geometry chart (trekbikes.com), supplied by the owner. Cockpit: owner's 52 cm bike with a Rolling Stone Manta bar",
     "defaults": {"headsetTopStack": 27, "headsetSpacersStack": 15, "stemStack": 35, "stemLength": 80, "stemAngle": 10, "barReach": 75, "seatpostSetback": 5, "saddleHeight": 683, "crankLength": 165, "shifterPreset": "SRAM AXS E1"},
     "sizes": [
-      {"size": "52cm", "stack": 533, "reach": 383, "headTubeAngle": 72.8, "seatTubeAngle": 74.2, "bottomBracketDrop": 72, "chainStayLength": 410, "forkRake": 45, "headTubeLength": 121}
+      {"size": "47cm", "stack": 507, "reach": 373, "headTubeAngle": 72.1, "seatTubeAngle": 74.6, "bottomBracketDrop": 72, "chainStayLength": 410, "forkRake": 45, "headTubeLength": 100, "seatTubeCenterToTop": 424, "topTubeHorizontal": 512, "wheelBase": 972, "standover": 692},
+      {"size": "50cm", "stack": 521, "reach": 378, "headTubeAngle": 72.1, "seatTubeAngle": 74.6, "bottomBracketDrop": 72, "chainStayLength": 410, "forkRake": 45, "headTubeLength": 111, "seatTubeCenterToTop": 453, "topTubeHorizontal": 521, "wheelBase": 974, "standover": 711},
+      {"size": "52cm", "stack": 533, "reach": 383, "headTubeAngle": 72.8, "seatTubeAngle": 74.2, "bottomBracketDrop": 72, "chainStayLength": 410, "forkRake": 45, "headTubeLength": 121, "seatTubeCenterToTop": 483, "topTubeHorizontal": 534, "wheelBase": 977, "standover": 732},
+      {"size": "54cm", "stack": 541, "reach": 386, "headTubeAngle": 73, "seatTubeAngle": 73.7, "bottomBracketDrop": 70, "chainStayLength": 410, "forkRake": 45, "headTubeLength": 131, "seatTubeCenterToTop": 496, "topTubeHorizontal": 543, "wheelBase": 981, "standover": 744},
+      {"size": "56cm", "stack": 563, "reach": 391, "headTubeAngle": 73.5, "seatTubeAngle": 73.3, "bottomBracketDrop": 70, "chainStayLength": 410, "forkRake": 40, "headTubeLength": 151, "seatTubeCenterToTop": 525, "topTubeHorizontal": 559, "wheelBase": 983, "standover": 768},
+      {"size": "58cm", "stack": 581, "reach": 396, "headTubeAngle": 73.8, "seatTubeAngle": 73, "bottomBracketDrop": 68, "chainStayLength": 411, "forkRake": 40, "headTubeLength": 171, "seatTubeCenterToTop": 553, "topTubeHorizontal": 574, "wheelBase": 992, "standover": 793},
+      {"size": "60cm", "stack": 601, "reach": 399, "headTubeAngle": 73.9, "seatTubeAngle": 72.8, "bottomBracketDrop": 68, "chainStayLength": 411, "forkRake": 40, "headTubeLength": 191, "seatTubeCenterToTop": 573, "topTubeHorizontal": 586, "wheelBase": 1001, "standover": 811},
+      {"size": "62cm", "stack": 620, "reach": 403, "headTubeAngle": 73.9, "seatTubeAngle": 72.5, "bottomBracketDrop": 68, "chainStayLength": 412, "forkRake": 40, "headTubeLength": 211, "seatTubeCenterToTop": 593, "topTubeHorizontal": 598, "wheelBase": 1010, "standover": 829}
     ]
   },
   {
