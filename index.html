@@ -735,15 +735,15 @@
         group: "Owned Bikes",
         name: "HongFu FM238-S",
         shortName: "HongFu FM238-S",
-        note: "Owned #1 — 90mm / -8° stem, 0mm spacers + 10mm top cap.",
+        note: "Owned #1 — HB-038 90×380 one-piece bar (-10°, 75mm reach), 0mm spacers + 10mm top cap.",
         stack: 548.0, reach: 369.0, sta: 73.5, hta: 71.0, topTubeH: 531.3,
         bbDrop: 73.0, chainstay: 415.0, forkLength: 388.86, forkRake: 45.0,
         headTubeLength: 128.0, seatTubeCT: 497.0, frontCenter: 584.7, wheelbase: 988.7, standover: 772.0,
-        headsetTopStack: 10.0, headsetSpacersStack: 0.0, stemStack: 40.0,
-        stemLength: 90.0, stemAngle: 8.0, barReach: 73.0, barWidth: 380, barBuiltInRise: 0.0,
+        headsetTopStack: 10.0, headsetSpacersStack: 0.0, stemStack: 38.0,
+        stemLength: 90.0, stemAngle: 10.0, barReach: 75.0, barWidth: 380, barBuiltInRise: 0.0,
         seatpostSetback: 5.0, railShift: 0.0, saddleTopToBB: 683.0,
         cockpitMode: "standard",
-        stockMatrix: { width: 380, stems: [80, 90, 100, 110] }
+        stockMatrix: { width: 380, stems: [90, 100, 110, 120] }
       },
       {
         id: "trek_madone_slr52",
@@ -801,13 +801,13 @@
         stack: 523.0, reach: 375.0, sta: 74.0, hta: 72.5, topTubeH: 525.0,
         bbDrop: 72.0, chainstay: 405.0, forkLength: 372.0, forkRake: 45.0,
         headTubeLength: 115.0, seatTubeCT: 480.0, frontCenter: 569.0, wheelbase: 962.9, standover: 752.0,
-        headsetTopStack: 10.0, headsetSpacersStack: 35.0, stemStack: 40.0,
+        headsetTopStack: 10.0, headsetSpacersStack: 35.0, stemStack: 38.0,
         stemLength: 90.0, stemAngle: 10.0, barReach: 75.0, barWidth: 380, barBuiltInRise: 0.0,
         seatpostSetback: 5.0, railShift: 0.0, saddleTopToBB: 683.0,
         supportsAvengerToggle: true,
         cockpitMode: "hb038",
         yBarFlushRise: 49.0,
-        stockMatrix: { width: 380, stems: [80, 90, 100, 110, 120] }
+        stockMatrix: { width: 380, stems: [90, 100, 110, 120] }
       },
       {
         id: "avenger_r8rs_540",
@@ -824,7 +824,7 @@
         supportsAvengerToggle: true,
         cockpitMode: "ybar",
         yBarFlushRise: 48.0,
-        stockMatrix: { width: 380, stems: [80, 90, 100, 110, 120] }
+        stockMatrix: { width: 380, stems: [90, 100, 110, 120] }
       },
       {
         id: "incolor_voyager_51",
@@ -927,6 +927,17 @@
         ["lightcarbon_lcr018d", "fittedSaddle", undefined, "short_nose"],
         ["lightcarbon_lcr018d", "note", "Owned #2 (Default Target) — 90mm / -10° stem, 5mm spacers + 10mm top cap.",
           "Owned #2 (Default Target) — The One Pro 90×380 one-piece bar (77mm reach), 5mm spacers + 10mm top cap. Its 10° is measured from level, so the stem is square to the steerer (0° here)."]
+      ],
+      [
+        ["hongfu_fm238s", "stemAngle", 8, 10],
+        ["hongfu_fm238s", "stemStack", 40, 38],
+        ["hongfu_fm238s", "barReach", 73, 75],
+        ["hongfu_fm238s", "note", "Owned #1 — 90mm / -8° stem, 0mm spacers + 10mm top cap.",
+          "Owned #1 — HB-038 90×380 one-piece bar (-10°, 75mm reach), 0mm spacers + 10mm top cap."],
+        ["hongfu_fm238s", "stockMatrix", { width: 380, stems: [80, 90, 100, 110] }, { width: 380, stems: [90, 100, 110, 120] }],
+        ["avenger_r8rs_520", "stemStack", 40, 38],
+        ["avenger_r8rs_520", "stockMatrix", { width: 380, stems: [80, 90, 100, 110, 120] }, { width: 380, stems: [90, 100, 110, 120] }],
+        ["avenger_r8rs_540", "stockMatrix", { width: 380, stems: [80, 90, 100, 110, 120] }, { width: 380, stems: [90, 100, 110, 120] }]
       ]
     ];
 
@@ -934,7 +945,7 @@
       const done = state.dataCorrections || 0;
       DATA_CORRECTIONS.slice(done).flat().forEach(([id, key, from, to]) => {
         const bike = state.bikes.find(b => b.id === id);
-        if (bike && bike[key] === from) bike[key] = to;
+        if (bike && JSON.stringify(bike[key]) === JSON.stringify(from)) bike[key] = to;
       });
       // Imports used to get a made-up 765 mm standover.
       if (done < 2) state.bikes.forEach(b => { if (b.id.startsWith("imported_") && b.standover === 765) b.standover = null; });
@@ -2536,6 +2547,7 @@
       } else {
         bike.headsetTopStack = 10;
         bike.headsetSpacersStack = bike.id === "avenger_r8rs_520" ? 35 : 15;
+        bike.stemStack = 38;
         bike.stemAngle = 10;
         bike.barReach = 75.0;
       }

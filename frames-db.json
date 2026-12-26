@@ -2,8 +2,8 @@
   {
     "id": "hongfu-fm238s",
     "name": "HongFu FM238-S",
-    "source": "Owner's verified bike",
-    "defaults": {"headsetTopStack": 10, "headsetSpacersStack": 0, "stemLength": 90, "stemAngle": 8, "barReach": 73, "seatpostSetback": 5, "saddleHeight": 683, "crankLength": 165, "shifterPreset": "SRAM AXS E1"},
+    "source": "Owner's verified bike. Bar: HB-038 spec sheet, supplied by the owner",
+    "defaults": {"headsetTopStack": 10, "headsetSpacersStack": 0, "stemStack": 38, "stemLength": 90, "stemAngle": 10, "barReach": 75, "seatpostSetback": 5, "saddleHeight": 683, "crankLength": 165, "shifterPreset": "SRAM AXS E1", "onePieceBar": {"stems": [90,100,110,120]}},
     "sizes": [
       {"size": "S", "stack": 548, "reach": 369, "headTubeAngle": 71, "seatTubeAngle": 73.5, "bottomBracketDrop": 73, "chainStayLength": 415, "forkRake": 45, "headTubeLength": 128}
     ]
@@ -47,8 +47,8 @@
   {
     "id": "avenger-r8rs-hb038",
     "name": "Avenger R8-RS (HB-038 -10°)",
-    "source": "Frame: maker's R8-RS geometry chart, supplied by the owner. Cockpit: owner audit",
-    "defaults": {"headsetTopStack": 10, "headsetSpacersStack": 30, "stemStack": 38, "stemLength": 90, "stemAngle": 10, "barReach": 75, "onePieceBar": {"stems": [80,90,100,110,120]}},
+    "source": "Frame: maker's R8-RS geometry chart, supplied by the owner. Bar: HB-038 spec sheet, supplied by the owner. Spacers: owner audit",
+    "defaults": {"headsetTopStack": 10, "headsetSpacersStack": 30, "stemStack": 38, "stemLength": 90, "stemAngle": 10, "barReach": 75, "onePieceBar": {"stems": [90,100,110,120]}},
     "sizes": [
       {"size": "490", "stack": 503, "reach": 370, "headTubeAngle": 71.7, "seatTubeAngle": 74.5, "bottomBracketDrop": 72, "chainStayLength": 405, "forkRake": 45, "headTubeLength": 97, "seatTubeCenterToTop": 456, "topTubeHorizontal": 509.5, "frontCenter": 564.5, "wheelBase": 958.5, "standover": 730, "forkLength": 372},
       {"size": "520", "stack": 523, "reach": 375, "headTubeAngle": 72.5, "seatTubeAngle": 74, "bottomBracketDrop": 72, "chainStayLength": 405, "forkRake": 45, "headTubeLength": 115, "seatTubeCenterToTop": 480, "topTubeHorizontal": 525, "frontCenter": 569, "wheelBase": 962.9, "standover": 752, "forkLength": 372, "defaults": {"headsetSpacersStack": 35}},

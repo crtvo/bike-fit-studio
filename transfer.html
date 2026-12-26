@@ -1396,7 +1396,7 @@
           id: 'hongfu-fm238s',
           name: 'HongFu FM238-S',
           builtin: true,
-          defaults: { headsetTopStack: 10, headsetSpacersStack: 0, stemLength: 90, stemAngle: 8, barReach: 73, seatpostSetback: 5, saddleHeight: 683, crankLength: 165, shifterPreset: 'SRAM AXS E1' },
+          defaults: { headsetTopStack: 10, headsetSpacersStack: 0, stemStack: 38, stemLength: 90, stemAngle: 10, barReach: 75, seatpostSetback: 5, saddleHeight: 683, crankLength: 165, shifterPreset: 'SRAM AXS E1', onePieceBar: { stems: [90, 100, 110, 120] } },
           sizes: [
             { size: 'S', stack: 548, reach: 369, headTubeAngle: 71.0, seatTubeAngle: 73.5, bottomBracketDrop: 73, chainStayLength: 415, forkRake: 45, headTubeLength: 128 }
           ]
@@ -1441,7 +1441,7 @@
           id: 'avenger-r8rs-hb038',
           name: 'Avenger R8-RS (HB-038 -10°)',
           builtin: true,
-          defaults: { headsetTopStack: 10, headsetSpacersStack: 30, stemStack: 38, stemLength: 90, stemAngle: 10, barReach: 75, onePieceBar: { stems: [80, 90, 100, 110, 120] } },
+          defaults: { headsetTopStack: 10, headsetSpacersStack: 30, stemStack: 38, stemLength: 90, stemAngle: 10, barReach: 75, onePieceBar: { stems: [90, 100, 110, 120] } },
           sizes: [
             { size: '490', stack: 503, reach: 370, headTubeAngle: 71.7, seatTubeAngle: 74.5, bottomBracketDrop: 72, chainStayLength: 405, forkRake: 45, headTubeLength: 97 },
             { size: '520', stack: 523, reach: 375, headTubeAngle: 72.5, seatTubeAngle: 74.0, bottomBracketDrop: 72, chainStayLength: 405, forkRake: 45, headTubeLength: 115, defaults: { headsetSpacersStack: 35 } },
@@ -1923,7 +1923,10 @@
       // Bikes saved before one-piece bars were modelled: add the bar, and drop the old Y-Bar guess
       // (a 20.5 mm pocket and 25 mm rise that were really bar-end dimensions).
       function updateSavedBike(bike) {
-        if (!bike || bike.onePieceBar) return;
+        if (!bike) return;
+        // The HB-038 is not sold with an 80 mm stem.
+        if (bike.familyId === 'avenger-r8rs-hb038' && bike.onePieceBar) bike.onePieceBar.stems = bike.onePieceBar.stems.filter(l => l >= 90);
+        if (bike.onePieceBar) return;
         const family = BUILTIN_FRAMES.find(f => f.id === bike.familyId);
         if (!family || !family.defaults.onePieceBar) return;
         const size = family.sizes.find(s => s.size === bike.sizeLabel);
@@ -1936,6 +1939,10 @@
           if (bike.stemAngle !== 10 || bike.barReach !== 73) return;
           Object.assign(bike, { stemAngle: 0, stemStack: 35, barReach: 77 });
           if (bike.saddleHeight === 682.7) bike.saddleHeight = defaults.saddleHeight;
+        } else if (family.id === 'hongfu-fm238s') {
+          // Was entered as a plain -8° stem before the HB-038 spec sheet.
+          if (bike.stemAngle !== 8 || bike.barReach !== 73) return;
+          Object.assign(bike, { stemAngle: 10, stemStack: 38, barReach: 75 });
         } else if (bike.stemAngle !== defaults.stemAngle) return;
         bike.onePieceBar = defaults.onePieceBar;
       }
