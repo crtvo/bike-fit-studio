@@ -719,15 +719,16 @@
         group: "Owned Bikes",
         name: "LightCarbon LCR018-D 52",
         shortName: "LightCarbon 52",
-        note: "Owned #2 (Default Target) — 90mm / -10° stem, 5mm spacers + 10mm top cap.",
+        note: "Owned #2 (Default Target) — The One Pro 90×380 one-piece bar (77mm reach), 5mm spacers + 10mm top cap. Its 10° is measured from level, so the stem is square to the steerer (0° here).",
         stack: 552.0, reach: 377.0, sta: 74.0, hta: 72.0, topTubeH: 535.3,
         bbDrop: 78.0, chainstay: 415.0, forkLength: 378.15, forkRake: 50.57,
         headTubeLength: 136.6, seatTubeCT: 480.0, frontCenter: 589.4, wheelbase: 991.8, standover: 762.0,
-        headsetTopStack: 10.0, headsetSpacersStack: 5.0, stemStack: 40.0,
-        stemLength: 90.0, stemAngle: 10.0, barReach: 73.0, barWidth: 380, barBuiltInRise: 0.0,
-        seatpostSetback: 5.0, railShift: 0.0, saddleTopToBB: 682.74,
+        headsetTopStack: 10.0, headsetSpacersStack: 5.0, stemStack: 35.0,
+        stemLength: 90.0, stemAngle: 0.0, barReach: 77.0, barWidth: 380, barBuiltInRise: 0.0,
+        seatpostSetback: 5.0, railShift: 0.0, saddleTopToBB: 694.0,
+        fittedSaddle: "short_nose",
         cockpitMode: "standard",
-        stockMatrix: { width: 380, stems: [80, 90, 100, 110] }
+        stockMatrix: { width: 380, stems: [80, 90, 100, 110, 120] }
       },
       {
         id: "hongfu_fm238s",
@@ -917,6 +918,15 @@
         ["avenger_r8rs_540", "frontCenter", 581, 584.2],
         ["incolor_voyager_51", "topTubeH", 522, 530],
         ["kprf19_460", "wheelbase", 974, 975]
+      ],
+      [
+        ["lightcarbon_lcr018d", "stemAngle", 10, 0],
+        ["lightcarbon_lcr018d", "stemStack", 40, 35],
+        ["lightcarbon_lcr018d", "barReach", 73, 77],
+        ["lightcarbon_lcr018d", "saddleTopToBB", 682.74, 694],
+        ["lightcarbon_lcr018d", "fittedSaddle", undefined, "short_nose"],
+        ["lightcarbon_lcr018d", "note", "Owned #2 (Default Target) — 90mm / -10° stem, 5mm spacers + 10mm top cap.",
+          "Owned #2 (Default Target) — The One Pro 90×380 one-piece bar (77mm reach), 5mm spacers + 10mm top cap. Its 10° is measured from level, so the stem is square to the steerer (0° here)."]
       ]
     ];
 
@@ -1945,6 +1955,17 @@
       renderCalibrationSummaries();
     }
 
+    // The saddle that is really on this bike, which can differ from the one in the menu.
+    function getFittedSaddle(bike) {
+      return (bike.fittedSaddle && SADDLE_PRESETS[bike.fittedSaddle]) || getActiveSaddleSpec();
+    }
+
+    function setFittedSaddle(bikeId, value) {
+      state.bikes.find(b => b.id === bikeId).fittedSaddle = value || undefined;
+      saveState();
+      renderCalibrationSummaries();
+    }
+
     function solveCalibration(bikeId) {
       const c = state.calibrations[bikeId] || {};
       const req = ["noseToBar", "noseToHoods", "noseBehindBB", "floorToSaddle", "floorToBar", "floorToBB"];
@@ -1952,6 +1973,7 @@
 
       const bike = state.bikes.find(b => b.id === bikeId);
       const catK = computeKinematics(bike);
+      const saddle = getFittedSaddle(bike);
 
       const trueSaddleY = c.floorToSaddle - c.floorToBB;
       const trueBarTopY = c.floorToBar - c.floorToBB;
@@ -1973,9 +1995,12 @@
 
       return {
         trueBarTopY, trueBarCtrX, trueHoodsX, trueDrop, trueBarAndHoods, trueHoodsAngle, effWheelRadius,
+        trueSaddleY,
+        // Where the middle of the saddle is, so the nose reading works with any saddle in the menu.
+        trueSaddleCenterX: -c.noseBehindBB - saddle.frontToCenter,
+        deltaBarX: trueBarCtrX - catK.barCtr.x,
         deltaBarY: trueBarTopY - catK.barTopY,
-        deltaHoodsX: trueHoodsX - catK.hoods.x,
-        deltaNoseBB: c.noseBehindBB - catK.saddleNoseBehindBB
+        deltaHoodsX: trueHoodsX - catK.hoods.x
       };
     }
 
@@ -2000,23 +2025,46 @@
           <div>True Bar+Hoods: <span class="text-white">${res.trueBarAndHoods.toFixed(1)}mm</span> (${res.trueHoodsAngle.toFixed(1)}°)</div>
           <div>Eff. Wheel R: <span class="text-white">${res.effWheelRadius.toFixed(1)}mm</span> &bull; Drop: <span class="text-white">${res.trueDrop.toFixed(1)}mm</span></div>
           <div class="text-[11px] pt-1 border-t border-cad-border">
-            Catalog vs Measured: ΔBarY <span class="text-amber-300">${fmtD(res.deltaBarY)}</span> | ΔHoodsX <span class="text-amber-300">${fmtD(res.deltaHoodsX)}</span>
+            Catalog vs Measured: ΔBarY <span class="text-amber-300">${fmtD(res.deltaBarY)}</span> | ΔBarX <span class="text-amber-300">${fmtD(res.deltaBarX)}</span> | ΔHoodsX <span class="text-amber-300">${fmtD(res.deltaHoodsX)}</span>
           </div>
+          ${Math.max(Math.abs(res.deltaBarY), Math.abs(res.deltaBarX)) > 6 ? `<div class="text-[11px] text-amber-300 font-sans">Bar is more than 6 mm from where this stem puts it. Check the stem length and angle before applying.</div>` : ""}
+          <label class="flex items-center gap-2 font-sans text-[11px] text-slate-400">Saddle on this bike:
+            <select onchange="setFittedSaddle('${id}', this.value)" class="bg-cad-card border border-cad-border rounded px-2 py-1 text-xs text-white focus:outline-none">
+              <option value="">Same as the saddle menu</option>
+              ${Object.entries(SADDLE_PRESETS).filter(([key]) => key !== "custom").map(([key, s]) => `<option value="${key}" ${bike.fittedSaddle === key ? "selected" : ""}>${s.label}</option>`).join("")}
+            </select>
+          </label>
         </div>`;
       }).join("");
     }
 
+    // Sets the bike up from the tape measurements: saddle height and position, spacers and hoods.
+    // The bar follows from the frame and stem; the summary shows how far that is from the tape.
     function applyCalibration(bikeId) {
       const res = solveCalibration(bikeId);
       if (!res) return;
       const bike = state.bikes.find(b => b.id === bikeId);
-      const shifter = getActiveShifterSpec();
-      bike.barReach = Math.round((res.trueBarAndHoods - shifter.delta) * 10) / 10;
-      bike.railShift = Math.round(((bike.railShift || 0) - res.deltaNoseBB) * 10) / 10;
+      const round = v => Math.round(v * 10) / 10;
+
+      const seam = (state.calibrations[bikeId] || {}).htToStemBottom;
+      if (seam >= bike.headsetTopStack) bike.headsetSpacersStack = round(seam - bike.headsetTopStack);
+
+      bike.saddleTopToBB = round(res.trueSaddleY / Math.sin(bike.sta * DEG2RAD));
+      // The saddle menu's stack height shifts the center slightly, so allow for the fitted saddle's.
+      const stackShift = (getActiveSaddleSpec().stack - getFittedSaddle(bike).stack) / Math.tan(bike.sta * DEG2RAD);
+      bike.railShift = round((bike.railShift || 0) + res.trueSaddleCenterX - computeKinematics(bike).saddleTop.x - stackShift);
+
+      // The hood spot depends on the shifter and the hand, not the frame, so it applies to every bike.
+      state.customShifter = { delta: round(res.trueBarAndHoods - bike.barReach), angle: round(res.trueHoodsAngle) };
+      state.shifterPreset = "custom";
+
+      // Prospect bikes are compared at the saddle height of the target bike.
+      const isTarget = bike.id === state.targetId;
+      if (isTarget) state.bikes.forEach(b => { if (b.group !== "Owned Bikes") b.saddleTopToBB = bike.saddleTopToBB; });
+
       saveState();
-      syncSlidersToActive();
-      renderAll();
-      showToast(`Applied physical calibration to ${bike.shortName}`);
+      initUI();
+      showToast(`Applied to ${bike.shortName}. Hoods now used for every bike${isTarget ? ", saddle height for all prospects" : ""}`);
     }
 
     // =========================================================================
@@ -2541,7 +2589,8 @@
 
     function updateCustomShifter() {
       state.customShifter.delta = parseFloat(document.getElementById("custShifterDelta").value) || 38;
-      state.customShifter.angle = parseFloat(document.getElementById("custShifterAngle").value) || -5;
+      state.customShifter.angle = parseFloat(document.getElementById("custShifterAngle").value);
+      if (isNaN(state.customShifter.angle)) state.customShifter.angle = -5;
       saveState();
       renderAll();
     }

@@ -1405,7 +1405,7 @@
           id: 'lightcarbon-lcr018d',
           name: 'LightCarbon LCR018-D',
           builtin: true,
-          defaults: { headsetTopStack: 10, headsetSpacersStack: 5, stemLength: 90, stemAngle: 10, barReach: 73, seatpostSetback: 5, saddleHeight: 682.7, crankLength: 165, shifterPreset: 'SRAM AXS E1' },
+          defaults: { headsetTopStack: 10, headsetSpacersStack: 5, stemStack: 35, stemLength: 90, stemAngle: 0, barReach: 77, seatpostSetback: 5, saddleHeight: 694, crankLength: 165, shifterPreset: 'SRAM AXS E1', onePieceBar: { stems: [80, 90, 100, 110, 120] } },
           sizes: [
             { size: '470', stack: 519.6, reach: 365, headTubeAngle: 70.9, seatTubeAngle: 75, bottomBracketDrop: 78, chainStayLength: 415, forkRake: 51, headTubeLength: 107 },
             { size: '500', stack: 538.1, reach: 371, headTubeAngle: 71.3, seatTubeAngle: 74.5, bottomBracketDrop: 78, chainStayLength: 415, forkRake: 51, headTubeLength: 125 },
@@ -1566,7 +1566,8 @@
         const bikeA = makeDefaultBike({
           name: 'LightCarbon LCR018-D 520',
           familyId: 'lightcarbon-lcr018d',
-          sizeLabel: '520'
+          sizeLabel: '520',
+          ...BUILTIN_FRAMES.find(f => f.id === 'lightcarbon-lcr018d').defaults
         });
         const bikeB = makeDefaultBike({
           name: 'Specialized Tarmac SL8 (54)',
@@ -1930,6 +1931,11 @@
         if (family.id === 'avenger-r8rs-ybar') {
           if (bike.recessedPocketDepth !== 20.5 || bike.barSweepRise !== 25) return;
           Object.assign(bike, { recessedPocketDepth: 0, barSweepRise: 0, stemAngle: defaults.stemAngle });
+        } else if (family.id === 'lightcarbon-lcr018d') {
+          // Was entered as a plain -10° stem. The bar's 10° is measured from level, so it is 0° here.
+          if (bike.stemAngle !== 10 || bike.barReach !== 73) return;
+          Object.assign(bike, { stemAngle: 0, stemStack: 35, barReach: 77 });
+          if (bike.saddleHeight === 682.7) bike.saddleHeight = defaults.saddleHeight;
         } else if (bike.stemAngle !== defaults.stemAngle) return;
         bike.onePieceBar = defaults.onePieceBar;
       }
@@ -1938,7 +1944,7 @@
       function getTargetKinematics(profile) {
         const catA = computeKinematics(profile.bikeA);
         const p = profile.physicalA || {};
-        let target = Object.assign({}, catA, { isPhysical: false });
+        let target = Object.assign({}, catA, { isPhysical: false, hoodOffset: 0 });
 
         if (profile.usePhysicalA) {
           const flBB = parseFloat(p.floorToBB);
@@ -1981,6 +1987,11 @@
           target.saddleBackX = sadNoseX - profile.bikeA.saddleLength;
           target.saddleSetbackBack = -target.saddleBackX;
           target.drop = sadY - barTopY;
+          // Measured hoods show where the hand really sits on this shifter. Bike B with the same
+          // shifter gets the same correction, so it is not mistaken for a difference in fit.
+          if (!isNaN(nToHood) && profile.bikeA.shifterPreset === profile.bikeB.shifterPreset) {
+            target.hoodOffset = hoodsX - (barCtrX + profile.bikeA.barReach + profile.bikeA.shifterHoodReach);
+          }
           target.isPhysical = true;
         }
 
@@ -2160,7 +2171,7 @@
         const items = [
           { lbl: 'ΔBar Top Y', val: kB.barTopY - tA.barTopY },
           { lbl: 'ΔBar Ctr X', val: kB.barCenterX - tA.barCenterX },
-          { lbl: 'ΔHoods X', val: kB.hoodsX - tA.hoodsX },
+          { lbl: 'ΔHoods X', val: kB.hoodsX + tA.hoodOffset - tA.hoodsX },
           { lbl: 'ΔSaddle H', val: profile.bikeB.saddleHeight - tA.targetSaddleHeight },
           { lbl: 'ΔSetback', val: kB.saddleNoseBehindBB - tA.matchNoseBehindBB },
           { lbl: 'ΔDrop', val: kB.drop - tA.drop },
@@ -2258,7 +2269,7 @@
               });
               const k = computeKinematics(cand);
               const dBarY = k.barTopY - tA.barTopY;
-              const dHoodX = k.hoodsX - tA.hoodsX;
+              const dHoodX = k.hoodsX + tA.hoodOffset - tA.hoodsX;
               const dSetback = k.saddleNoseBehindBB - tA.matchNoseBehindBB;
               const err = Math.hypot(dHoodX * 1.15, dBarY * 1.0, dSetback * 0.8);
               results.push({
@@ -2532,7 +2543,7 @@
         const auditRows = [
           ['Bar Top Height (above BB)', tA.barTopY, kB.barTopY],
           ['Bar Center Reach (ahead BB)', tA.barCenterX, kB.barCenterX],
-          ['Hoods Rest Reach (ahead BB)', tA.hoodsX, kB.hoodsX],
+          ['Hoods Rest Reach (ahead BB)', tA.hoodsX, kB.hoodsX + tA.hoodOffset],
           ['Saddle Height (BB to Top)', tA.targetSaddleHeight, bB.saddleHeight],
           ['Saddle Nose Behind BB', tA.matchNoseBehindBB, kB.saddleNoseBehindBB],
           ['Saddle-to-Bar Drop', tA.drop, kB.drop],
@@ -2582,7 +2593,7 @@
                   <tr><td>Floor to Bar Top</td><td class="num"><strong>${kB.floorToBar.toFixed(1)} mm</strong></td></tr>
                   <tr><td>Floor to Hoods Pocket</td><td class="num"><strong>${kB.floorToHoods.toFixed(1)} mm</strong></td></tr>
                   <tr><td>Saddle Nose to Bar Center</td><td class="num"><strong>${kB.noseToBarCenter.toFixed(1)} mm</strong></td></tr>
-                  <tr><td>Saddle Nose to Hoods Pocket</td><td class="num"><strong>${kB.noseToHoods.toFixed(1)} mm</strong></td></tr>
+                  <tr><td>Saddle Nose to Hoods Pocket</td><td class="num"><strong>${Math.hypot(kB.hoodsX + tA.hoodOffset - kB.saddleNoseX, kB.hoodsY - kB.saddleTopY).toFixed(1)} mm</strong></td></tr>
                   <tr><td>Head Tube Seam to Stem Bottom</td><td class="num"><strong>${kB.htSeamToStem.toFixed(1)} mm</strong></td></tr>
                 </tbody>
               </table>

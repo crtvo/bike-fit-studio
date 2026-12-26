@@ -11,8 +11,8 @@
   {
     "id": "lightcarbon-lcr018d",
     "name": "LightCarbon LCR018-D",
-    "source": "Maker's LCR018-D geometry chart, supplied by the owner. Size 520: owner's verified bike. Standover is for 38 mm tires. Cockpit: owner's bike",
-    "defaults": {"headsetTopStack": 10, "headsetSpacersStack": 5, "stemLength": 90, "stemAngle": 10, "barReach": 73, "seatpostSetback": 5, "saddleHeight": 682.7, "crankLength": 165, "shifterPreset": "SRAM AXS E1"},
+    "source": "Maker's LCR018-D geometry chart, supplied by the owner. Size 520: owner's verified bike. Standover is for 38 mm tires. Cockpit: The One Pro bar chart, supplied by the owner, checked against the owner's measurements",
+    "defaults": {"headsetTopStack": 10, "headsetSpacersStack": 5, "stemStack": 35, "stemLength": 90, "stemAngle": 0, "barReach": 77, "seatpostSetback": 5, "saddleHeight": 694, "crankLength": 165, "shifterPreset": "SRAM AXS E1", "onePieceBar": {"stems": [80,90,100,110,120]}},
     "sizes": [
       {"size": "470", "stack": 519.6, "reach": 365, "headTubeAngle": 70.9, "seatTubeAngle": 75, "bottomBracketDrop": 78, "chainStayLength": 415, "forkRake": 51, "headTubeLength": 107, "seatTubeCenterToTop": 440, "topTubeHorizontal": 503.9, "frontCenter": 580.9, "wheelBase": 983.3, "standover": 713.5, "forkLength": 378},
       {"size": "500", "stack": 538.1, "reach": 371, "headTubeAngle": 71.3, "seatTubeAngle": 74.5, "bottomBracketDrop": 78, "chainStayLength": 415, "forkRake": 51, "headTubeLength": 125, "seatTubeCenterToTop": 460, "topTubeHorizontal": 520, "frontCenter": 589.5, "wheelBase": 992, "standover": 740.5, "forkLength": 378},
