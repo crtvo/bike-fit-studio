@@ -839,6 +839,7 @@
         stemLength: 90.0, stemAngle: 10.0, barReach: 70.0, barWidth: 380, barBuiltInRise: 20.0,
         seatpostSetback: 5.0, railShift: 0.0, saddleTopToBB: 683.0,
         cockpitMode: "standard",
+        onePieceBar: { stems: [80, 90, 100, 110], lengthToRaisedTops: true },
         stockMatrix: { width: 380, stems: [80, 90, 100, 110] }
       },
       {
@@ -846,7 +847,7 @@
         group: "Candidate Frames",
         name: "Incolor Voyager — Size 54",
         shortName: "Voyager 54",
-        note: "Tall stack (555mm) + 20mm built-in bar rise makes even 0mm spacers taller than fit window.",
+        note: "Tall stack (555mm) + 20mm built-in bar rise: close to the LightCarbon bar height with 0mm spacers.",
         stack: 555.0, reach: 385.0, sta: 74.0, hta: 71.5, topTubeH: 544.0,
         bbDrop: 74.0, chainstay: 415.0, forkLength: 376.0, forkRake: 49.7,
         headTubeLength: 144.0, seatTubeCT: 515.0, frontCenter: 603.0, wheelbase: 1007.0, standover: 781.0,
@@ -854,6 +855,7 @@
         stemLength: 90.0, stemAngle: 10.0, barReach: 70.0, barWidth: 380, barBuiltInRise: 20.0,
         seatpostSetback: 5.0, railShift: 0.0, saddleTopToBB: 683.0,
         cockpitMode: "standard",
+        onePieceBar: { stems: [80, 90, 100, 110], lengthToRaisedTops: true },
         stockMatrix: { width: 380, stems: [80, 90, 100, 110] }
       }
     ];
@@ -938,6 +940,15 @@
         ["avenger_r8rs_520", "stemStack", 40, 38],
         ["avenger_r8rs_520", "stockMatrix", { width: 380, stems: [80, 90, 100, 110, 120] }, { width: 380, stems: [90, 100, 110, 120] }],
         ["avenger_r8rs_540", "stockMatrix", { width: 380, stems: [80, 90, 100, 110, 120] }, { width: 380, stems: [90, 100, 110, 120] }]
+      ],
+      [
+        ["incolor_voyager_51", "onePieceBar", undefined, { stems: [80, 90, 100, 110], lengthToRaisedTops: true }],
+        ["incolor_voyager_54", "onePieceBar", undefined, { stems: [80, 90, 100, 110], lengthToRaisedTops: true }],
+        ["incolor_voyager_54", "note", "Tall stack (555mm) + 20mm built-in bar rise makes even 0mm spacers taller than fit window.",
+          "Tall stack (555mm) + 20mm built-in bar rise: close to the LightCarbon bar height with 0mm spacers."],
+        ["lib_incolor-voyager_45", "onePieceBar", { stems: [80, 90, 100, 110] }, { stems: [80, 90, 100, 110], lengthToRaisedTops: true }],
+        ["lib_incolor-voyager_48", "onePieceBar", { stems: [80, 90, 100, 110] }, { stems: [80, 90, 100, 110], lengthToRaisedTops: true }],
+        ["lib_incolor-voyager_57", "onePieceBar", { stems: [80, 90, 100, 110] }, { stems: [80, 90, 100, 110], lengthToRaisedTops: true }]
       ]
     ];
 
@@ -982,6 +993,19 @@
 
     function getActiveSaddleSpec() {
       return state.saddlePreset === "custom" ? state.customSaddle : SADDLE_PRESETS[state.saddlePreset];
+    }
+
+    // Some charts give the stem length of a raised bar square to the steerer, up to the raised tops.
+    // The slanted part under the rise is then shorter than that. Other stems are used as they are.
+    function stemSlantLength(bike, stemLength) {
+      if (!bike.onePieceBar || !bike.onePieceBar.lengthToRaisedTops) return stemLength;
+      return (stemLength - (bike.barBuiltInRise || 0) * Math.cos(bike.hta * DEG2RAD)) / Math.cos(bike.stemAngle * DEG2RAD);
+    }
+
+    // The reverse: the listed stem length for a given slanted length.
+    function listedStemLength(bike, slant) {
+      if (!bike.onePieceBar || !bike.onePieceBar.lengthToRaisedTops) return slant;
+      return slant * Math.cos(bike.stemAngle * DEG2RAD) + (bike.barBuiltInRise || 0) * Math.cos(bike.hta * DEG2RAD);
     }
 
     // Where the maker's chart puts a one-piece bar: center ahead of reach, top above stack, no spacers.
@@ -1035,8 +1059,9 @@
         const stemHorizDeg = (90 - bike.hta) - bike.stemAngle;
         const stemHorizRad = stemHorizDeg * DEG2RAD;
 
-        barCtrX = stemClampX + bike.stemLength * Math.cos(stemHorizRad);
-        barCtrY = stemClampY + bike.stemLength * Math.sin(stemHorizRad) + (bike.barBuiltInRise || 0);
+        const slant = stemSlantLength(bike, bike.stemLength);
+        barCtrX = stemClampX + slant * Math.cos(stemHorizRad);
+        barCtrY = stemClampY + slant * Math.sin(stemHorizRad) + (bike.barBuiltInRise || 0);
         barTopY = barCtrY + barRad;
         barBackX = barCtrX - barRad;
       }
@@ -1179,13 +1204,13 @@
         const stemHorizRad = ((90 - bike.hta) - bike.stemAngle) * DEG2RAD;
         const desiredBarCtrY = targetBarTopY - 15.9;
         for (let i = 0; i < 4; i++) {
-          const reqSteererY = desiredBarCtrY - bike.stack - solvedStem * Math.sin(stemHorizRad) - (bike.barBuiltInRise || 0);
+          const reqSteererY = desiredBarCtrY - bike.stack - stemSlantLength(bike, solvedStem) * Math.sin(stemHorizRad) - (bike.barBuiltInRise || 0);
           const reqSteerer = reqSteererY / Math.sin(htaRad);
           solvedSpacers = Math.max(0, Math.min(50, reqSteerer - bike.headsetTopStack - ((bike.stemStack || 40) / 2)));
 
           const actualSteerer = bike.headsetTopStack + solvedSpacers + ((bike.stemStack || 40) / 2);
           const reqStemX = targetBarCtrX - (bike.reach - actualSteerer * Math.cos(htaRad));
-          solvedStem = Math.max(60, Math.min(140, reqStemX / Math.cos(stemHorizRad)));
+          solvedStem = Math.max(60, Math.min(140, listedStemLength(bike, reqStemX / Math.cos(stemHorizRad))));
           if (snapStock && bike.stockMatrix && bike.stockMatrix.stems) {
             solvedStem = bike.stockMatrix.stems.reduce((a, b) => Math.abs(b - solvedStem) < Math.abs(a - solvedStem) ? b : a);
           }
@@ -2081,9 +2106,9 @@
     // =========================================================================
     // 8. TAB 5: BIKEGEOCALC JSON BRIDGE & WORKSPACE
     // =========================================================================
-    // The separate stem that puts a one-piece bar in the same place, since BikeGeoCalc has no one-piece bars.
+    // The separate stem that puts a one-piece bar in the same place, since BikeGeoCalc has no one-piece or raised bars.
     function equivalentStem(bike, k) {
-      if (bike.cockpitMode !== "ybar") return { length: bike.stemLength, angle: bike.stemAngle };
+      if (bike.cockpitMode !== "ybar" && !bike.barBuiltInRise) return { length: bike.stemLength, angle: bike.stemAngle };
       const dist = bike.headsetTopStack + bike.headsetSpacersStack + (bike.stemStack || 40) / 2;
       const dx = k.barCtr.x - (bike.reach - dist * Math.cos(bike.hta * DEG2RAD));
       const dy = k.barCtr.y - (bike.stack + dist * Math.sin(bike.hta * DEG2RAD));

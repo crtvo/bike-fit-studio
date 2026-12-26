@@ -1467,7 +1467,7 @@
           id: 'incolor-voyager',
           name: 'Incolor Voyager (+20mm Sweep Bar)',
           builtin: true,
-          defaults: { headsetTopStack: 10, headsetSpacersStack: 0, stemStack: 37.5, stemLength: 90, stemAngle: 10, barReach: 70, barSweepRise: 20, onePieceBar: { stems: [80, 90, 100, 110] } },
+          defaults: { headsetTopStack: 10, headsetSpacersStack: 0, stemStack: 37.5, stemLength: 90, stemAngle: 10, barReach: 70, barSweepRise: 20, onePieceBar: { stems: [80, 90, 100, 110], lengthToRaisedTops: true } },
           sizes: [
             { size: '45', stack: 515, reach: 358, headTubeAngle: 70.0, seatTubeAngle: 75.0, bottomBracketDrop: 74, chainStayLength: 415, forkRake: 53.7, headTubeLength: 109 },
             { size: '48', stack: 526, reach: 366, headTubeAngle: 70.5, seatTubeAngle: 74.5, bottomBracketDrop: 74, chainStayLength: 415, forkRake: 53.7, headTubeLength: 119 },
@@ -1827,12 +1827,13 @@
         const stemHorizRad = stemHorizDeg * DEG2RAD;
 
         const charted = chartedBarPosition(bike);
+        const slant = stemSlantLength(bike);
         const barCenterX = charted
           ? bike.reach - bike.headsetSpacersStack * Math.cos(htaRad) + charted.x
-          : bike.reach - steererPullback + bike.stemLength * Math.cos(stemHorizRad);
+          : bike.reach - steererPullback + slant * Math.cos(stemHorizRad);
         const barCenterY = charted
           ? bike.stack + bike.headsetSpacersStack * Math.sin(htaRad) + charted.top - (bike.handlebarDiameter / 2)
-          : bike.stack + steererRise + bike.stemLength * Math.sin(stemHorizRad) + (bike.barSweepRise || 0);
+          : bike.stack + steererRise + slant * Math.sin(stemHorizRad) + (bike.barSweepRise || 0);
         const barTopY = barCenterY + (bike.handlebarDiameter / 2);
 
         const hoodsX = barCenterX + bike.barReach + bike.shifterHoodReach;
@@ -1889,6 +1890,13 @@
         };
       }
 
+      // Some charts give the stem length of a raised bar square to the steerer, up to the raised tops.
+      // The slanted part under the rise is then shorter than that. Other stems are used as they are.
+      function stemSlantLength(bike) {
+        if (!bike.onePieceBar || !bike.onePieceBar.lengthToRaisedTops) return bike.stemLength;
+        return (bike.stemLength - (bike.barSweepRise || 0) * Math.cos(bike.headTubeAngle * DEG2RAD)) / Math.cos(bike.stemAngle * DEG2RAD);
+      }
+
       // Where the maker's chart puts a one-piece bar, relative to the frame's reach and stack.
       // Returns null for bars without such a chart, which use the stem model.
       function chartedBarPosition(bike) {
@@ -1902,9 +1910,9 @@
         return { x: along(bar.fromReach, t), top: along(bar.aboveStack, Math.max(0, Math.min(1, t))) };
       }
 
-      // The separate stem that puts the bar in the same place, for BikeGeoCalc, which has no one-piece bars.
+      // The separate stem that puts the bar in the same place, for BikeGeoCalc, which has no one-piece or raised bars.
       function equivalentStem(bike) {
-        if (!chartedBarPosition(bike)) return { length: bike.stemLength, angle: bike.stemAngle };
+        if (!chartedBarPosition(bike) && !bike.barSweepRise) return { length: bike.stemLength, angle: bike.stemAngle };
         const k = computeKinematics(bike);
         const dx = k.barCenterX - k.stemClampX, dy = k.barCenterY - k.stemClampY;
         return {
@@ -1926,6 +1934,7 @@
         if (!bike) return;
         // The HB-038 is not sold with an 80 mm stem.
         if (bike.familyId === 'avenger-r8rs-hb038' && bike.onePieceBar) bike.onePieceBar.stems = bike.onePieceBar.stems.filter(l => l >= 90);
+        if (bike.familyId === 'incolor-voyager' && bike.onePieceBar) bike.onePieceBar.lengthToRaisedTops = true;
         if (bike.onePieceBar) return;
         const family = BUILTIN_FRAMES.find(f => f.id === bike.familyId);
         if (!family || !family.defaults.onePieceBar) return;
@@ -3486,6 +3495,7 @@ Use null for any value that is missing or unreadable. Never guess or estimate. G
           const b = activeModalTarget === 'A' ? getActiveProfile().bikeA : getActiveProfile().bikeB;
           if (j.name) b.name = j.name;
           delete b.onePieceBar;
+          if (typeof j.stemLength === 'number') b.barSweepRise = 0;
           ['stack', 'reach', 'headTubeAngle', 'seatTubeAngle', 'bottomBracketDrop', 'chainStayLength', 'forkRake', 'headTubeLength', 'headsetTopStack', 'headsetSpacersStack', 'stemLength', 'stemAngle', 'stemStack', 'seatpostSetback', 'crankLength'].forEach(k => {
             if (typeof j[k] === 'number') b[k] = Math.round(j[k] * 100) / 100;
           });

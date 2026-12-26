@@ -73,8 +73,8 @@
   {
     "id": "incolor-voyager",
     "name": "Incolor Voyager (+20mm Sweep Bar)",
-    "source": "Frame: incolor.vip chart via bikeinsights.com. Cockpit: owner audit",
-    "defaults": {"headsetTopStack": 10, "headsetSpacersStack": 0, "stemStack": 37.5, "stemLength": 90, "stemAngle": 10, "barReach": 70, "barSweepRise": 20, "onePieceBar": {"stems": [80,90,100,110]}},
+    "source": "Frame: incolor.vip chart via bikeinsights.com. Bar: maker's handlebar sheet, supplied by the owner",
+    "defaults": {"headsetTopStack": 10, "headsetSpacersStack": 0, "stemStack": 37.5, "stemLength": 90, "stemAngle": 10, "barReach": 70, "barSweepRise": 20, "onePieceBar": {"stems": [80,90,100,110], "lengthToRaisedTops": true}},
     "sizes": [
       {"size": "45", "stack": 515, "reach": 358, "headTubeAngle": 70, "seatTubeAngle": 75, "bottomBracketDrop": 74, "chainStayLength": 415, "forkRake": 53.7, "headTubeLength": 109, "topTubeHorizontal": 496, "wheelBase": 984, "standover": 735},
       {"size": "48", "stack": 526, "reach": 366, "headTubeAngle": 70.5, "seatTubeAngle": 74.5, "bottomBracketDrop": 74, "chainStayLength": 415, "forkRake": 53.7, "headTubeLength": 119, "topTubeHorizontal": 512, "wheelBase": 991, "standover": 748.5},
