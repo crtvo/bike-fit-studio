@@ -1354,10 +1354,9 @@
       // inside workspace exports, snapshots or share links.
       const GEMINI_KEY_STORAGE = 'bikefit_transfer_gemini_key';
       const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash'];
-      // Shared AI importer (worker/). Empty until the Cloudflare Worker is deployed; the
-      // shared option stays hidden while it is empty. Never read this from saved or
+      // Shared AI importer (worker/). Leave empty to hide the shared option. Never read this from saved or
       // imported data: the passcode is sent to whatever address is here.
-      const DEFAULT_WORKER_URL = '';
+      const DEFAULT_WORKER_URL = 'https://bikefit-ai-proxy.eliasmslogin.workers.dev';
       // Kept out of the state object for the same reason as the Gemini key.
       const PASSCODE_STORAGE = 'bikefit_transfer_passcode';
       const DEG2RAD = Math.PI / 180;
@@ -1418,8 +1417,11 @@
           builtin: true,
           defaults: { headsetTopStack: 10, headsetSpacersStack: 20, stemLength: 90, stemAngle: 0, barReach: 72.5, seatpostSetback: 5, saddleHeight: 683, crankLength: 165 },
           sizes: [
+            { size: '440', stack: 507.1, reach: 370, headTubeAngle: 71.0, seatTubeAngle: 74.5, bottomBracketDrop: 70, chainStayLength: 410, forkRake: 45, headTubeLength: 87, defaults: { stemLength: 80 } },
             { size: '460', stack: 516.4, reach: 375, headTubeAngle: 71.0, seatTubeAngle: 74.5, bottomBracketDrop: 70, chainStayLength: 410, forkRake: 45, headTubeLength: 97 },
-            { size: '490', stack: 524.0, reach: 380, headTubeAngle: 72.5, seatTubeAngle: 73.5, bottomBracketDrop: 68, chainStayLength: 410, forkRake: 45, headTubeLength: 102 }
+            { size: '490', stack: 524, reach: 380, headTubeAngle: 72.5, seatTubeAngle: 73.5, bottomBracketDrop: 68, chainStayLength: 410, forkRake: 45, headTubeLength: 102 },
+            { size: '520', stack: 544.6, reach: 385, headTubeAngle: 73.0, seatTubeAngle: 73.0, bottomBracketDrop: 68, chainStayLength: 410, forkRake: 45, headTubeLength: 122, defaults: { stemLength: 100 } },
+            { size: '540', stack: 563.7, reach: 395, headTubeAngle: 73.0, seatTubeAngle: 73.0, bottomBracketDrop: 67.5, chainStayLength: 410, forkRake: 45, headTubeLength: 142, defaults: { stemLength: 110 } }
           ]
         },
         {
