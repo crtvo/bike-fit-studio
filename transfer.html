@@ -985,6 +985,7 @@
             <div style="margin-bottom:8px;">
               <div style="font-size:11px; color:var(--text-muted);">Allowed Stem Angles (Standard notation; positive = upward):</div>
               <div class="chip-group" id="solverAngleChips"></div>
+              <div id="solverOnePieceNote" style="display:none; font-size:11px; color:var(--cyan); margin-top:4px;"></div>
             </div>
 
             <div style="margin-bottom:8px;">
@@ -1383,6 +1384,13 @@
         'Custom': { length: 280, stack: 45, frontToCenter: 150 }
       };
 
+      // One-piece bars come in fixed lengths and one angle. `stems` lists the lengths. A bar with
+      // `fromReach` and `aboveStack` is placed from the maker's chart: bar center ahead of the
+      // frame's reach, and bar top above its stack, for each length with no spacers.
+      // Avenger: chart gives bar front = reach + 181 and bar top = stack + 49 with the 90 mm stem;
+      // bar sheet gives 75.6 reach + 11.6 to the outer front, and the rise of each longer stem.
+      const AVENGER_Y_BAR = { stems: [90, 100, 110, 120], fromReach: [93.8, 103.8, 113.8, 123.8], aboveStack: [49, 49.2, 55.7, 60.7] };
+
       const BUILTIN_FRAMES = [
         {
           id: 'hongfu-fm238s',
@@ -1399,7 +1407,12 @@
           builtin: true,
           defaults: { headsetTopStack: 10, headsetSpacersStack: 5, stemLength: 90, stemAngle: 10, barReach: 73, seatpostSetback: 5, saddleHeight: 682.7, crankLength: 165, shifterPreset: 'SRAM AXS E1' },
           sizes: [
-            { size: '520', stack: 552, reach: 377, headTubeAngle: 72.0, seatTubeAngle: 74.0, bottomBracketDrop: 78, chainStayLength: 415, forkRake: 50.57, headTubeLength: 136.6 }
+            { size: '470', stack: 519.6, reach: 365, headTubeAngle: 70.9, seatTubeAngle: 75, bottomBracketDrop: 78, chainStayLength: 415, forkRake: 51, headTubeLength: 107 },
+            { size: '500', stack: 538.1, reach: 371, headTubeAngle: 71.3, seatTubeAngle: 74.5, bottomBracketDrop: 78, chainStayLength: 415, forkRake: 51, headTubeLength: 125 },
+            { size: '520', stack: 552, reach: 377, headTubeAngle: 72.0, seatTubeAngle: 74.0, bottomBracketDrop: 78, chainStayLength: 415, forkRake: 50.57, headTubeLength: 136.6 },
+            { size: '540', stack: 569, reach: 383, headTubeAngle: 72.0, seatTubeAngle: 73.7, bottomBracketDrop: 76, chainStayLength: 415, forkRake: 51, headTubeLength: 157 },
+            { size: '560', stack: 586.8, reach: 389, headTubeAngle: 72.6, seatTubeAngle: 73.5, bottomBracketDrop: 76, chainStayLength: 415, forkRake: 47, headTubeLength: 172 },
+            { size: '580', stack: 605.8, reach: 396, headTubeAngle: 72.6, seatTubeAngle: 73.2, bottomBracketDrop: 74, chainStayLength: 415, forkRake: 47, headTubeLength: 194 }
           ]
         },
         {
@@ -1415,7 +1428,7 @@
           id: 'kprf-19',
           name: 'KPRF-19',
           builtin: true,
-          defaults: { headsetTopStack: 10, headsetSpacersStack: 20, stemLength: 90, stemAngle: 0, barReach: 72.5, seatpostSetback: 5, saddleHeight: 683, crankLength: 165 },
+          defaults: { headsetTopStack: 10, headsetSpacersStack: 20, stemLength: 90, stemAngle: 0, barReach: 72.5, seatpostSetback: 5, saddleHeight: 683, crankLength: 165, onePieceBar: { stems: [80, 90, 100, 110, 120, 130] } },
           sizes: [
             { size: '440', stack: 507.1, reach: 370, headTubeAngle: 71.0, seatTubeAngle: 74.5, bottomBracketDrop: 70, chainStayLength: 410, forkRake: 45, headTubeLength: 87, defaults: { stemLength: 80 } },
             { size: '460', stack: 516.4, reach: 375, headTubeAngle: 71.0, seatTubeAngle: 74.5, bottomBracketDrop: 70, chainStayLength: 410, forkRake: 45, headTubeLength: 97 },
@@ -1428,27 +1441,33 @@
           id: 'avenger-r8rs-hb038',
           name: 'Avenger R8-RS (HB-038 -10°)',
           builtin: true,
-          defaults: { headsetTopStack: 10, headsetSpacersStack: 30, stemStack: 38, stemLength: 90, stemAngle: 10, barReach: 75, recessedPocketDepth: 0 },
+          defaults: { headsetTopStack: 10, headsetSpacersStack: 30, stemStack: 38, stemLength: 90, stemAngle: 10, barReach: 75, onePieceBar: { stems: [80, 90, 100, 110, 120] } },
           sizes: [
+            { size: '490', stack: 503, reach: 370, headTubeAngle: 71.7, seatTubeAngle: 74.5, bottomBracketDrop: 72, chainStayLength: 405, forkRake: 45, headTubeLength: 97 },
             { size: '520', stack: 523, reach: 375, headTubeAngle: 72.5, seatTubeAngle: 74.0, bottomBracketDrop: 72, chainStayLength: 405, forkRake: 45, headTubeLength: 115, defaults: { headsetSpacersStack: 35 } },
-            { size: '540', stack: 542, reach: 384, headTubeAngle: 72.5, seatTubeAngle: 73.0, bottomBracketDrop: 70, chainStayLength: 405, forkRake: 45, headTubeLength: 137 }
+            { size: '540', stack: 542, reach: 384, headTubeAngle: 72.5, seatTubeAngle: 73.0, bottomBracketDrop: 70, chainStayLength: 405, forkRake: 45, headTubeLength: 137 },
+            { size: '560', stack: 565, reach: 392, headTubeAngle: 73.3, seatTubeAngle: 73.0, bottomBracketDrop: 70, chainStayLength: 405, forkRake: 45, headTubeLength: 158 },
+            { size: '580', stack: 587, reach: 401, headTubeAngle: 73.3, seatTubeAngle: 73.0, bottomBracketDrop: 70, chainStayLength: 405, forkRake: 45, headTubeLength: 181 }
           ]
         },
         {
           id: 'avenger-r8rs-ybar',
-          name: 'Avenger R8-RS (Y-Bar Recessed 20.5mm)',
+          name: 'Avenger R8-RS (one-piece Y-Bar)',
           builtin: true,
-          defaults: { headsetTopStack: 0, headsetSpacersStack: 0, stemStack: 40, stemLength: 90, stemAngle: 8, barReach: 75.6, recessedPocketDepth: 20.5, barSweepRise: 25 },
+          defaults: { headsetTopStack: 0, headsetSpacersStack: 0, stemStack: 40, stemLength: 90, stemAngle: 10, barReach: 75.6, onePieceBar: AVENGER_Y_BAR },
           sizes: [
+            { size: '490', stack: 503, reach: 370, headTubeAngle: 71.7, seatTubeAngle: 74.5, bottomBracketDrop: 72, chainStayLength: 405, forkRake: 45, headTubeLength: 97 },
             { size: '520', stack: 523, reach: 375, headTubeAngle: 72.5, seatTubeAngle: 74.0, bottomBracketDrop: 72, chainStayLength: 405, forkRake: 45, headTubeLength: 115 },
-            { size: '540', stack: 542, reach: 384, headTubeAngle: 72.5, seatTubeAngle: 73.0, bottomBracketDrop: 70, chainStayLength: 405, forkRake: 45, headTubeLength: 137 }
+            { size: '540', stack: 542, reach: 384, headTubeAngle: 72.5, seatTubeAngle: 73.0, bottomBracketDrop: 70, chainStayLength: 405, forkRake: 45, headTubeLength: 137, defaults: { onePieceBar: { ...AVENGER_Y_BAR, aboveStack: AVENGER_Y_BAR.aboveStack.map(h => h - 1) } } },
+            { size: '560', stack: 565, reach: 392, headTubeAngle: 73.3, seatTubeAngle: 73.0, bottomBracketDrop: 70, chainStayLength: 405, forkRake: 45, headTubeLength: 158 },
+            { size: '580', stack: 587, reach: 401, headTubeAngle: 73.3, seatTubeAngle: 73.0, bottomBracketDrop: 70, chainStayLength: 405, forkRake: 45, headTubeLength: 181 }
           ]
         },
         {
           id: 'incolor-voyager',
           name: 'Incolor Voyager (+20mm Sweep Bar)',
           builtin: true,
-          defaults: { headsetTopStack: 10, headsetSpacersStack: 0, stemStack: 37.5, stemLength: 90, stemAngle: 10, barReach: 70, barSweepRise: 20 },
+          defaults: { headsetTopStack: 10, headsetSpacersStack: 0, stemStack: 37.5, stemLength: 90, stemAngle: 10, barReach: 70, barSweepRise: 20, onePieceBar: { stems: [80, 90, 100, 110] } },
           sizes: [
             { size: '45', stack: 515, reach: 358, headTubeAngle: 70.0, seatTubeAngle: 75.0, bottomBracketDrop: 74, chainStayLength: 415, forkRake: 53.7, headTubeLength: 109 },
             { size: '48', stack: 526, reach: 366, headTubeAngle: 70.5, seatTubeAngle: 74.5, bottomBracketDrop: 74, chainStayLength: 415, forkRake: 53.7, headTubeLength: 119 },
@@ -1623,7 +1642,7 @@
       let activeModalTarget = 'B'; // 'A' or 'B'
       let activeGuideIdx = 0;
       let cadZoomMode = 'full';
-      let solverAllowedAngles = [6, 8, 10, 12, 17, -6]; // BikeGeoCalc convention: +6 = -6° down, -6 = +6° up
+      let solverAllowedAngles = [0, 6, 8, 10, 12, 17, -6]; // BikeGeoCalc convention: +6 = -6° down, -6 = +6° up
       let solverAllowedOffsets = [0, 5, 15, 20, 25];
       let parsedSmartTable = null;
       let aiReviewSizes = null;
@@ -1650,6 +1669,7 @@
         if (!Array.isArray(s.snapshots)) s.snapshots = [];
         if (!s.settings) s.settings = { workerProxyUrl: '' };
         delete s.settings.geminiApiKey;
+        (s.profiles || []).forEach(p => { updateSavedBike(p.bikeA); updateSavedBike(p.bikeB); });
         s.snapshots.forEach(snap => { if (snap && snap.data && snap.data.settings) delete snap.data.settings.geminiApiKey; });
         return s;
       }
@@ -1708,7 +1728,7 @@
           const fitOf = p => JSON.stringify({ ...p, id: '', name: '' });
           let added = 0;
           incoming.forEach((p, i) => {
-            [p.bikeA, p.bikeB].forEach(b => { if (frameIds[b.familyId]) b.familyId = frameIds[b.familyId]; });
+            [p.bikeA, p.bikeB].forEach(b => { if (frameIds[b.familyId]) b.familyId = frameIds[b.familyId]; else updateSavedBike(b); });
             let target = state.profiles.find(x => fitOf(x) === fitOf(p));
             if (!target) {
               const base = `${p.name || 'Rider'} (shared)`;
@@ -1805,8 +1825,13 @@
         const stemHorizDeg = (90 - bike.headTubeAngle) - bike.stemAngle;
         const stemHorizRad = stemHorizDeg * DEG2RAD;
 
-        const barCenterX = bike.reach - steererPullback + bike.stemLength * Math.cos(stemHorizRad);
-        const barCenterY = bike.stack + steererRise + bike.stemLength * Math.sin(stemHorizRad) + (bike.barSweepRise || 0);
+        const charted = chartedBarPosition(bike);
+        const barCenterX = charted
+          ? bike.reach - bike.headsetSpacersStack * Math.cos(htaRad) + charted.x
+          : bike.reach - steererPullback + bike.stemLength * Math.cos(stemHorizRad);
+        const barCenterY = charted
+          ? bike.stack + bike.headsetSpacersStack * Math.sin(htaRad) + charted.top - (bike.handlebarDiameter / 2)
+          : bike.stack + steererRise + bike.stemLength * Math.sin(stemHorizRad) + (bike.barSweepRise || 0);
         const barTopY = barCenterY + (bike.handlebarDiameter / 2);
 
         const hoodsX = barCenterX + bike.barReach + bike.shifterHoodReach;
@@ -1863,6 +1888,52 @@
         };
       }
 
+      // Where the maker's chart puts a one-piece bar, relative to the frame's reach and stack.
+      // Returns null for bars without such a chart, which use the stem model.
+      function chartedBarPosition(bike) {
+        const bar = bike.onePieceBar;
+        if (!bar || !bar.fromReach || !bar.aboveStack) return null;
+        const last = bar.stems.length - 1;
+        let i = 0;
+        while (i < last - 1 && bike.stemLength > bar.stems[i + 1]) i++;
+        const t = (bike.stemLength - bar.stems[i]) / (bar.stems[i + 1] - bar.stems[i]);
+        const along = (list, f) => list[i] + (list[i + 1] - list[i]) * f;
+        return { x: along(bar.fromReach, t), top: along(bar.aboveStack, Math.max(0, Math.min(1, t))) };
+      }
+
+      // The separate stem that puts the bar in the same place, for BikeGeoCalc, which has no one-piece bars.
+      function equivalentStem(bike) {
+        if (!chartedBarPosition(bike)) return { length: bike.stemLength, angle: bike.stemAngle };
+        const k = computeKinematics(bike);
+        const dx = k.barCenterX - k.stemClampX, dy = k.barCenterY - k.stemClampY;
+        return {
+          length: Math.round(Math.hypot(dx, dy) * 100) / 100,
+          angle: Math.round((90 - bike.headTubeAngle - Math.atan2(dy, dx) / DEG2RAD) * 100) / 100
+        };
+      }
+
+      // A charted bar only fits the frame it was drawn for.
+      function dropChartedBar(bike) {
+        if (!chartedBarPosition(bike)) return;
+        delete bike.onePieceBar;
+        bike.headsetTopStack = 10;
+      }
+
+      // Bikes saved before one-piece bars were modelled: add the bar, and drop the old Y-Bar guess
+      // (a 20.5 mm pocket and 25 mm rise that were really bar-end dimensions).
+      function updateSavedBike(bike) {
+        if (!bike || bike.onePieceBar) return;
+        const family = BUILTIN_FRAMES.find(f => f.id === bike.familyId);
+        if (!family || !family.defaults.onePieceBar) return;
+        const size = family.sizes.find(s => s.size === bike.sizeLabel);
+        const defaults = { ...family.defaults, ...(size && size.defaults) };
+        if (family.id === 'avenger-r8rs-ybar') {
+          if (bike.recessedPocketDepth !== 20.5 || bike.barSweepRise !== 25) return;
+          Object.assign(bike, { recessedPocketDepth: 0, barSweepRise: 0, stemAngle: defaults.stemAngle });
+        } else if (bike.stemAngle !== defaults.stemAngle) return;
+        bike.onePieceBar = defaults.onePieceBar;
+      }
+
       // Compute Effective Target from Bike A (incorporating Physical Override + Crank Comp)
       function getTargetKinematics(profile) {
         const catA = computeKinematics(profile.bikeA);
@@ -1906,6 +1977,7 @@
           target.hoodsY = hoodsY;
           target.saddleNoseX = sadNoseX;
           target.saddleNoseBehindBB = -sadNoseX;
+          target.saddleCenterX = sadNoseX - profile.bikeA.saddleFrontToCenter;
           target.saddleBackX = sadNoseX - profile.bikeA.saddleLength;
           target.saddleSetbackBack = -target.saddleBackX;
           target.drop = sadY - barTopY;
@@ -1915,11 +1987,21 @@
         // Crank-length compensation
         const crankDiff = profile.crankComp ? (profile.bikeA.crankLength - profile.bikeB.crankLength) : 0;
         target.crankCompDelta = crankDiff;
-        target.targetSaddleHeight = profile.bikeA.saddleHeight + crankDiff;
+        // A measured floor-to-saddle height replaces the entered one, along Bike A's seat tube.
+        const stackA = profile.bikeA.saddleStack;
+        const heightA = target.saddleTopY === catA.saddleTopY
+          ? profile.bikeA.saddleHeight
+          : (target.saddleTopY - stackA) / Math.sin(profile.bikeA.seatTubeAngle * DEG2RAD) + stackA;
+        target.targetSaddleHeight = heightA + crankDiff;
         if (crankDiff !== 0) {
           const staRad = profile.bikeB.seatTubeAngle * DEG2RAD;
           target.saddleTopY += crankDiff * Math.sin(staRad);
+          target.drop = target.saddleTopY - target.barTopY;
         }
+        // Saddles are matched at their center, where the rider sits. Bike B's nose then lands
+        // further forward or back when its saddle has a different length.
+        target.matchNoseX = target.saddleCenterX + profile.bikeB.saddleFrontToCenter;
+        target.matchNoseBehindBB = -target.matchNoseX;
         return target;
       }
 
@@ -1972,6 +2054,8 @@
         const shifterOpts = Object.keys(SHIFTER_PRESETS).map(k => `<option value="${k}" ${bike.shifterPreset === k ? 'selected' : ''}>${k}</option>`).join('');
         const saddleOpts = Object.keys(SADDLE_PRESETS).map(k => `<option value="${k}" ${bike.saddlePreset === k ? 'selected' : ''}>${k}</option>`).join('');
 
+        const fixedByBar = chartedBarPosition(bike) ? 'disabled title="Set by the one-piece bar\'s own chart"' : '';
+
         container.innerHTML = `
           <div class="bike-card-header">
             <div class="bike-title-row">
@@ -2002,10 +2086,10 @@
           <div>
             <div class="section-title"><span>Cockpit &amp; Shifters (BikeGeoCalc: +angle = down)</span></div>
             <div class="form-grid">
-              <div class="field"><label>Top Cap (mm)</label><input type="number" step="1" data-side="${side}" data-field="headsetTopStack" value="${bike.headsetTopStack}" /></div>
+              <div class="field"><label>Top Cap (mm)</label><input type="number" step="1" data-side="${side}" data-field="headsetTopStack" value="${bike.headsetTopStack}" ${fixedByBar} /></div>
               <div class="field"><label>Spacers (mm)</label><input type="number" step="1" data-side="${side}" data-field="headsetSpacersStack" value="${bike.headsetSpacersStack}" /></div>
               <div class="field"><label>Stem Len (mm)</label><input type="number" step="5" data-side="${side}" data-field="stemLength" value="${bike.stemLength}" /></div>
-              <div class="field"><label>Stem Angle (+dn)</label><input type="number" step="1" data-side="${side}" data-field="stemAngle" value="${bike.stemAngle}" /></div>
+              <div class="field"><label>Stem Angle (+dn)</label><input type="number" step="1" data-side="${side}" data-field="stemAngle" value="${bike.stemAngle}" ${fixedByBar} /></div>
               <div class="field"><label>Bar Reach (mm)</label><input type="number" step="0.5" data-side="${side}" data-field="barReach" value="${bike.barReach}" /></div>
               <div class="field" style="grid-column: span 2;"><label>Shifter Preset</label><select data-side="${side}" data-field="shifterPreset">${shifterOpts}</select></div>
               <div class="field"><label>Hood Reach</label><input type="number" step="0.5" data-side="${side}" data-field="shifterHoodReach" value="${bike.shifterHoodReach}" /></div>
@@ -2028,9 +2112,9 @@
           <details class="adv-drawer">
             <summary>Integrated Cockpit &amp; Advanced Modifiers (Sweep Rise, Recessed Pocket, Fork, Tire)</summary>
             <div class="form-grid">
-              <div class="field"><label>Bar Sweep Rise</label><input type="number" step="1" data-side="${side}" data-field="barSweepRise" value="${bike.barSweepRise}" /></div>
-              <div class="field"><label>Recessed Pocket</label><input type="number" step="0.5" data-side="${side}" data-field="recessedPocketDepth" value="${bike.recessedPocketDepth}" /></div>
-              <div class="field"><label>Stem Stack</label><input type="number" step="1" data-side="${side}" data-field="stemStack" value="${bike.stemStack}" /></div>
+              <div class="field"><label>Bar Sweep Rise</label><input type="number" step="1" data-side="${side}" data-field="barSweepRise" value="${bike.barSweepRise}" ${fixedByBar} /></div>
+              <div class="field"><label>Recessed Pocket</label><input type="number" step="0.5" data-side="${side}" data-field="recessedPocketDepth" value="${bike.recessedPocketDepth}" ${fixedByBar} /></div>
+              <div class="field"><label>Stem Stack</label><input type="number" step="1" data-side="${side}" data-field="stemStack" value="${bike.stemStack}" ${fixedByBar} /></div>
               <div class="field"><label>Bar Diam</label><input type="number" step="0.2" data-side="${side}" data-field="handlebarDiameter" value="${bike.handlebarDiameter}" /></div>
               <div class="field"><label>Hood Rise</label><input type="number" step="0.5" data-side="${side}" data-field="shifterHoodRise" value="${bike.shifterHoodRise}" /></div>
               <div class="field"><label>Saddle Stack</label><input type="number" step="1" data-side="${side}" data-field="saddleStack" value="${bike.saddleStack}" /></div>
@@ -2062,7 +2146,7 @@
         if (diff === 0) {
           txt.textContent = `Bike A (${profile.bikeA.crankLength} mm) vs Bike B (${profile.bikeB.crankLength} mm) — identical crank length.`;
         } else if (profile.crankComp) {
-          txt.innerHTML = `Bike A (${profile.bikeA.crankLength} mm) → Bike B (${profile.bikeB.crankLength} mm): Target Saddle Height auto-adjusted by <strong style="color:var(--emerald);">${fmtSign(diff, 1)} mm</strong> (Target: ${(profile.bikeA.saddleHeight + diff).toFixed(1)} mm).`;
+          txt.innerHTML = `Bike A (${profile.bikeA.crankLength} mm) → Bike B (${profile.bikeB.crankLength} mm): Target Saddle Height auto-adjusted by <strong style="color:var(--emerald);">${fmtSign(diff, 1)} mm</strong> (Target: ${getTargetKinematics(profile).targetSaddleHeight.toFixed(1)} mm).`;
         } else {
           txt.textContent = `Bike A (${profile.bikeA.crankLength} mm) → Bike B (${profile.bikeB.crankLength} mm) — compensation OFF (${fmtSign(diff, 1)} mm difference).`;
         }
@@ -2078,7 +2162,7 @@
           { lbl: 'ΔBar Ctr X', val: kB.barCenterX - tA.barCenterX },
           { lbl: 'ΔHoods X', val: kB.hoodsX - tA.hoodsX },
           { lbl: 'ΔSaddle H', val: profile.bikeB.saddleHeight - tA.targetSaddleHeight },
-          { lbl: 'ΔSetback', val: kB.saddleNoseBehindBB - tA.saddleNoseBehindBB },
+          { lbl: 'ΔSetback', val: kB.saddleNoseBehindBB - tA.matchNoseBehindBB },
           { lbl: 'ΔDrop', val: kB.drop - tA.drop },
           { lbl: 'ΔTrail', val: kB.trail - tA.trail }
         ];
@@ -2098,9 +2182,13 @@
       // ============================================================
       function renderSolverChips() {
         const angleOptions = [
-          { bgc: 6, lbl: '-6°' }, { bgc: 8, lbl: '-8°' }, { bgc: 10, lbl: '-10°' },
+          { bgc: 0, lbl: '0°' }, { bgc: 6, lbl: '-6°' }, { bgc: 8, lbl: '-8°' }, { bgc: 10, lbl: '-10°' },
           { bgc: 12, lbl: '-12°' }, { bgc: 17, lbl: '-17°' }, { bgc: -6, lbl: '+6°' }
         ];
+        const bar = getActiveProfile().bikeB.onePieceBar;
+        const barNote = document.getElementById('solverOnePieceNote');
+        barNote.style.display = bar ? 'block' : 'none';
+        if (bar) barNote.textContent = `Bike B has a one-piece bar, so only its own lengths are tried (${bar.stems.join(', ')} mm) and the angles above are ignored.`;
         document.getElementById('solverAngleChips').innerHTML = angleOptions.map(a =>
           `<span class="chip ${solverAllowedAngles.includes(a.bgc) ? 'selected' : ''}" data-toggle-angle="${a.bgc}">${a.lbl}</span>`
         ).join('');
@@ -2109,6 +2197,11 @@
         document.getElementById('solverOffsetChips').innerHTML = offsetOptions.map(o =>
           `<span class="chip ${solverAllowedOffsets.includes(o) ? 'selected' : ''}" data-toggle-offset="${o}">${o} mm</span>`
         ).join('');
+      }
+
+      function stemAngleLabel(bike, angle) {
+        if (chartedBarPosition(bike)) return 'one-piece bar';
+        return angle === 0 ? '0°' : angle > 0 ? `-${angle}°` : `+${Math.abs(angle)}°`;
       }
 
       function runSolver() {
@@ -2123,11 +2216,17 @@
         const spacersList = [];
         for (let s = 0; s <= maxSpacers; s += 5) spacersList.push(s);
 
-        const stemLengths = lockCockpit ? [baseB.stemLength] : [];
-        if (!lockCockpit) {
+        // A one-piece bar is only sold in its own lengths, and its angle is fixed.
+        const onePiece = baseB.onePieceBar;
+        let stemLengths = [];
+        if (lockCockpit) stemLengths = [baseB.stemLength];
+        else if (onePiece) {
+          stemLengths = onePiece.stems.filter(l => l >= minStem && l <= maxStem);
+          if (!stemLengths.length) stemLengths = onePiece.stems;
+        } else {
           for (let l = minStem; l <= maxStem; l += 10) stemLengths.push(l);
         }
-        const angles = lockCockpit ? [baseB.stemAngle] : (solverAllowedAngles.length ? solverAllowedAngles : [baseB.stemAngle]);
+        const angles = lockCockpit || onePiece ? [baseB.stemAngle] : (solverAllowedAngles.length ? solverAllowedAngles : [baseB.stemAngle]);
         const offsets = solverAllowedOffsets.length ? solverAllowedOffsets : [baseB.seatpostSetback];
 
         // Solve best saddle setback + rail slide first (independent of cockpit)
@@ -2136,9 +2235,9 @@
         for (const offset of offsets) {
           const testSad = Object.assign({}, baseB, { saddleHeight: targetSadH, seatpostSetback: offset, railSlideOffset: 0 });
           const k0 = computeKinematics(testSad);
-          const neededSlide = tA.saddleNoseX - k0.saddleNoseX;
+          const neededSlide = tA.matchNoseX - k0.saddleNoseX;
           const clampedSlide = Math.max(-25, Math.min(25, Math.round(neededSlide)));
-          const errSetback = Math.abs((k0.saddleNoseX + clampedSlide) - tA.saddleNoseX);
+          const errSetback = Math.abs((k0.saddleNoseX + clampedSlide) - tA.matchNoseX);
           const score = errSetback * 10 + Math.abs(clampedSlide) * 0.15;
           if (!bestSaddle || score < bestSaddle.score) {
             bestSaddle = { offset, railSlide: clampedSlide, errSetback, score };
@@ -2160,7 +2259,7 @@
               const k = computeKinematics(cand);
               const dBarY = k.barTopY - tA.barTopY;
               const dHoodX = k.hoodsX - tA.hoodsX;
-              const dSetback = k.saddleNoseBehindBB - tA.saddleNoseBehindBB;
+              const dSetback = k.saddleNoseBehindBB - tA.matchNoseBehindBB;
               const err = Math.hypot(dHoodX * 1.15, dBarY * 1.0, dSetback * 0.8);
               results.push({
                 spacers: sp, stemLength: sl, stemAngle: ang,
@@ -2177,7 +2276,7 @@
 
         const container = document.getElementById('solverRecipesContainer');
         container.innerHTML = top3.map((r, idx) => {
-          const stdAngle = r.stemAngle > 0 ? `-${r.stemAngle}°` : `+${Math.abs(r.stemAngle)}°`;
+          const stdAngle = stemAngleLabel(baseB, r.stemAngle);
           const warns = [];
           if (r.spacers > 35) warns.push('⚠ Carbon steerer > 35 mm');
           if (Math.abs(r.railSlide) >= 20) warns.push('⚠ Saddle clamp near rail limit');
@@ -2427,7 +2526,7 @@
         const bA = profile.bikeA;
         const bB = profile.bikeB;
         const kB = computeKinematics(bB);
-        const stdAngleB = bB.stemAngle > 0 ? `-${bB.stemAngle}°` : `+${Math.abs(bB.stemAngle)}°`;
+        const stdAngleB = stemAngleLabel(bB, bB.stemAngle);
         const steererCutLen = bB.headsetTopStack + bB.headsetSpacersStack + bB.stemStack - 3;
 
         const auditRows = [
@@ -2435,7 +2534,7 @@
           ['Bar Center Reach (ahead BB)', tA.barCenterX, kB.barCenterX],
           ['Hoods Rest Reach (ahead BB)', tA.hoodsX, kB.hoodsX],
           ['Saddle Height (BB to Top)', tA.targetSaddleHeight, bB.saddleHeight],
-          ['Saddle Nose Behind BB', tA.saddleNoseBehindBB, kB.saddleNoseBehindBB],
+          ['Saddle Nose Behind BB', tA.matchNoseBehindBB, kB.saddleNoseBehindBB],
           ['Saddle-to-Bar Drop', tA.drop, kB.drop],
           ['Mechanical Trail', tA.trail, kB.trail]
         ];
@@ -2768,6 +2867,8 @@
         // A size can carry its own defaults on top of the family's.
         // A frame with its own cockpit starts from a plain one, so an integrated bar's rise,
         // pocket or stem height is not carried over from the previous frame.
+        dropChartedBar(bike);
+        if (family.defaults) delete bike.onePieceBar;
         const plainCockpit = family.defaults ? { stemStack: 40, recessedPocketDepth: 0, barSweepRise: 0 } : {};
         const defaults = { ...plainCockpit, ...family.defaults, ...sz.defaults };
         Object.assign(bike, defaults);
@@ -2908,6 +3009,8 @@
         } else {
           const num = parseFloat(el.value);
           if (!isNaN(num)) bike[field] = num;
+          // Typing another angle means a separate stem, so the one-piece limits no longer apply.
+          if (field === 'stemAngle') delete bike.onePieceBar;
         }
         saveState();
         renderCrankBanner();
@@ -3132,6 +3235,7 @@ Head Tube\t10.9\t13.0\t15.4\t17.1`;
         const bike = activeModalTarget === 'A' ? getActiveProfile().bikeA : getActiveProfile().bikeB;
         const note = setBikeGeometry(bike, sz);
         if (note === null) return;
+        dropChartedBar(bike);
         Object.assign(bike, { name: `${name} (${sz.size})`, sizeLabel: sz.size, familyId: null });
         saveState(); renderAll();
         document.getElementById('modalSmartPaste').classList.remove('open');
@@ -3344,11 +3448,12 @@ Use null for any value that is missing or unreadable. Never guess or estimate. G
       // BikeGeoCalc JSON Modal
       document.getElementById('btnBgcExport').addEventListener('click', () => {
         const b = activeModalTarget === 'A' ? getActiveProfile().bikeA : getActiveProfile().bikeB;
+        const stem = equivalentStem(b);
         document.getElementById('bgcTextarea').value = JSON.stringify({
           name: b.name, stack: b.stack, reach: b.reach, headTubeAngle: b.headTubeAngle, seatTubeAngle: b.seatTubeAngle,
           bottomBracketDrop: b.bottomBracketDrop, chainStayLength: b.chainStayLength, forkRake: b.forkRake,
           headTubeLength: b.headTubeLength, headsetTopStack: b.headsetTopStack, headsetSpacersStack: b.headsetSpacersStack,
-          stemLength: b.stemLength, stemAngle: b.stemAngle, stemStack: b.stemStack,
+          stemLength: stem.length, stemAngle: stem.angle, stemStack: b.stemStack,
           handlebarAndHoodsReach: b.barReach + b.shifterHoodReach, seatpostSetback: b.seatpostSetback,
           saddleTopToBottomBracket: b.saddleHeight, crankLength: b.crankLength
         }, null, 2);
@@ -3362,6 +3467,7 @@ Use null for any value that is missing or unreadable. Never guess or estimate. G
           const j = cleanImported(JSON.parse(document.getElementById('bgcTextarea').value));
           const b = activeModalTarget === 'A' ? getActiveProfile().bikeA : getActiveProfile().bikeB;
           if (j.name) b.name = j.name;
+          delete b.onePieceBar;
           ['stack', 'reach', 'headTubeAngle', 'seatTubeAngle', 'bottomBracketDrop', 'chainStayLength', 'forkRake', 'headTubeLength', 'headsetTopStack', 'headsetSpacersStack', 'stemLength', 'stemAngle', 'stemStack', 'seatpostSetback', 'crankLength'].forEach(k => {
             if (typeof j[k] === 'number') b[k] = Math.round(j[k] * 100) / 100;
           });
@@ -3402,6 +3508,7 @@ Use null for any value that is missing or unreadable. Never guess or estimate. G
           const keptSnaps = state.snapshots;
           state = JSON.parse(JSON.stringify(snap.data));
           state.snapshots = keptSnaps;
+          normalizeState(state);
           saveState(); renderAll();
           document.getElementById('modalSnapshots').classList.remove('open');
           showToast(`Rolled back to "${snap.label}"`);

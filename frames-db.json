@@ -11,10 +11,15 @@
   {
     "id": "lightcarbon-lcr018d",
     "name": "LightCarbon LCR018-D",
-    "source": "Owner's verified bike",
+    "source": "Maker's LCR018-D geometry chart, supplied by the owner. Size 520: owner's verified bike. Standover is for 38 mm tires. Cockpit: owner's bike",
     "defaults": {"headsetTopStack": 10, "headsetSpacersStack": 5, "stemLength": 90, "stemAngle": 10, "barReach": 73, "seatpostSetback": 5, "saddleHeight": 682.7, "crankLength": 165, "shifterPreset": "SRAM AXS E1"},
     "sizes": [
-      {"size": "520", "stack": 552, "reach": 377, "headTubeAngle": 72, "seatTubeAngle": 74, "bottomBracketDrop": 78, "chainStayLength": 415, "forkRake": 50.57, "headTubeLength": 136.6}
+      {"size": "470", "stack": 519.6, "reach": 365, "headTubeAngle": 70.9, "seatTubeAngle": 75, "bottomBracketDrop": 78, "chainStayLength": 415, "forkRake": 51, "headTubeLength": 107, "seatTubeCenterToTop": 440, "topTubeHorizontal": 503.9, "frontCenter": 580.9, "wheelBase": 983.3, "standover": 713.5, "forkLength": 378},
+      {"size": "500", "stack": 538.1, "reach": 371, "headTubeAngle": 71.3, "seatTubeAngle": 74.5, "bottomBracketDrop": 78, "chainStayLength": 415, "forkRake": 51, "headTubeLength": 125, "seatTubeCenterToTop": 460, "topTubeHorizontal": 520, "frontCenter": 589.5, "wheelBase": 992, "standover": 740.5, "forkLength": 378},
+      {"size": "520", "stack": 552, "reach": 377, "headTubeAngle": 72, "seatTubeAngle": 74, "bottomBracketDrop": 78, "chainStayLength": 415, "forkRake": 50.57, "headTubeLength": 136.6, "seatTubeCenterToTop": 480, "topTubeHorizontal": 535, "frontCenter": 589.8, "wheelBase": 992.2, "standover": 758.6, "forkLength": 378},
+      {"size": "540", "stack": 569, "reach": 383, "headTubeAngle": 72, "seatTubeAngle": 73.7, "bottomBracketDrop": 76, "chainStayLength": 415, "forkRake": 51, "headTubeLength": 157, "seatTubeCenterToTop": 500, "topTubeHorizontal": 549.7, "frontCenter": 601.6, "wheelBase": 1004.8, "standover": 779.4, "forkLength": 378},
+      {"size": "560", "stack": 586.8, "reach": 389, "headTubeAngle": 72.6, "seatTubeAngle": 73.5, "bottomBracketDrop": 76, "chainStayLength": 415, "forkRake": 47, "headTubeLength": 172, "seatTubeCenterToTop": 518, "topTubeHorizontal": 563.1, "frontCenter": 603.1, "wheelBase": 1006.3, "standover": 797, "forkLength": 378},
+      {"size": "580", "stack": 605.8, "reach": 396, "headTubeAngle": 72.6, "seatTubeAngle": 73.2, "bottomBracketDrop": 74, "chainStayLength": 415, "forkRake": 47, "headTubeLength": 194, "seatTubeCenterToTop": 530, "topTubeHorizontal": 579.2, "frontCenter": 616.4, "wheelBase": 1020.3, "standover": 812.5, "forkLength": 378}
     ]
   },
   {
@@ -30,7 +35,7 @@
     "id": "kprf-19",
     "name": "KPRF-19",
     "source": "Frame and stock stem lengths: maker's KPRF19 geometry chart, supplied by the owner. Stem angle and bar reach: owner audit",
-    "defaults": {"headsetTopStack": 10, "headsetSpacersStack": 20, "stemLength": 90, "stemAngle": 0, "barReach": 72.5, "seatpostSetback": 5, "saddleHeight": 683, "crankLength": 165},
+    "defaults": {"headsetTopStack": 10, "headsetSpacersStack": 20, "stemLength": 90, "stemAngle": 0, "barReach": 72.5, "seatpostSetback": 5, "saddleHeight": 683, "crankLength": 165, "onePieceBar": {"stems": [80,90,100,110,120,130]}},
     "sizes": [
       {"size": "440", "stack": 507.1, "reach": 370, "headTubeAngle": 71, "seatTubeAngle": 74.5, "bottomBracketDrop": 70, "chainStayLength": 410, "forkRake": 45, "headTubeLength": 87, "defaults": {"stemLength": 80}},
       {"size": "460", "stack": 516.4, "reach": 375, "headTubeAngle": 71, "seatTubeAngle": 74.5, "bottomBracketDrop": 70, "chainStayLength": 410, "forkRake": 45, "headTubeLength": 97},
@@ -42,28 +47,34 @@
   {
     "id": "avenger-r8rs-hb038",
     "name": "Avenger R8-RS (HB-038 -10°)",
-    "source": "Frame: avengerbikes.com chart (sizes 52 and 54) via bikeinsights.com. Cockpit: owner audit",
-    "defaults": {"headsetTopStack": 10, "headsetSpacersStack": 30, "stemStack": 38, "stemLength": 90, "stemAngle": 10, "barReach": 75, "recessedPocketDepth": 0},
+    "source": "Frame: maker's R8-RS geometry chart, supplied by the owner. Cockpit: owner audit",
+    "defaults": {"headsetTopStack": 10, "headsetSpacersStack": 30, "stemStack": 38, "stemLength": 90, "stemAngle": 10, "barReach": 75, "onePieceBar": {"stems": [80,90,100,110,120]}},
     "sizes": [
-      {"size": "520", "stack": 523, "reach": 375, "headTubeAngle": 72.5, "seatTubeAngle": 74, "bottomBracketDrop": 72, "chainStayLength": 405, "forkRake": 45, "headTubeLength": 115, "defaults": {"headsetSpacersStack": 35}},
-      {"size": "540", "stack": 542, "reach": 384, "headTubeAngle": 72.5, "seatTubeAngle": 73, "bottomBracketDrop": 70, "chainStayLength": 405, "forkRake": 45, "headTubeLength": 137}
+      {"size": "490", "stack": 503, "reach": 370, "headTubeAngle": 71.7, "seatTubeAngle": 74.5, "bottomBracketDrop": 72, "chainStayLength": 405, "forkRake": 45, "headTubeLength": 97, "seatTubeCenterToTop": 456, "topTubeHorizontal": 509.5, "frontCenter": 564.5, "wheelBase": 958.5, "standover": 730, "forkLength": 372},
+      {"size": "520", "stack": 523, "reach": 375, "headTubeAngle": 72.5, "seatTubeAngle": 74, "bottomBracketDrop": 72, "chainStayLength": 405, "forkRake": 45, "headTubeLength": 115, "seatTubeCenterToTop": 480, "topTubeHorizontal": 525, "frontCenter": 569, "wheelBase": 962.9, "standover": 752, "forkLength": 372, "defaults": {"headsetSpacersStack": 35}},
+      {"size": "540", "stack": 542, "reach": 384, "headTubeAngle": 72.5, "seatTubeAngle": 73, "bottomBracketDrop": 70, "chainStayLength": 405, "forkRake": 45, "headTubeLength": 137, "seatTubeCenterToTop": 502, "topTubeHorizontal": 550, "frontCenter": 584.2, "wheelBase": 978.9, "standover": 774, "forkLength": 372},
+      {"size": "560", "stack": 565, "reach": 392, "headTubeAngle": 73.3, "seatTubeAngle": 73, "bottomBracketDrop": 70, "chainStayLength": 405, "forkRake": 45, "headTubeLength": 158, "seatTubeCenterToTop": 525, "topTubeHorizontal": 564.7, "frontCenter": 591.6, "wheelBase": 986.4, "standover": 797, "forkLength": 372},
+      {"size": "580", "stack": 587, "reach": 401, "headTubeAngle": 73.3, "seatTubeAngle": 73, "bottomBracketDrop": 70, "chainStayLength": 405, "forkRake": 45, "headTubeLength": 181, "seatTubeCenterToTop": 548, "topTubeHorizontal": 580.5, "frontCenter": 607.1, "wheelBase": 1002, "standover": 819, "forkLength": 372}
     ]
   },
   {
     "id": "avenger-r8rs-ybar",
-    "name": "Avenger R8-RS (Y-Bar Recessed 20.5mm)",
-    "source": "Frame: avengerbikes.com chart (sizes 52 and 54) via bikeinsights.com. Cockpit: owner audit",
-    "defaults": {"headsetTopStack": 0, "headsetSpacersStack": 0, "stemStack": 40, "stemLength": 90, "stemAngle": 8, "barReach": 75.6, "recessedPocketDepth": 20.5, "barSweepRise": 25},
+    "name": "Avenger R8-RS (one-piece Y-Bar)",
+    "source": "Frame: maker's R8-RS geometry chart, supplied by the owner. Bar: maker's R8-RS handlebar sheet, supplied by the owner",
+    "defaults": {"headsetTopStack": 0, "headsetSpacersStack": 0, "stemStack": 40, "stemLength": 90, "stemAngle": 10, "barReach": 75.6, "onePieceBar": {"stems": [90,100,110,120], "fromReach": [93.8,103.8,113.8,123.8], "aboveStack": [49,49.2,55.7,60.7]}},
     "sizes": [
-      {"size": "520", "stack": 523, "reach": 375, "headTubeAngle": 72.5, "seatTubeAngle": 74, "bottomBracketDrop": 72, "chainStayLength": 405, "forkRake": 45, "headTubeLength": 115},
-      {"size": "540", "stack": 542, "reach": 384, "headTubeAngle": 72.5, "seatTubeAngle": 73, "bottomBracketDrop": 70, "chainStayLength": 405, "forkRake": 45, "headTubeLength": 137}
+      {"size": "490", "stack": 503, "reach": 370, "headTubeAngle": 71.7, "seatTubeAngle": 74.5, "bottomBracketDrop": 72, "chainStayLength": 405, "forkRake": 45, "headTubeLength": 97, "seatTubeCenterToTop": 456, "topTubeHorizontal": 509.5, "frontCenter": 564.5, "wheelBase": 958.5, "standover": 730, "forkLength": 372},
+      {"size": "520", "stack": 523, "reach": 375, "headTubeAngle": 72.5, "seatTubeAngle": 74, "bottomBracketDrop": 72, "chainStayLength": 405, "forkRake": 45, "headTubeLength": 115, "seatTubeCenterToTop": 480, "topTubeHorizontal": 525, "frontCenter": 569, "wheelBase": 962.9, "standover": 752, "forkLength": 372},
+      {"size": "540", "stack": 542, "reach": 384, "headTubeAngle": 72.5, "seatTubeAngle": 73, "bottomBracketDrop": 70, "chainStayLength": 405, "forkRake": 45, "headTubeLength": 137, "seatTubeCenterToTop": 502, "topTubeHorizontal": 550, "frontCenter": 584.2, "wheelBase": 978.9, "standover": 774, "forkLength": 372, "defaults": {"onePieceBar": {"stems": [90,100,110,120], "fromReach": [93.8,103.8,113.8,123.8], "aboveStack": [48,48.2,54.7,59.7]}}},
+      {"size": "560", "stack": 565, "reach": 392, "headTubeAngle": 73.3, "seatTubeAngle": 73, "bottomBracketDrop": 70, "chainStayLength": 405, "forkRake": 45, "headTubeLength": 158, "seatTubeCenterToTop": 525, "topTubeHorizontal": 564.7, "frontCenter": 591.6, "wheelBase": 986.4, "standover": 797, "forkLength": 372},
+      {"size": "580", "stack": 587, "reach": 401, "headTubeAngle": 73.3, "seatTubeAngle": 73, "bottomBracketDrop": 70, "chainStayLength": 405, "forkRake": 45, "headTubeLength": 181, "seatTubeCenterToTop": 548, "topTubeHorizontal": 580.5, "frontCenter": 607.1, "wheelBase": 1002, "standover": 819, "forkLength": 372}
     ]
   },
   {
     "id": "incolor-voyager",
     "name": "Incolor Voyager (+20mm Sweep Bar)",
     "source": "Frame: incolor.vip chart via bikeinsights.com. Cockpit: owner audit",
-    "defaults": {"headsetTopStack": 10, "headsetSpacersStack": 0, "stemStack": 37.5, "stemLength": 90, "stemAngle": 10, "barReach": 70, "barSweepRise": 20},
+    "defaults": {"headsetTopStack": 10, "headsetSpacersStack": 0, "stemStack": 37.5, "stemLength": 90, "stemAngle": 10, "barReach": 70, "barSweepRise": 20, "onePieceBar": {"stems": [80,90,100,110]}},
     "sizes": [
       {"size": "45", "stack": 515, "reach": 358, "headTubeAngle": 70, "seatTubeAngle": 75, "bottomBracketDrop": 74, "chainStayLength": 415, "forkRake": 53.7, "headTubeLength": 109, "topTubeHorizontal": 496, "wheelBase": 984, "standover": 735},
       {"size": "48", "stack": 526, "reach": 366, "headTubeAngle": 70.5, "seatTubeAngle": 74.5, "bottomBracketDrop": 74, "chainStayLength": 415, "forkRake": 53.7, "headTubeLength": 119, "topTubeHorizontal": 512, "wheelBase": 991, "standover": 748.5},
