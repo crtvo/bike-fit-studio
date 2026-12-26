@@ -305,13 +305,17 @@
         <div class="bg-cad-panel border border-cad-border rounded-xl p-3 shadow-md space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <label for="activeSelect" class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Active Bike</label>
-            <button onclick="resetActiveBikeToFactory()" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+            <button id="btnResetBike" onclick="resetActiveBikeToFactory()" class="text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
               Reset Bike
+            </button>
+            <button id="btnRemoveBike" onclick="removeActiveBike()" class="hidden text-[10px] px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+              Remove Bike
             </button>
           </div>
           <select id="activeSelect" class="w-full bg-cad-card border border-amber-500/40 rounded-lg px-2.5 py-2 text-xs sm:text-sm font-semibold text-white focus:outline-none cursor-pointer">
             <!-- Populated via JS -->
           </select>
+          <select id="librarySelect" aria-label="Add a frame from the library" onchange="addLibraryFrame(this.value)" class="w-full bg-cad-card border border-cad-border rounded-lg px-2.5 py-2 text-xs text-slate-300 focus:outline-none cursor-pointer"></select>
           <div id="activeBikeNote" class="text-[11px] text-slate-400 leading-snug"></div>
 
           <!-- Avenger R8-RS Cockpit Mode Toggle -->
@@ -703,6 +707,11 @@
       custom:       { label: "Custom",               length: 282, stack: 48, frontToCenter: 150, railLimit: 27.5 }
     };
 
+    // Avenger R8-RS one-piece bar, from the maker's frame chart (bar front = reach + 181 and bar
+    // top = stack + 49 with the 90 mm stem) and bar sheet (75.6 reach + 11.6 to the outer front,
+    // and the rise of each longer stem). Same values as AVENGER_Y_BAR in transfer.html.
+    const AVENGER_Y_BAR = { stems: [90, 100, 110, 120], fromReach: [93.8, 103.8, 113.8, 123.8], aboveStack: [49, 49.2, 55.7, 60.7] };
+
     const FACTORY_BIKES = [
       // --- OWNED BIKES ---
       {
@@ -710,15 +719,16 @@
         group: "Owned Bikes",
         name: "LightCarbon LCR018-D 52",
         shortName: "LightCarbon 52",
-        note: "Owned #2 (Default Target) — 90mm / -10° stem, 5mm spacers + 10mm top cap.",
+        note: "Owned #2 (Default Target) — The One Pro 90×380 one-piece bar (77mm reach), 5mm spacers + 10mm top cap. Its 10° is measured from level, so the stem is square to the steerer (0° here).",
         stack: 552.0, reach: 377.0, sta: 74.0, hta: 72.0, topTubeH: 535.3,
         bbDrop: 78.0, chainstay: 415.0, forkLength: 378.15, forkRake: 50.57,
         headTubeLength: 136.6, seatTubeCT: 480.0, frontCenter: 589.4, wheelbase: 991.8, standover: 762.0,
-        headsetTopStack: 10.0, headsetSpacersStack: 5.0, stemStack: 40.0,
-        stemLength: 90.0, stemAngle: 10.0, barReach: 73.0, barWidth: 380, barBuiltInRise: 0.0,
-        seatpostSetback: 5.0, railShift: 0.0, saddleTopToBB: 682.74,
+        headsetTopStack: 10.0, headsetSpacersStack: 5.0, stemStack: 35.0,
+        stemLength: 90.0, stemAngle: 0.0, barReach: 77.0, barWidth: 380, barBuiltInRise: 0.0,
+        seatpostSetback: 5.0, railShift: 0.0, saddleTopToBB: 694.0,
+        fittedSaddle: "short_nose",
         cockpitMode: "standard",
-        stockMatrix: { width: 380, stems: [80, 90, 100, 110] }
+        stockMatrix: { width: 380, stems: [80, 90, 100, 110, 120] }
       },
       {
         id: "hongfu_fm238s",
@@ -760,7 +770,7 @@
         note: "Audited 0° effective stem angle (19.9mm clamp-to-bar offset). Stock 380mm width: 80–130mm.",
         stack: 516.4, reach: 375.0, sta: 74.5, hta: 71.0, topTubeH: 525.0,
         bbDrop: 70.0, chainstay: 410.0, forkLength: 371.0, forkRake: 45.0,
-        headTubeLength: 97.0, seatTubeCT: 460.0, frontCenter: 570.0, wheelbase: 974.0, standover: 755.9,
+        headTubeLength: 97.0, seatTubeCT: 460.0, frontCenter: 570.0, wheelbase: 975.0, standover: 755.9,
         headsetTopStack: 10.0, headsetSpacersStack: 25.0, stemStack: 40.0,
         stemLength: 90.0, stemAngle: 0.0, barReach: 72.5, barWidth: 380, barBuiltInRise: 0.0,
         seatpostSetback: 5.0, railShift: 0.0, saddleTopToBB: 683.0,
@@ -789,8 +799,8 @@
         shortName: "Avenger 520",
         note: "Supports live toggle between HB-038 (-10°) and Proprietary Y-Bar (flush E=572mm).",
         stack: 523.0, reach: 375.0, sta: 74.0, hta: 72.5, topTubeH: 525.0,
-        bbDrop: 70.0, chainstay: 405.0, forkLength: 372.0, forkRake: 45.0,
-        headTubeLength: 115.0, seatTubeCT: 490.0, frontCenter: 565.0, wheelbase: 962.9, standover: 752.0,
+        bbDrop: 72.0, chainstay: 405.0, forkLength: 372.0, forkRake: 45.0,
+        headTubeLength: 115.0, seatTubeCT: 480.0, frontCenter: 569.0, wheelbase: 962.9, standover: 752.0,
         headsetTopStack: 10.0, headsetSpacersStack: 35.0, stemStack: 40.0,
         stemLength: 90.0, stemAngle: 10.0, barReach: 75.0, barWidth: 380, barBuiltInRise: 0.0,
         seatpostSetback: 5.0, railShift: 0.0, saddleTopToBB: 683.0,
@@ -807,7 +817,7 @@
         note: "Supports live toggle between Proprietary Y-Bar (flush E=590mm) and HB-038 (-10°).",
         stack: 542.0, reach: 384.0, sta: 73.0, hta: 72.5, topTubeH: 550.0,
         bbDrop: 70.0, chainstay: 405.0, forkLength: 372.0, forkRake: 45.0,
-        headTubeLength: 137.0, seatTubeCT: 510.0, frontCenter: 581.0, wheelbase: 978.9, standover: 774.0,
+        headTubeLength: 137.0, seatTubeCT: 502.0, frontCenter: 584.2, wheelbase: 978.9, standover: 774.0,
         headsetTopStack: 0.0, headsetSpacersStack: 20.0, stemStack: 40.0,
         stemLength: 90.0, stemAngle: 0.0, barReach: 75.6, barWidth: 380, barBuiltInRise: 0.0,
         seatpostSetback: 5.0, railShift: 0.0, saddleTopToBB: 683.0,
@@ -822,7 +832,7 @@
         name: "Incolor Voyager — Size 51",
         shortName: "Voyager 51",
         note: "Zero-spacer match: -10° stem + 20mm built-in bar rise, 70mm bar reach, 762mm standover.",
-        stack: 539.0, reach: 375.0, sta: 74.0, hta: 71.0, topTubeH: 522.0,
+        stack: 539.0, reach: 375.0, sta: 74.0, hta: 71.0, topTubeH: 530.0,
         bbDrop: 74.0, chainstay: 415.0, forkLength: 376.0, forkRake: 49.7,
         headTubeLength: 129.0, seatTubeCT: 485.0, frontCenter: 592.0, wheelbase: 996.0, standover: 762.0,
         headsetTopStack: 10.0, headsetSpacersStack: 0.0, stemStack: 37.5,
@@ -893,18 +903,42 @@
     }
 
     // Saved bikes are copies of FACTORY_BIKES, so corrected factory numbers never reach
-    // browsers with saved state. Runs once, and only where the old number is untouched.
-    function applyDataCorrections() {
-      if (state.dataCorrections === 1) return;
+    // browsers with saved state. Each batch runs once, and only where the old number is untouched.
+    const DATA_CORRECTIONS = [
       [
         ["trek_madone_slr52", "bbDrop", 70, 72],
         ["avenger_r8rs_520", "headTubeLength", 112, 115],
         ["avenger_r8rs_540", "headTubeLength", 132, 137]
-      ].forEach(([id, key, from, to]) => {
+      ],
+      [
+        ["avenger_r8rs_520", "bbDrop", 70, 72],
+        ["avenger_r8rs_520", "seatTubeCT", 490, 480],
+        ["avenger_r8rs_520", "frontCenter", 565, 569],
+        ["avenger_r8rs_540", "seatTubeCT", 510, 502],
+        ["avenger_r8rs_540", "frontCenter", 581, 584.2],
+        ["incolor_voyager_51", "topTubeH", 522, 530],
+        ["kprf19_460", "wheelbase", 974, 975]
+      ],
+      [
+        ["lightcarbon_lcr018d", "stemAngle", 10, 0],
+        ["lightcarbon_lcr018d", "stemStack", 40, 35],
+        ["lightcarbon_lcr018d", "barReach", 73, 77],
+        ["lightcarbon_lcr018d", "saddleTopToBB", 682.74, 694],
+        ["lightcarbon_lcr018d", "fittedSaddle", undefined, "short_nose"],
+        ["lightcarbon_lcr018d", "note", "Owned #2 (Default Target) — 90mm / -10° stem, 5mm spacers + 10mm top cap.",
+          "Owned #2 (Default Target) — The One Pro 90×380 one-piece bar (77mm reach), 5mm spacers + 10mm top cap. Its 10° is measured from level, so the stem is square to the steerer (0° here)."]
+      ]
+    ];
+
+    function applyDataCorrections() {
+      const done = state.dataCorrections || 0;
+      DATA_CORRECTIONS.slice(done).flat().forEach(([id, key, from, to]) => {
         const bike = state.bikes.find(b => b.id === id);
         if (bike && bike[key] === from) bike[key] = to;
       });
-      state.dataCorrections = 1;
+      // Imports used to get a made-up 765 mm standover.
+      if (done < 2) state.bikes.forEach(b => { if (b.id.startsWith("imported_") && b.standover === 765) b.standover = null; });
+      state.dataCorrections = DATA_CORRECTIONS.length;
     }
 
     function saveState() {
@@ -939,6 +973,19 @@
       return state.saddlePreset === "custom" ? state.customSaddle : SADDLE_PRESETS[state.saddlePreset];
     }
 
+    // Where the maker's chart puts a one-piece bar: center ahead of reach, top above stack, no spacers.
+    function chartedBarPosition(bike, stemLength) {
+      const bar = bike.onePieceBar || AVENGER_Y_BAR;
+      const last = bar.stems.length - 1;
+      let i = 0;
+      while (i < last - 1 && stemLength > bar.stems[i + 1]) i++;
+      const t = (stemLength - bar.stems[i]) / (bar.stems[i + 1] - bar.stems[i]);
+      const along = (list, f) => list[i] + (list[i + 1] - list[i]) * f;
+      // The size 540 chart gives 48 mm, 1 mm less than the other sizes.
+      const sizeOffset = bike.onePieceBar ? 0 : (bike.yBarFlushRise || 49) - 49;
+      return { x: along(bar.fromReach, t), top: along(bar.aboveStack, Math.max(0, Math.min(1, t))) + sizeOffset };
+    }
+
     function computeKinematics(bike) {
       const htaRad = bike.hta * DEG2RAD;
       const staRad = bike.sta * DEG2RAD;
@@ -957,17 +1004,16 @@
         y: htTop.y - bike.headTubeLength * uy
       };
 
-      // 2. Cockpit Kinematics (Standard vs. Avenger R8-RS Y-Bar Exact CAD Model)
+      // 2. Cockpit Kinematics (Standard vs. one-piece bar placed from the maker's chart)
       let stemClampX, stemClampY, barCtrX, barCtrY, barTopY, barBackX;
 
       if (bike.cockpitMode === "ybar") {
-        const yAngleRad = 17.5 * DEG2RAD;
-        const flushRise = bike.yBarFlushRise || 49.0;
+        const bar = chartedBarPosition(bike, bike.stemLength);
         stemClampX = bike.reach - bike.headsetSpacersStack * Math.cos(htaRad);
         stemClampY = bike.stack + bike.headsetSpacersStack * Math.sin(htaRad);
 
-        barCtrX = bike.reach + 74.0 + (bike.stemLength - 90) * Math.cos(yAngleRad) - bike.headsetSpacersStack * Math.cos(htaRad);
-        barTopY = bike.stack + flushRise + bike.headsetSpacersStack * Math.sin(htaRad) + (bike.stemLength - 90) * Math.sin(yAngleRad);
+        barCtrX = bike.reach + bar.x - bike.headsetSpacersStack * Math.cos(htaRad);
+        barTopY = bike.stack + bar.top + bike.headsetSpacersStack * Math.sin(htaRad);
         barCtrY = barTopY - barRad;
         barBackX = barCtrX - barRad;
       } else {
@@ -994,7 +1040,9 @@
       // Matches BikeGeoCalc JSONs: HongFu 306.4mm, LightCarbon 305.2mm, Madone 303.0mm
       const sx = -Math.cos(staRad);
       const sy = Math.sin(staRad);
-      const seatTubeTop = { x: bike.seatTubeCT * sx, y: bike.seatTubeCT * sy };
+      // Drawing only: a chart without a seat tube length gets one just below the top of the head tube.
+      const seatTubeLen = bike.seatTubeCT || (bike.stack * 0.9) / sy;
+      const seatTubeTop = { x: seatTubeLen * sx, y: seatTubeLen * sy };
 
       // Solve exact seatpost clamp position along seat tube so BB-to-saddle-top-center = saddleTopToBB
       // Account for saddle stack and seatpost setback; railShift (+ = forward) shifts saddle along rails
@@ -1103,17 +1151,19 @@
       let solvedStem = bike.stemLength;
 
       if (bike.cockpitMode === "ybar") {
-        const yRad = 17.5 * DEG2RAD;
-        const flushRise = bike.yBarFlushRise || 49.0;
-        for (let i = 0; i < 4; i++) {
-          const reqSpacers = (targetBarTopY - bike.stack - flushRise - (solvedStem - 90) * Math.sin(yRad)) / Math.sin(htaRad);
-          solvedSpacers = Math.max(0, Math.min(50, reqSpacers));
-          const reqStem = 90 + (targetBarCtrX - bike.reach - 74.0 + solvedSpacers * Math.cos(htaRad)) / Math.cos(yRad);
-          solvedStem = Math.max(60, Math.min(140, reqStem));
-          if (snapStock && bike.stockMatrix && bike.stockMatrix.stems) {
-            solvedStem = bike.stockMatrix.stems.reduce((a, b) => Math.abs(b - solvedStem) < Math.abs(a - solvedStem) ? b : a);
-          }
-        }
+        // Only the lengths the bar is sold in; for each, the spacers that reach the target height.
+        const bar = bike.onePieceBar || AVENGER_Y_BAR;
+        let best = null;
+        bar.stems.forEach(stem => {
+          const pos = chartedBarPosition(bike, stem);
+          const spacers = Math.max(0, Math.min(50, (targetBarTopY - bike.stack - pos.top) / Math.sin(htaRad)));
+          const dx = bike.reach + pos.x - spacers * Math.cos(htaRad) - targetBarCtrX;
+          const dy = bike.stack + pos.top + spacers * Math.sin(htaRad) - targetBarTopY;
+          const err = Math.hypot(dx, dy);
+          if (!best || err < best.err) best = { stem, spacers, err };
+        });
+        solvedStem = best.stem;
+        solvedSpacers = best.spacers;
       } else {
         const stemHorizRad = ((90 - bike.hta) - bike.stemAngle) * DEG2RAD;
         const desiredBarCtrY = targetBarTopY - 15.9;
@@ -1156,7 +1206,7 @@
       }
       // 2. Y-Bar Recessed Pocket
       if (bike.cockpitMode === "ybar" && bike.headsetSpacersStack > 0) {
-        flags.push({ level: "amber", text: `Y-Bar Recessed Pocket: 20.5mm recessed steerer pocket — verify spacer & fairing compatibility with Avenger.` });
+        flags.push({ level: "amber", text: `One-piece bar: its base sits about 22mm down into the frame, so check with the maker which spacers fit under it.` });
       }
       // 3. Slammed Too Tall / Built-in Rise Lockout
       if (bike.headsetSpacersStack === 0 && (k.barTopY - targetK.barTopY) > 4.0) {
@@ -1445,7 +1495,7 @@
         { label: "Saddle Setback (BB-X)", fn: ({ k }) => cellBadge(k.saddleSetbackBB, env.saddleSetback, "") },
         { label: "Saddle-to-Bar Drop", fn: ({ k }) => `${k.saddleToBarDrop.toFixed(1)} mm` },
         { label: "Trail / Chainstay", fn: ({ bike, k }) => `${k.trail.toFixed(1)} / ${bike.chainstay.toFixed(0)}` },
-        { label: "Standover Height", fn: ({ bike }) => `${bike.standover.toFixed(0)} mm` }
+        { label: "Standover Height", fn: ({ bike }) => bike.standover ? `${bike.standover.toFixed(0)} mm` : "Not given" }
       ];
 
       rows.forEach(r => {
@@ -1510,7 +1560,7 @@
       all.forEach(({ bike, k }) => {
         const toeCls = k.toeClearance >= 0 ? "text-emerald-400" : k.toeClearance >= -15 ? "text-amber-300" : "text-rose-400";
         const soDiff = hasInseam ? (inseam + 22 - bike.standover) : (bike.standover - 762);
-        const soStr = hasInseam
+        const soStr = !bike.standover ? `<span class="text-slate-400">Not given</span>` : hasInseam
           ? `<span class="${soDiff >= 20 ? "text-emerald-400" : "text-rose-400"}">${bike.standover}mm (${fmtD(soDiff)}mm clr)</span>`
           : `${bike.standover}mm <span class="text-slate-400">(${fmtD(soDiff)})</span>`;
 
@@ -1905,6 +1955,17 @@
       renderCalibrationSummaries();
     }
 
+    // The saddle that is really on this bike, which can differ from the one in the menu.
+    function getFittedSaddle(bike) {
+      return (bike.fittedSaddle && SADDLE_PRESETS[bike.fittedSaddle]) || getActiveSaddleSpec();
+    }
+
+    function setFittedSaddle(bikeId, value) {
+      state.bikes.find(b => b.id === bikeId).fittedSaddle = value || undefined;
+      saveState();
+      renderCalibrationSummaries();
+    }
+
     function solveCalibration(bikeId) {
       const c = state.calibrations[bikeId] || {};
       const req = ["noseToBar", "noseToHoods", "noseBehindBB", "floorToSaddle", "floorToBar", "floorToBB"];
@@ -1912,6 +1973,7 @@
 
       const bike = state.bikes.find(b => b.id === bikeId);
       const catK = computeKinematics(bike);
+      const saddle = getFittedSaddle(bike);
 
       const trueSaddleY = c.floorToSaddle - c.floorToBB;
       const trueBarTopY = c.floorToBar - c.floorToBB;
@@ -1933,9 +1995,12 @@
 
       return {
         trueBarTopY, trueBarCtrX, trueHoodsX, trueDrop, trueBarAndHoods, trueHoodsAngle, effWheelRadius,
+        trueSaddleY,
+        // Where the middle of the saddle is, so the nose reading works with any saddle in the menu.
+        trueSaddleCenterX: -c.noseBehindBB - saddle.frontToCenter,
+        deltaBarX: trueBarCtrX - catK.barCtr.x,
         deltaBarY: trueBarTopY - catK.barTopY,
-        deltaHoodsX: trueHoodsX - catK.hoods.x,
-        deltaNoseBB: c.noseBehindBB - catK.saddleNoseBehindBB
+        deltaHoodsX: trueHoodsX - catK.hoods.x
       };
     }
 
@@ -1960,28 +2025,63 @@
           <div>True Bar+Hoods: <span class="text-white">${res.trueBarAndHoods.toFixed(1)}mm</span> (${res.trueHoodsAngle.toFixed(1)}°)</div>
           <div>Eff. Wheel R: <span class="text-white">${res.effWheelRadius.toFixed(1)}mm</span> &bull; Drop: <span class="text-white">${res.trueDrop.toFixed(1)}mm</span></div>
           <div class="text-[11px] pt-1 border-t border-cad-border">
-            Catalog vs Measured: ΔBarY <span class="text-amber-300">${fmtD(res.deltaBarY)}</span> | ΔHoodsX <span class="text-amber-300">${fmtD(res.deltaHoodsX)}</span>
+            Catalog vs Measured: ΔBarY <span class="text-amber-300">${fmtD(res.deltaBarY)}</span> | ΔBarX <span class="text-amber-300">${fmtD(res.deltaBarX)}</span> | ΔHoodsX <span class="text-amber-300">${fmtD(res.deltaHoodsX)}</span>
           </div>
+          ${Math.max(Math.abs(res.deltaBarY), Math.abs(res.deltaBarX)) > 6 ? `<div class="text-[11px] text-amber-300 font-sans">Bar is more than 6 mm from where this stem puts it. Check the stem length and angle before applying.</div>` : ""}
+          <label class="flex items-center gap-2 font-sans text-[11px] text-slate-400">Saddle on this bike:
+            <select onchange="setFittedSaddle('${id}', this.value)" class="bg-cad-card border border-cad-border rounded px-2 py-1 text-xs text-white focus:outline-none">
+              <option value="">Same as the saddle menu</option>
+              ${Object.entries(SADDLE_PRESETS).filter(([key]) => key !== "custom").map(([key, s]) => `<option value="${key}" ${bike.fittedSaddle === key ? "selected" : ""}>${s.label}</option>`).join("")}
+            </select>
+          </label>
         </div>`;
       }).join("");
     }
 
+    // Sets the bike up from the tape measurements: saddle height and position, spacers and hoods.
+    // The bar follows from the frame and stem; the summary shows how far that is from the tape.
     function applyCalibration(bikeId) {
       const res = solveCalibration(bikeId);
       if (!res) return;
       const bike = state.bikes.find(b => b.id === bikeId);
-      const shifter = getActiveShifterSpec();
-      bike.barReach = Math.round((res.trueBarAndHoods - shifter.delta) * 10) / 10;
-      bike.railShift = Math.round(((bike.railShift || 0) - res.deltaNoseBB) * 10) / 10;
+      const round = v => Math.round(v * 10) / 10;
+
+      const seam = (state.calibrations[bikeId] || {}).htToStemBottom;
+      if (seam >= bike.headsetTopStack) bike.headsetSpacersStack = round(seam - bike.headsetTopStack);
+
+      bike.saddleTopToBB = round(res.trueSaddleY / Math.sin(bike.sta * DEG2RAD));
+      // The saddle menu's stack height shifts the center slightly, so allow for the fitted saddle's.
+      const stackShift = (getActiveSaddleSpec().stack - getFittedSaddle(bike).stack) / Math.tan(bike.sta * DEG2RAD);
+      bike.railShift = round((bike.railShift || 0) + res.trueSaddleCenterX - computeKinematics(bike).saddleTop.x - stackShift);
+
+      // The hood spot depends on the shifter and the hand, not the frame, so it applies to every bike.
+      state.customShifter = { delta: round(res.trueBarAndHoods - bike.barReach), angle: round(res.trueHoodsAngle) };
+      state.shifterPreset = "custom";
+
+      // Prospect bikes are compared at the saddle height of the target bike.
+      const isTarget = bike.id === state.targetId;
+      if (isTarget) state.bikes.forEach(b => { if (b.group !== "Owned Bikes") b.saddleTopToBB = bike.saddleTopToBB; });
+
       saveState();
-      syncSlidersToActive();
-      renderAll();
-      showToast(`Applied physical calibration to ${bike.shortName}`);
+      initUI();
+      showToast(`Applied to ${bike.shortName}. Hoods now used for every bike${isTarget ? ", saddle height for all prospects" : ""}`);
     }
 
     // =========================================================================
     // 8. TAB 5: BIKEGEOCALC JSON BRIDGE & WORKSPACE
     // =========================================================================
+    // The separate stem that puts a one-piece bar in the same place, since BikeGeoCalc has no one-piece bars.
+    function equivalentStem(bike, k) {
+      if (bike.cockpitMode !== "ybar") return { length: bike.stemLength, angle: bike.stemAngle };
+      const dist = bike.headsetTopStack + bike.headsetSpacersStack + (bike.stemStack || 40) / 2;
+      const dx = k.barCtr.x - (bike.reach - dist * Math.cos(bike.hta * DEG2RAD));
+      const dy = k.barCtr.y - (bike.stack + dist * Math.sin(bike.hta * DEG2RAD));
+      return {
+        length: Number(Math.hypot(dx, dy).toFixed(2)),
+        angle: Number((90 - bike.hta - Math.atan2(dy, dx) / DEG2RAD).toFixed(2))
+      };
+    }
+
     function buildBikeGeoCalcJson(bike, k) {
       const backHubX = 340;
       const hubY = state.wheelRadius;
@@ -1989,6 +2089,7 @@
       const bbY = hubY - bike.bbDrop;
       const shifter = getActiveShifterSpec();
       const saddle = getActiveSaddleSpec();
+      const stem = equivalentStem(bike, k);
 
       return {
         backHubX: 340,
@@ -2030,13 +2131,15 @@
         saddleTopToBottomBracket: bike.saddleTopToBB,
         saddleTopY: Number((bbY + k.saddleTop.y).toFixed(2)),
         seatTubeAngle: bike.sta,
-        seatTubeCenterToTop: bike.seatTubeCT,
-        seatTubeTopCenterX: Number((bbX + k.seatTubeTop.x).toFixed(2)),
-        seatTubeTopCenterY: Number((bbY + k.seatTubeTop.y).toFixed(2)),
+        ...(bike.seatTubeCT ? {
+          seatTubeCenterToTop: bike.seatTubeCT,
+          seatTubeTopCenterX: Number((bbX + k.seatTubeTop.x).toFixed(2)),
+          seatTubeTopCenterY: Number((bbY + k.seatTubeTop.y).toFixed(2))
+        } : {}),
         seatpostSetback: Number(((bike.seatpostSetback || 0) - (bike.railShift || 0)).toFixed(2)),
         stack: bike.stack,
-        stemAngle: bike.stemAngle,
-        stemLength: bike.stemLength,
+        stemAngle: stem.angle,
+        stemLength: stem.length,
         stemStack: bike.stemStack || 40,
         stemToHoodsAngle: shifter.angle,
         topTubeHorizontal: bike.topTubeH,
@@ -2066,45 +2169,196 @@
       URL.revokeObjectURL(url);
     }
 
+    const REQUIRED_GEOMETRY = [
+      ["stack", "stack"], ["reach", "reach"], ["hta", "head tube angle"], ["sta", "seat tube angle"],
+      ["bbDrop", "BB drop"], ["chainstay", "chainstay"], ["forkRake", "fork rake"], ["headTubeLength", "head tube length"]
+    ];
+
+    // Builds a candidate without inventing numbers. Required geometry must be there. Values that
+    // follow from it are calculated, setup that is not given is copied from the target bike, and
+    // the bike's note says which was which.
+    function buildCandidate(id, name, geo, cockpit, origin) {
+      const missing = REQUIRED_GEOMETRY.filter(([key]) => !geo[key]).map(([, label]) => label);
+      if (missing.length) throw new Error(`Missing ${missing.join(", ")}. Add it and try again.`);
+      const cleanName = String(name).replace(/[<>&"]/g, "");
+      const hta = geo.hta * DEG2RAD;
+      const frontHubX = geo.reach + (geo.stack - geo.bbDrop) / Math.tan(hta) + geo.forkRake / Math.sin(hta);
+      const steererToHub = (geo.stack - geo.bbDrop + geo.forkRake * Math.cos(hta)) / Math.sin(hta);
+      const derived = {
+        topTubeH: ["top tube", geo.reach + geo.stack / Math.tan(geo.sta * DEG2RAD)],
+        frontCenter: ["front-center", Math.hypot(frontHubX, geo.bbDrop)],
+        wheelbase: ["wheelbase", frontHubX + Math.sqrt(geo.chainstay ** 2 - geo.bbDrop ** 2)],
+        forkLength: ["fork length", Math.hypot(steererToHub - geo.headTubeLength, geo.forkRake)]
+      };
+      const calculated = [];
+      const frame = { ...geo };
+      Object.entries(derived).forEach(([key, [label, value]]) => {
+        if (frame[key]) return;
+        frame[key] = Math.round(value * 10) / 10;
+        calculated.push(label);
+      });
+
+      const ref = state.bikes.find(b => b.id === state.targetId) || state.bikes.find(b => b.id === "lightcarbon_lcr018d") || state.bikes[0];
+      const labels = {
+        headsetTopStack: "top cap", headsetSpacersStack: "spacers", stemStack: "stem height", stemLength: "stem length",
+        stemAngle: "stem angle", barReach: "bar reach", barBuiltInRise: "bar rise", seatpostSetback: "seatpost setback", saddleTopToBB: "saddle height"
+      };
+      const copied = [];
+      const setup = {};
+      Object.entries(labels).forEach(([key, label]) => {
+        setup[key] = cockpit[key];
+        if (setup[key] !== undefined) return;
+        setup[key] = ref[key];
+        copied.push(label);
+      });
+      const notGiven = [["seatTubeCT", "seat tube length"], ["standover", "standover"]].filter(([key]) => !frame[key]).map(([, label]) => label);
+
+      return {
+        id, group: "Candidate Frames", name: cleanName, shortName: cleanName.length > 24 ? cleanName.slice(0, 23) + "…" : cleanName,
+        note: [
+          origin,
+          calculated.length ? `Calculated: ${calculated.join(", ")}.` : "",
+          copied.length ? `Copied from ${ref.shortName}: ${copied.join(", ")}.` : "",
+          notGiven.length ? `Not given: ${notGiven.join(", ")}.` : ""
+        ].filter(Boolean).join(" "),
+        ...frame, seatTubeCT: frame.seatTubeCT || null, standover: frame.standover || null,
+        ...setup, barWidth: 380, railShift: 0,
+        cockpitMode: cockpit.onePieceBar && cockpit.onePieceBar.fromReach ? "ybar" : "standard",
+        ...(cockpit.onePieceBar ? { onePieceBar: cockpit.onePieceBar } : {}),
+        stockMatrix: { width: 380, stems: cockpit.onePieceBar ? cockpit.onePieceBar.stems : [80, 90, 100, 110, 120, 130] }
+      };
+    }
+
+    function addCandidate(bike) {
+      state.bikes.push(bike);
+      state.activeId = bike.id;
+      saveState();
+      populateSelects();
+      syncSlidersToActive();
+      renderAll();
+    }
+
+    // Frame library shared with the Fit Transfer Studio: frames-db.json, plus the frames saved
+    // there with Smart Paste or the AI importer (read only; this page never writes to them).
+    const TRANSFER_STORAGE_KEY = "bikefit_transfer_studio_v1";
+    const LIBRARY_TO_FACTORY = {
+      "hongfu-fm238s|S": "hongfu_fm238s", "lightcarbon-lcr018d|520": "lightcarbon_lcr018d",
+      "trek-madone-slr-g6|52cm": "trek_madone_slr52", "kprf-19|460": "kprf19_460", "kprf-19|490": "kprf19_490",
+      "incolor-voyager|51": "incolor_voyager_51", "incolor-voyager|54": "incolor_voyager_54"
+    };
+    let repoFrames = [];
+
+    function getLibraryFrames() {
+      let own = [];
+      try {
+        own = (JSON.parse(localStorage.getItem(TRANSFER_STORAGE_KEY)) || {}).customFrames || [];
+      } catch (e) {
+        console.warn("Transfer Studio frames skipped:", e);
+      }
+      const byId = new Map();
+      [...repoFrames, ...own].forEach(f => { if (f && f.id && Array.isArray(f.sizes)) byId.set(f.id, f); });
+      return [...byId.values()];
+    }
+
+    async function loadLibrary() {
+      try {
+        const resp = await fetch("./frames-db.json");
+        if (!resp.ok) throw new Error("HTTP " + resp.status);
+        repoFrames = await resp.json();
+      } catch (e) {
+        console.warn("frames-db.json unavailable:", e);
+      }
+      populateLibrarySelect();
+    }
+
+    function populateLibrarySelect() {
+      const sel = document.getElementById("librarySelect");
+      sel.innerHTML = "";
+      sel.appendChild(new Option("+ Add a frame from the library", ""));
+      getLibraryFrames().forEach(f => {
+        const group = document.createElement("optgroup");
+        group.label = f.name;
+        f.sizes.forEach(s => group.appendChild(new Option(`${f.name} (${s.size})`, JSON.stringify([f.id, s.size]))));
+        sel.appendChild(group);
+      });
+    }
+
+    function addLibraryFrame(value) {
+      document.getElementById("librarySelect").value = "";
+      if (!value) return;
+      const [familyId, size] = JSON.parse(value);
+      const family = getLibraryFrames().find(f => f.id === familyId);
+      const s = family && family.sizes.find(x => x.size === size);
+      if (!s) return;
+      const libId = `lib_${familyId}_${size}`;
+      const existing = state.bikes.find(b => b.id === LIBRARY_TO_FACTORY[`${familyId}|${size}`]) || state.bikes.find(b => b.id === libId);
+      if (existing) {
+        state.activeId = existing.id;
+        saveState();
+        populateSelects();
+        syncSlidersToActive();
+        renderAll();
+        showToast(`${existing.shortName} is already in your list`);
+        return;
+      }
+      try {
+        const d = { ...family.defaults, ...s.defaults };
+        const cockpit = family.defaults ? {
+          headsetTopStack: (d.headsetTopStack || 0) - (d.recessedPocketDepth || 0), headsetSpacersStack: d.headsetSpacersStack,
+          stemStack: d.stemStack || 40, stemLength: d.stemLength, stemAngle: d.stemAngle, barReach: d.barReach,
+          barBuiltInRise: d.barSweepRise || 0, seatpostSetback: d.seatpostSetback, onePieceBar: d.onePieceBar
+        } : {};
+        const bike = buildCandidate(libId, `${family.name} (${s.size})`, {
+          stack: s.stack, reach: s.reach, hta: s.headTubeAngle, sta: s.seatTubeAngle, bbDrop: s.bottomBracketDrop,
+          chainstay: s.chainStayLength, forkRake: s.forkRake, headTubeLength: s.headTubeLength, topTubeH: s.topTubeHorizontal,
+          forkLength: s.forkLength, seatTubeCT: s.seatTubeCenterToTop, frontCenter: s.frontCenter, wheelbase: s.wheelBase, standover: s.standover
+        }, cockpit, "From the shared frame library.");
+        addCandidate(bike);
+        showToast(`Added ${bike.shortName}`);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    // Only frames added from the library or an import can be removed.
+    function isAddedBike(bike) {
+      return /^(lib|imported)_/.test(bike.id);
+    }
+
+    function removeActiveBike() {
+      const bike = state.bikes.find(b => b.id === state.activeId);
+      if (!bike || !isAddedBike(bike)) return;
+      state.bikes = state.bikes.filter(b => b !== bike);
+      state.activeId = "kprf19_490";
+      saveState();
+      populateSelects();
+      syncSlidersToActive();
+      renderAll();
+      showToast(`Removed ${bike.shortName}`);
+    }
+
     function importBikeGeoCalcJson() {
       const raw = document.getElementById("bgcImportArea").value.trim();
       const status = document.getElementById("bgcImportStatus");
       try {
         const j = JSON.parse(raw);
-        if (!j.stack || !j.reach) throw new Error("JSON must contain 'stack' and 'reach'.");
-        const shifter = getActiveShifterSpec();
-        const id = "imported_" + Date.now();
-        const newBike = {
-          id,
-          group: "Candidate Frames",
-          name: j.name || "Imported Frame",
-          shortName: (j.name || "Imported").slice(0, 18),
-          note: "Imported from BikeGeoCalc JSON.",
-          stack: Number(j.stack), reach: Number(j.reach),
-          sta: Number(j.seatTubeAngle || 73.5), hta: Number(j.headTubeAngle || 72.0),
-          topTubeH: Number(j.topTubeHorizontal || 535), bbDrop: Number(j.bottomBracketDrop || 72),
-          chainstay: Number(j.chainStayLength || 410), forkLength: Number(j.forkLength || 375),
-          forkRake: Number(j.forkRake || 45), headTubeLength: Number(j.headTubeLength || 120),
-          seatTubeCT: Number(j.seatTubeCenterToTop || 490), frontCenter: Number(j.bottomBracketToFrontHub || 585),
-          wheelbase: Number(j.wheelBase || 990), standover: 765,
-          headsetTopStack: Number(j.headsetTopStack !== undefined ? j.headsetTopStack : 10),
-          headsetSpacersStack: Number(j.headsetSpacersStack || 0),
-          stemStack: Number(j.stemStack || 40), stemLength: Number(j.stemLength || 90),
-          stemAngle: Number(j.stemAngle !== undefined ? j.stemAngle : 8),
-          barReach: Math.max(65, Number(((j.handlebarAndHoodsReach || 111) - shifter.delta).toFixed(1))),
-          barWidth: 380, barBuiltInRise: 0,
-          seatpostSetback: Number(j.seatpostSetback !== undefined ? j.seatpostSetback : 5),
-          railShift: 0, saddleTopToBB: Number(j.saddleTopToBottomBracket || 683),
-          cockpitMode: "standard",
-          stockMatrix: { width: 380, stems: [80, 90, 100, 110, 120] }
+        const num = v => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? undefined : Number(v));
+        const cockpit = {
+          headsetTopStack: num(j.headsetTopStack), headsetSpacersStack: num(j.headsetSpacersStack),
+          stemStack: num(j.stemStack), stemLength: num(j.stemLength), stemAngle: num(j.stemAngle),
+          barReach: num(j.handlebarAndHoodsReach) === undefined ? undefined
+            : Math.max(65, Number((num(j.handlebarAndHoodsReach) - getActiveShifterSpec().delta).toFixed(1))),
+          barBuiltInRise: 0,
+          seatpostSetback: num(j.seatpostSetback), saddleTopToBB: num(j.saddleTopToBottomBracket)
         };
-        state.bikes.push(newBike);
-        state.activeId = id;
-        saveState();
-        populateSelects();
-        syncSlidersToActive();
-        renderAll();
-        status.innerHTML = `<span class="text-emerald-400">✓ Imported "${newBike.name}" and loaded into CAD Studio.</span>`;
+        const newBike = buildCandidate("imported_" + Date.now(), j.name || "Imported Frame", {
+          stack: num(j.stack), reach: num(j.reach), hta: num(j.headTubeAngle), sta: num(j.seatTubeAngle),
+          bbDrop: num(j.bottomBracketDrop), chainstay: num(j.chainStayLength), forkRake: num(j.forkRake),
+          headTubeLength: num(j.headTubeLength), topTubeH: num(j.topTubeHorizontal), forkLength: num(j.forkLength),
+          seatTubeCT: num(j.seatTubeCenterToTop), frontCenter: num(j.bottomBracketToFrontHub), wheelbase: num(j.wheelBase)
+        }, cockpit, "Imported from BikeGeoCalc JSON.");
+        addCandidate(newBike);
+        status.innerHTML = `<span class="text-emerald-400">✓ Imported "${newBike.name}" and loaded into CAD Studio.</span> <span class="text-slate-400">${newBike.note}</span>`;
         showToast(`Imported ${newBike.shortName}`);
       } catch (err) {
         status.innerHTML = `<span class="text-rose-400">Error: ${err.message}</span>`;
@@ -2133,7 +2387,8 @@
         try {
           const parsed = JSON.parse(ev.target.result);
           if (!parsed.bikes) throw new Error("Invalid workspace file.");
-          state = Object.assign(state, parsed);
+          state = Object.assign(state, parsed, { dataCorrections: parsed.dataCorrections || 0 });
+          applyDataCorrections();
           saveState();
           initUI();
           showToast("Workspace restored successfully");
@@ -2219,6 +2474,9 @@
       const bike = state.bikes.find(b => b.id === state.activeId);
       if (!bike) return;
 
+      document.getElementById("btnRemoveBike").classList.toggle("hidden", !isAddedBike(bike));
+      document.getElementById("btnResetBike").classList.toggle("hidden", isAddedBike(bike));
+
       const map = [
         ["spacers", bike.headsetSpacersStack],
         ["stemLen", bike.stemLength],
@@ -2251,7 +2509,7 @@
         angleRow.style.opacity = isY ? "0.4" : "1";
       } else {
         avBox.classList.add("hidden");
-        angleRow.style.opacity = "1";
+        angleRow.style.opacity = bike.cockpitMode === "ybar" ? "0.4" : "1";
       }
 
       document.getElementById("railLimitHint").textContent = `Safe: ±${getActiveSaddleSpec().railLimit}mm`;
@@ -2331,7 +2589,8 @@
 
     function updateCustomShifter() {
       state.customShifter.delta = parseFloat(document.getElementById("custShifterDelta").value) || 38;
-      state.customShifter.angle = parseFloat(document.getElementById("custShifterAngle").value) || -5;
+      state.customShifter.angle = parseFloat(document.getElementById("custShifterAngle").value);
+      if (isNaN(state.customShifter.angle)) state.customShifter.angle = -5;
       saveState();
       renderAll();
     }
@@ -2389,6 +2648,9 @@
     window.addEventListener("DOMContentLoaded", () => {
       loadState();
       initUI();
+      loadLibrary();
+      // Picks up frames saved in the Fit Transfer Studio in another tab.
+      window.addEventListener("storage", e => { if (e.key === TRANSFER_STORAGE_KEY) populateLibrarySelect(); });
     });
   </script>
   <script>

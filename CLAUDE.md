@@ -10,7 +10,7 @@ Static bike-fit web apps on GitHub Pages. The repository is **public**.
 - Single-file HTML/CSS/JS apps. No build step, bundler or package dependencies. Use relative paths (`./`) because the site lives under a subpath.
 - `index.html`: personal CAD studio, anchored to the verified 3-bike envelope (HongFu FM238-S, LightCarbon LCR018-D 520, Trek Madone SLR 52cm). Its Tailwind CSS is compiled and inlined in `<style id="tailwind-compiled">`. Only the web fonts load from a CDN; offline it falls back to system fonts.
 - `transfer.html`: Fit Transfer Studio, Bike A (donor) to Bike B (new build). `#transfer=` share links must only ever add a rider, never replace saved state.
-- `frames-db.json`: shared frame library for `transfer.html`. It overrides `BUILTIN_FRAMES` entries with the same id, and the user's own frames override both. When a frame is in both places, change both. Never invent geometry: every entry needs a `source`.
+- `frames-db.json`: frame library shared by both apps. `index.html` lists it under "Add a frame from the library", together with the frames saved in `transfer.html` (it reads that `localStorage` key and never writes it). In `transfer.html` it overrides `BUILTIN_FRAMES` entries with the same id, and the user's own frames override both. When a frame is in both places, change both. Never invent geometry: every entry needs a `source`.
 - `worker/`: Cloudflare Worker for the shared AI importer. It has its own `package.json`; the site itself stays dependency-free. Deploying it is separate from Pages (steps in `README.md`). Secrets `GEMINI_API_KEY` and `FRIEND_PASSCODE` live only in Cloudflare.
 - `tailwind.config.js`: only for regenerating the inlined CSS. After using a Tailwind class in `index.html` that was not there before, run `npx tailwindcss@3.4.17 -c tailwind.config.js -i in.css -o out.css --minify` (`in.css` holds the three `@tailwind` directives; keep both files out of the repo) and replace the contents of that style block.
 - `manifest.json` and `sw.js`: PWA support. Both pages register `sw.js`.
@@ -21,6 +21,11 @@ Static bike-fit web apps on GitHub Pages. The repository is **public**.
 - All geometry is normalized to each bike's bottom bracket `(0, 0)`.
 - BikeGeoCalc signs: positive `stemAngle` (`+8`, `+10`) angles **downward** from perpendicular to the steerer; negative `stemToHoodsAngle` (`-5.0`) angles **upward** toward the hood pocket.
 - Integrated cockpit modifiers: conical bearing cover height, recessed steerer pocket depth, built-in bar sweep rise.
+- One-piece bars: `onePieceBar.stems` lists the lengths sold, and the solvers never change their angle. With `fromReach` and `aboveStack` (Avenger Y-Bar) the bar is placed from the maker's chart instead of the stem model. The values are `AVENGER_Y_BAR` in both apps and `onePieceBar` in `frames-db.json`; change all three together.
+- `transfer.html` matches saddles at their center, not the nose.
+- One-piece bar charts often give their angle from level, not from a right angle to the steerer. The LightCarbon's The One Pro bar says 10° but is `stemAngle` 0 here, confirmed by the owner's tape measurements.
+- `index.html` "Apply to Bike" sets spacers, saddle height, saddle position and the custom shifter (used for every bike) from the tape readings, using the bike's `fittedSaddle`. In `transfer.html` the measured hoods of Bike A correct Bike B too when both have the same shifter (`hoodOffset`).
+- `index.html` corrects factory numbers in saved browser data through `DATA_CORRECTIONS`: add a new batch, never edit an old one.
 
 ## localStorage keys (never rename or break)
 - `bikefit_cad_studio_v2_state`: `index.html` state
