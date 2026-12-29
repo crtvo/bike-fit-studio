@@ -523,7 +523,7 @@
       gap: 16px;
     }
     @media (max-width: 1100px) {
-      .solver-layout { grid-template-columns: 1fr; }
+      .solver-layout { grid-template-columns: minmax(0, 1fr); }
     }
     .panel-box {
       background: var(--bg-card);
@@ -1044,7 +1044,7 @@
           <div class="cad-container" id="cadContainer">
             <svg id="cadSvg" viewBox="-620 -820 1380 960" preserveAspectRatio="xMidYMid meet"></svg>
             <div class="cad-legend">
-              <span style="color:var(--cyan);">━━ Bike A (Donor)</span>
+              <span style="color:var(--cyan);">╍╍ Bike A (Donor)</span>
               <span style="color:var(--emerald);">━━ Bike B (Target)</span>
             </div>
             <div class="cad-telemetry" id="cadTelemetry">Cursor (BB=0,0): X: — mm | Y: — mm</div>
@@ -2393,12 +2393,65 @@
         }
       }
 
+      // Difference between the bikes in plain words, always "Bike B compared with Bike A".
+      function plainDiff(part, val, more, less) {
+        const n = val.toFixed(1).replace('-', '');
+        return n === '0.0' ? `${part} the same` : `${part} ${n} mm ${val > 0 ? more : less}`;
+      }
+
+      function drawArtOverlay(svg, bikeA, kA, bikeB, kB) {
+        const box = svg.getBoundingClientRect();
+        if (!box.width || !box.height) return true; // hidden tab: drawn when it opens
+        try {
+          const lo = Math.min, hi = Math.max;
+          const hoods = plainDiff('Hoods', kB.hoodsX - kA.hoodsX, 'farther forward', 'farther back');
+          const bar = plainDiff('Bar', kB.barTopY - kA.barTopY, 'higher', 'lower');
+          const nose = plainDiff('Saddle nose', kB.saddleNoseBehindBB - kA.saddleNoseBehindBB, 'farther back', 'farther forward');
+          const top = -hi(kA.saddleTopY, kB.saddleTopY, kA.hoodsY + 46, kB.hoodsY + 46) - 8;
+          // What must be in view: left, top, right, bottom (mm, Y down)
+          let area, texts;
+          if (cadZoomMode === 'cockpit') {
+            area = [lo(kA.stemClampX, kB.stemClampX) - 60, -hi(kA.hoodsY, kB.hoodsY) - 60, hi(kA.hoodsX, kB.hoodsX) + 60, -lo(kA.barCenterY, kB.barCenterY) + 150];
+            texts = [hoods, bar];
+          } else if (cadZoomMode === 'saddle') {
+            area = [lo(kA.saddleBackX, kB.saddleBackX) - 40, top, 130, 125];
+            texts = [nose];
+          } else {
+            area = [lo(kA.rearHubX - kA.wheelRadius, kB.rearHubX - kB.wheelRadius) - 20, top, hi(kA.frontHubX + kA.wheelRadius, kB.frontHubX + kB.wheelRadius) + 20, hi(kA.bbHeight, kB.bbHeight) + 25];
+            texts = [nose, hoods, bar];
+          }
+          // Labels flow in rows under the legend, in screen pixels
+          let x = 8, y = 44;
+          const spots = texts.map(t => {
+            const w = t.length * 6.2 + 16;
+            if (x > 8 && x + w > box.width - 8) { x = 8; y += 25; }
+            const at = { x, y, w, t };
+            x += w + 6;
+            return at;
+          });
+          const head = y + 28, foot = cadZoomMode === 'full' ? 34 : 6;
+          const u = hi((area[2] - area[0]) / box.width, (area[3] - area[1]) / hi(80, box.height - head - foot));
+          const W = box.width * u, H = box.height * u, spare = H - (area[3] - area[1]) - (head + foot) * u;
+          const x0 = (area[0] + area[2] - W) / 2, y0 = area[1] - head * u - spare / 2;
+          const art = BikeArt.overlay('cad', bikeA, kA, bikeB, kB, [x0, y0, W, H], spots.map(s => ({ ...s, x: x0 + s.x * u, y: y0 + s.y * u })), u);
+          if (!isFinite(u) || art.includes('NaN') || art.includes('Infinity')) return false;
+          svg.setAttribute('viewBox', [x0, y0, W, H].map(n => n.toFixed(2)).join(' '));
+          svg.innerHTML = art;
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
       function renderCadOverlay() {
         const profile = getActiveProfile();
         const kA = computeKinematics(profile.bikeA);
         const kB = computeKinematics(profile.bikeB);
         const svg = document.getElementById('cadSvg');
 
+        if (drawArtOverlay(svg, profile.bikeA, kA, profile.bikeB, kB)) return;
+
+        // Plain line drawing, for bikes whose numbers cannot be drawn in detail.
         // Coordinate transform: BikeGeoCalc Y is UP; SVG Y is DOWN => svgY = -Y
         let vb = '-640 -840 1440 1000';
         if (cadZoomMode === 'cockpit') vb = '220 -740 500 320';
@@ -2510,7 +2563,7 @@
               const N = lit === 1 ? 22 : 30;
               for (let j = 0; j < N; j++) out += `<path d="${poly([...side(j / N), ...side(1).reverse()])}" fill="${tone(mat, (j + .5) / N)}"/>`;
             }
-            return out + `<path d="${outline}" fill="none" stroke="#0a0c0f" stroke-opacity=".7" stroke-width="1.2" stroke-linejoin="round"/>`;
+            return out + `<path data-o="" d="${outline}" fill="none" stroke="#0a0c0f" stroke-opacity=".7" stroke-width="1.2" stroke-linejoin="round"/>`;
           }
           return { grad, tube, light: v => { lit = v; }, defs: () => defs, addDefs: s => { defs += s; } };
         }
@@ -2571,7 +2624,7 @@
           return ao(id, [cx, railY - 5], 95, 15, .9)
             + K.tube(rails, taper(rails.length, 7, 7), 'alloy')
             + `<path d="${base}" fill="#12151a" stroke="#0a0c0f"/>`
-            + `<path d="${cover}" fill="url(#${id}-uph)" stroke="#0a0c0f" stroke-width="1"/><path d="${cover}" fill="url(#${id}-grain)"/>`
+            + `<path data-o="" d="${cover}" fill="url(#${id}-uph)" stroke="#0a0c0f" stroke-width="1"/><path d="${cover}" fill="url(#${id}-grain)"/>`
             + `<path d="M${f(X(.03))} ${f(y + 16)}C${f(X(.2))} ${f(y + 22)} ${f(X(.42))} ${f(y + 18)} ${f(X(.6))} ${f(y + 13)}S${f(X(.88))} ${f(y + 11)} ${f(X(.985))} ${f(y + 8)}" fill="none" stroke="#c2cad4" stroke-width="1" stroke-dasharray="3 2" opacity=".6"/>`
             + `<path d="${shell}" fill="none" stroke="#e4e9ef" stroke-width="1.3" opacity=".75"/>`;
         }
@@ -2681,7 +2734,7 @@
           s += K.tube(lever, taper(17, 25, 20, 15, 14), 'carbon', [0, 1]);
           const lip = Math.min(bx1 - 30, hx - 46);
           const hood = `M${f(lip)} ${f(by - 9)}C${f(lip + 20)} ${f(by - 12)} ${f(hx - 22)} ${f(hy + 1)} ${f(hx)} ${f(hy)}C${f(hx + 9)} ${f(hy - .5)} ${f(hx + 10)} ${f(hy - 24)} ${f(hx + 17)} ${f(hy - 37)}C${f(hx + 23)} ${f(hy - 48)} ${f(hx + 42)} ${f(hy - 46)} ${f(hx + 44)} ${f(hy - 30)}C${f(hx + 45)} ${f(hy - 12)} ${f(hx + 40)} ${f(hy + 8)} ${f(hx + 33)} ${f(hy + 23)}C${f(hx + 22)} ${f(hy + 39)} ${f(hx - 14)} ${f(hy + 41)} ${f(bx1 + 6)} ${f(by + 40)}C${f(bx1 - 10)} ${f(by + 38)} ${f(lip + 4)} ${f(by + 8)} ${f(lip)} ${f(by - 9)}Z`;
-          s += `<path d="${hood}" fill="${K.grad('rubber', [hx - 8, hy - 28], [hx + 12, hy + 46])}" stroke="#0a0c0f"/>`;
+          s += `<path data-o="" d="${hood}" fill="${K.grad('rubber', [hx - 8, hy - 28], [hx + 12, hy + 46])}" stroke="#0a0c0f"/>`;
           s += `<path d="M${f(lip + 4)} ${f(by - 8)}C${f(lip + 22)} ${f(by - 10)} ${f(hx - 22)} ${f(hy + 2.5)} ${f(hx)} ${f(hy + 1.5)}C${f(hx + 11)} ${f(hy)} ${f(hx + 12)} ${f(hy - 24)} ${f(hx + 19)} ${f(hy - 36)}" fill="none" stroke="#a3acb7" stroke-width="1.5" opacity=".75"/>`;
           for (let i = 0; i < 5; i++) s += `<path d="M${f(hx - 24 + i * 9)} ${f(hy + 15 - i * .6)}l5 13" stroke="#0d0f12" stroke-width="2" stroke-linecap="round" opacity=".7"/>`;
           return s;
@@ -2691,7 +2744,7 @@
         const barSection = (id, k, dia) => { const c = pt(k.barCenterX, k.barCenterY); return `<circle cx="${f(c[0])}" cy="${f(c[1])}" r="${dia / 2}" fill="#20262e" stroke="#e6ebf0" stroke-width="2"/><circle cx="${f(c[0])}" cy="${f(c[1])}" r="${dia / 2}" fill="url(#${id}-hatch)"/><circle cx="${f(c[0])}" cy="${f(c[1])}" r="${dia / 2 - 4}" fill="#12151a" stroke="#aeb7c2" stroke-width="1"/>`; };
 
         /* ---------- whole bike, split into inactive and active parts ---------- */
-        function build(id, bike, k, active) {
+        function build(id, bike, k, active, light = 1.5) {
           const K = kit(id), on = n => active.includes(n);
           const rear = pt(k.rearHubX, k.hubY), front = pt(k.frontHubX, k.hubY), R = k.wheelRadius, fr = frame(id, K, bike, k);
           const parts = [
@@ -2700,7 +2753,7 @@
             ['seatpost', seatpost(id, K, bike, k, fr.seatTop)],
             ['fork', fork(id, K, bike, k)], ['frame', fr.svg],
             ['crankset', crank(id, K, bike, k, false)],
-            ['cockpit', (K.light(on('cockpit') ? 1.5 : 1), cockpit(id, K, bike, k))], ['saddle', saddle(id, K, bike, k)]
+            ['cockpit', (K.light(on('cockpit') ? light : 1), cockpit(id, K, bike, k))], ['saddle', saddle(id, K, bike, k)]
           ];
           const defs = K.defs() + wheelDefs(id, 'R', rear, R) + wheelDefs(id, 'F', front, R)
             + `<radialGradient id="${id}-ao"><stop offset="0" stop-color="#050608" stop-opacity=".95"/><stop offset=".55" stop-color="#050608" stop-opacity=".45"/><stop offset="1" stop-color="#050608" stop-opacity="0"/></radialGradient>`
@@ -2848,7 +2901,29 @@
             zooms: [{ at: spot, span: 120, sy: .5, name: 'Read the printed size', note: 'The second number is the width' }, { at: [0, 0], span: Math.max(135, w * 4), sy: .55, body: section, name: 'Or measure across', note: 'Widest part of the tire' }]
           });
         }
-        return { noseToBar, noseToHoods, noseBehindBB, floorToSaddle, floorToBar, floorToHoods, floorToBB, seamToStem, tireWidth };
+        /* ---------- Bike A and Bike B overlay ---------- */
+        // Outer edges only: tube, saddle and hood outlines carry data-o, everything else is dropped.
+        const edges = (svg, style) => (svg.replace(/<g data-part="(far crank|crankset)">[\s\S]*?<\/g>/g, '').match(/<path data-o="" d="[^"]*"/g) || []).map(p => `${p.replace(' data-o=""', '')} ${style}/>`).join('');
+        // Bike B drawn in full, Bike A as a dashed outline over it, both on the same bottom bracket. u is millimeters per screen pixel.
+        function overlay(id, bikeA, kA, bikeB, kB, view, labels, u) {
+          const A = '#38bdf8', B = '#10b981', [x0, y0, W, H] = view;
+          const b = build(id, bikeB, kB, ['wheels', 'crankset', 'seatpost', 'fork', 'frame', 'cockpit', 'saddle'], 1.15), a = build(id + 'a', bikeA, kA, []);
+          const wheels = (k, c, w, dash) => [pt(k.rearHubX, k.hubY), pt(k.frontHubX, k.hubY)].map(p => [k.wheelRadius, 311].map(r => `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${f(r)}" fill="none" stroke="${c}" stroke-width="${f(w)}" ${dash}/>`).join('')).join('');
+          const dash = `stroke-dasharray="${f(5 * u)} ${f(2.6 * u)}"`, w = 1.3 * u;
+          const pairs = [spots(kA), spots(kB)].map(s => [s.nose, s.bar, s.hood]);
+          const dots = pairs[1].map((p, i) => `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${f(3.4 * u)}" fill="${B}" stroke="${INK}" stroke-width="${f(u)}"/>` + `<circle cx="${f(pairs[0][i][0])}" cy="${f(pairs[0][i][1])}" r="${f(5.4 * u)}" fill="none" stroke="${INK}" stroke-width="${f(3.4 * u)}"/><circle cx="${f(pairs[0][i][0])}" cy="${f(pairs[0][i][1])}" r="${f(5.4 * u)}" fill="none" stroke="${A}" stroke-width="${f(1.8 * u)}"/>`).join('');
+          const label = r => `<g transform="translate(${f(r.x)} ${f(r.y)})"><rect x="0" y="0" width="${f(r.w * u)}" height="${f(20 * u)}" rx="${f(5 * u)}" fill="${INK}" fill-opacity=".92" stroke="#4a5563" stroke-width="${f(u)}"/><text x="${f(r.w * u / 2)}" y="${f(14 * u)}" font-size="${f(11.5 * u)}" font-weight="600" fill="#f1f5f9" text-anchor="middle">${r.t}</text></g>`;
+          const floor = Math.max(kA.bbHeight, kB.bbHeight);
+          return `<defs>${b.defs}</defs>
+            <rect x="${f(x0 - W * 2)}" y="${f(y0 - H * 2)}" width="${f(W * 5)}" height="${f(H * 5)}" fill="#191d22"/>
+            <ellipse cx="${f((kB.rearHubX + kB.frontHubX) / 2)}" cy="${f(floor + 4)}" rx="820" ry="24" fill="url(#${id}-ao)"/>
+            ${b.active}
+            <g stroke-linejoin="round">${edges(b.active, `fill="none" stroke="${B}" stroke-width="${f(w * .8)}" stroke-opacity=".7"`)}${wheels(kB, B, w * .8, 'stroke-opacity=".6"')}
+            ${edges(a.inactive, `fill="${A}" fill-opacity=".09" stroke="${A}" stroke-width="${f(w)}" ${dash}`)}${wheels(kA, A, w, dash + ' stroke-opacity=".8"')}</g>
+            ${line([-11 * u, 0], [11 * u, 0], u, '#f8fafc')}${line([0, -11 * u], [0, 11 * u], u, '#f8fafc')}<circle r="${f(3.6 * u)}" fill="${INK}" stroke="#f8fafc" stroke-width="${f(1.6 * u)}"/>
+            ${dots}${labels.map(label).join('')}`;
+        }
+        return { overlay, noseToBar, noseToHoods, noseBehindBB, floorToSaddle, floorToBar, floorToHoods, floorToBB, seamToStem, tireWidth };
       })();
 
       // ============================================================
@@ -3599,6 +3674,11 @@
           cadZoomMode = btn.dataset.zoom;
           renderCadOverlay();
         });
+      });
+      let cadWidth = 0;
+      window.addEventListener('resize', () => {
+        const w = document.getElementById('cadSvg').getBoundingClientRect().width;
+        if (w && w !== cadWidth) { cadWidth = w; renderCadOverlay(); }
       });
       document.getElementById('cadSvg').addEventListener('mousemove', e => {
         const svg = e.currentTarget;
