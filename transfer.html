@@ -2696,7 +2696,7 @@
           const rear = pt(k.rearHubX, k.hubY), front = pt(k.frontHubX, k.hubY), R = k.wheelRadius, fr = frame(id, K, bike, k);
           const parts = [
             ['wheels', wheel(id, rear, R, 1) + wheel(id, front, R, 0)],
-            ['crankset', crank(id, K, bike, k, true)],
+            ['far crank', crank(id, K, bike, k, true)],
             ['seatpost', seatpost(id, K, bike, k, fr.seatTop)],
             ['fork', fork(id, K, bike, k)], ['frame', fr.svg],
             ['crankset', crank(id, K, bike, k, false)],
@@ -2709,39 +2709,146 @@
           return { defs, inactive: draw(false), active: draw(true) };
         }
 
-        /* ---------- measurement 1: saddle nose to bar center ---------- */
-        function noseToBar(id, bike, k) {
-          const art = build(id, bike, k, ['saddle', 'cockpit']);
-          const N = pt(k.saddleNoseX, k.saddleTopY), C = pt(k.barCenterX, k.barCenterY);
-          const x0 = k.saddleBackX - 38, W = k.hoodsX + 82 - x0, y0 = Math.min(N[1], C[1]) - 205, H = W * .84, u = W / 350;
-          const gap = 9 * u, pw = (W - gap * 3) / 2, ph = pw * .72, total = H + ph + 37 * u;
-          const d = unit(N, C), m = [d[1], -d[0]], len = k.noseToBarCenter;
-          const tick = [];
-          for (let i = 10; i < len - 4; i += 10) { const h = i % 100 === 0 ? 11 : i % 50 === 0 ? 8 : 4.5, a = add(add(N, d, i), m, 5), b = add(a, m, -h); tick.push(`M${f(a[0])} ${f(a[1])}L${f(b[0])} ${f(b[1])}`); }
-          const line = (a, b, w, c, extra = '') => `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="${c}" stroke-width="${f(w)}" ${extra}/>`;
-          const target = (p, s) => `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${f(6 * s)}" fill="#0b1015" fill-opacity=".55" stroke="#38bdf8" stroke-width="${f(1.7 * s)}"/><circle cx="${f(p[0])}" cy="${f(p[1])}" r="${f(1.7 * s)}" fill="#38bdf8"/>` + [[1, 0], [-1, 0], [0, 1], [0, -1]].map(q => line(add(p, q, 6 * s), add(p, q, 10 * s), 1.4 * s, '#38bdf8')).join('');
-          const tape = `<g>${line(N, C, 13, '#0b1015', 'stroke-opacity=".85"')}${line(N, C, 10, '#0e4a66')}<path d="${tick.join('')}" stroke="#8fdcff" stroke-width="1.2"/>${line(add(N, m, 5), add(C, m, 5), 1.8, '#38bdf8')}${line(add(N, m, -5), add(C, m, -5), 1.8, '#38bdf8')}</g>`;
-          const mid = mix(N, C, .5), ang = Math.atan2(d[1], d[0]) * 180 / Math.PI;
-          const text = (x, y, s, t, fill, anchor = 'middle', w = 600) => `<text x="${f(x)}" y="${f(y)}" font-size="${f(s * u)}" fill="${fill}" text-anchor="${anchor}" font-weight="${w}">${t}</text>`;
-          const label = `<g transform="translate(${f(mid[0])} ${f(mid[1])}) rotate(${f(ang)}) translate(0 ${f(-24 * u)})"><rect x="${f(-47 * u)}" y="${f(-14 * u)}" width="${f(94 * u)}" height="${f(27 * u)}" rx="${f(6 * u)}" fill="#0b1015" stroke="#38bdf8" stroke-width="${f(1.2 * u)}"/>${text(0, 5.2 * u, 16, len.toFixed(1) + ' mm', '#e8f7ff', 'middle', 700)}</g>`;
-          const call = (p, t, dx, anchor, up) => line(add(p, [0, -1], 11 * u), [p[0], p[1] - up], u, '#8fa0b3') + text(p[0] + dx, p[1] - up - 5 * u, 12.5, t, '#dbe4ee', anchor);
-          // Close-up windows: the same drawing, enlarged
-          const zoom = (p, px, name, note, span, sx, extra) => {
-            const vw = span, vh = span * .72, vx = p[0] - vw * sx, vy = p[1] - vh * .42, s = vw / pw * u * 1.25, py = y0 + H;
-            return `<svg x="${f(px)}" y="${f(py)}" width="${f(pw)}" height="${f(ph)}" viewBox="${f(vx)} ${f(vy)} ${f(vw)} ${f(vh)}"><rect x="${f(vx)}" y="${f(vy)}" width="${f(vw)}" height="${f(vh)}" fill="#1b1f25"/><use href="#${id}-bike"/>${extra}${tape}${target(p, s)}</svg>`
-              + `<rect x="${f(px)}" y="${f(py)}" width="${f(pw)}" height="${f(ph)}" rx="${f(3 * u)}" fill="none" stroke="#4a5563" stroke-width="${f(u)}"/>` + text(px + pw / 2, py + ph + 15 * u, 12, name, '#dbe4ee') + text(px + pw / 2, py + ph + 28.5 * u, 11, note, '#9fb0c2', 'middle', 400);
+          /* ---------- guides: one drawing per calibration measurement ---------- */
+        const CYAN = '#38bdf8', INK = '#0b1015';
+        const line = (a, b, w, c, extra = '') => `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}" stroke="${c}" stroke-width="${f(w)}" ${extra}/>`;
+        const text = (x, y, size, t, fill, anchor = 'middle', w = 600) => `<text x="${f(x)}" y="${f(y)}" font-size="${f(size)}" fill="${fill}" text-anchor="${anchor}" font-weight="${w}">${t}</text>`;
+        // In all of these, s is the number of drawing millimeters per screen pixel (about), so marks keep their size in every view.
+        const target = (p, s) => `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${f(6 * s)}" fill="${INK}" fill-opacity=".55" stroke="${CYAN}" stroke-width="${f(1.7 * s)}"/><circle cx="${f(p[0])}" cy="${f(p[1])}" r="${f(1.7 * s)}" fill="${CYAN}"/>` + [[1, 0], [-1, 0], [0, 1], [0, -1]].map(q => line(add(p, q, 6 * s), add(p, q, 10 * s), 1.4 * s, CYAN)).join('');
+        // Tape measure from a to b with true 10 mm marks.
+        const tape = (a, b, s) => {
+          const len = Math.hypot(b[0] - a[0], b[1] - a[1]), d = unit(a, b), m = [d[1], -d[0]], h = Math.max(5, 1.5 * s), t = [];
+          const step = s > 3.5 ? 50 : 10;
+          for (let i = step; i < Math.min(len, 3000) - 4; i += step) { const c = h * (i % 100 === 0 ? 2.2 : i % 50 === 0 ? 1.6 : .9), p = add(add(a, d, i), m, h), q = add(p, m, -c); t.push(`M${f(p[0])} ${f(p[1])}L${f(q[0])} ${f(q[1])}`); }
+          return `${line(a, b, h * 2.6, INK, 'stroke-opacity=".85"')}${line(a, b, h * 2, '#0e4a66', 'data-tape=""')}<path d="${t.join('')}" stroke="#8fdcff" stroke-width="${f(h * .24)}"/>${line(add(a, m, h), add(b, m, h), h * .36, CYAN)}${line(add(a, m, -h), add(b, m, -h), h * .36, CYAN)}`;
+        };
+        const pill = (p, t, s, angle = 0, up = 0) => `<g transform="translate(${f(p[0])} ${f(p[1])}) rotate(${f(angle)}) translate(0 ${f(-up * s)})"><rect x="${f(-47 * s)}" y="${f(-14 * s)}" width="${f(94 * s)}" height="${f(27 * s)}" rx="${f(6 * s)}" fill="${INK}" stroke="${CYAN}" stroke-width="${f(1.2 * s)}"/>${text(0, 5.2 * s, 16 * s, t, '#e8f7ff', 'middle', 700)}</g>`;
+        const call = (p, t, s, up, dx = 0) => line(add(p, [0, -1], 11 * s), [p[0], p[1] - up * s], s, '#8fa0b3') + text(p[0] + dx * s, p[1] - (up + 5) * s, 12.5 * s, t, '#dbe4ee');
+        const ground = (x0, x1, y, s) => { let h = ''; const g = 9 * s; for (let x = x0; x < x1; x += g) h += `M${f(x)} ${f(y + 6 * s)}L${f(x + 6 * s)} ${f(y)}`; return `<path d="${h}" stroke="#5d6a7a" stroke-width="${f(.8 * s)}"/>` + line([x0, y], [x1, y], 1.6 * s, '#c3ccd6'); };
+
+        // o: about (what the picture shows), active (lit parts), view [x, y, width, height], over(s) (marks on top),
+        // zooms [{ at, span, sx, sy, name, note, body }], fade (soften the bottom edge), dim (opacity of the other parts)
+        function guide(id, bike, k, o) {
+          const art = build(id, bike, k, o.active), [x0, y0, W, H] = o.view, u = W / 350, gap = 9 * u;
+          const count = o.zooms.length, pw = (W - gap * (count + 1)) / count, ph = pw * (count === 1 ? .46 : .72), total = H + ph + 37 * u;
+          const bg = '#191c21';
+          const zoom = (z, i) => {
+            const px = x0 + gap + i * (pw + gap), py = y0 + H, vw = z.span, vh = vw * ph / pw, vx = z.at[0] - vw * (z.sx ?? .5), vy = z.at[1] - vh * (z.sy ?? .42), s = vw / pw * u * 1.25;
+            return `<svg x="${f(px)}" y="${f(py)}" width="${f(pw)}" height="${f(ph)}" viewBox="${f(vx)} ${f(vy)} ${f(vw)} ${f(vh)}"><rect x="${f(vx)}" y="${f(vy)}" width="${f(vw)}" height="${f(vh)}" fill="#1b1f25"/>${z.body ? z.body(s) : `<use href="#${id}-bike"/>${o.over(s, true)}`}</svg>`
+              + `<rect x="${f(px)}" y="${f(py)}" width="${f(pw)}" height="${f(ph)}" rx="${f(3 * u)}" fill="none" stroke="#4a5563" stroke-width="${f(u)}"/>` + text(px + pw / 2, py + ph + 15 * u, 12 * u, z.name, '#dbe4ee') + text(px + pw / 2, py + ph + 28.5 * u, 11 * u, z.note, '#9fb0c2', 'middle', 400);
           };
-          return `<svg viewBox="${f(x0)} ${f(y0)} ${f(W)} ${f(total)}" style="display:block; width:100%; max-width:max(300px, min(460px, 46vh)); margin:0 auto; border-radius:6px;" role="img" aria-label="Side view of the bike with a tape measure from the tip of the saddle nose to the center of the handlebar, ${len.toFixed(1)} mm" font-family="Inter, system-ui, sans-serif">
-            <defs>${art.defs}<linearGradient id="${id}-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#23282f"/><stop offset="1" stop-color="#14171b"/></linearGradient><linearGradient id="${id}-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#191c21" stop-opacity="0"/><stop offset=".94" stop-color="#191c21"/></linearGradient><clipPath id="${id}-main"><rect x="${f(x0)}" y="${f(y0)}" width="${f(W)}" height="${f(H - gap)}"/></clipPath></defs>
+          const bottom = y0 + H - gap;
+          return `<svg viewBox="${f(x0)} ${f(y0)} ${f(W)} ${f(total)}" style="display:block; width:100%; max-width:max(300px, min(460px, 46vh)); margin:0 auto; border-radius:6px;" role="img" aria-label="${o.about}" font-family="Inter, system-ui, sans-serif">
+            <defs>${art.defs}<linearGradient id="${id}-bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#23282f"/><stop offset="1" stop-color="#14171b"/></linearGradient><linearGradient id="${id}-fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bg}" stop-opacity="0"/><stop offset=".94" stop-color="${bg}"/></linearGradient><clipPath id="${id}-main"><rect x="${f(x0)}" y="${f(y0)}" width="${f(W)}" height="${f(H - gap)}"/></clipPath></defs>
             <rect x="${f(x0)}" y="${f(y0)}" width="${f(W)}" height="${f(total)}" fill="url(#${id}-bg)"/>
-            <g clip-path="url(#${id}-main)"><g id="${id}-bike"><g opacity=".42">${art.inactive}</g>${art.active}${barSection(id, k, bike.handlebarDiameter)}</g>
-            <rect x="${f(x0)}" y="${f(y0 + H - gap - 62 * u)}" width="${f(W)}" height="${f(64 * u)}" fill="url(#${id}-fade)"/>
-            ${tape}${target(N, u)}${target(C, u)}${label}${call(N, 'Saddle nose', -4 * u, 'middle', 46 * u)}${call(C, 'Bar center', 0, 'middle', 58 * u)}</g>
-            <rect x="${f(x0)}" y="${f(y0 + H - gap - 2 * u)}" width="${f(W)}" height="${f(4 * u)}" fill="#191c21"/>
-            ${zoom(N, x0 + gap, 'Hook the tape here', 'Very tip of the saddle nose', 118, .62, '')}${zoom(C, x0 + gap * 2 + pw, 'Read the tape here', 'Bar middle, beside the stem', 128, .56, '')}</svg>`;
+            <g clip-path="url(#${id}-main)"><g id="${id}-bike"><g opacity="${o.dim || .42}">${art.inactive}</g>${art.active}${o.active.includes('cockpit') ? barSection(id, k, bike.handlebarDiameter) : ''}</g>
+            ${o.fade ? `<rect x="${f(x0)}" y="${f(bottom - 53 * u)}" width="${f(W)}" height="${f(55 * u)}" fill="url(#${id}-fade)"/>` : ''}
+            ${o.over(u, false)}</g>
+            ${o.fade ? `<rect x="${f(x0)}" y="${f(bottom - 2 * u)}" width="${f(W)}" height="${f(4 * u)}" fill="${bg}"/>` : ''}
+            ${o.zooms.map(zoom).join('')}</svg>`;
         }
 
-        return { noseToBar };
+        const mm = v => v.toFixed(1) + ' mm';
+        const spots = k => ({ nose: pt(k.saddleNoseX, k.saddleTopY), bar: pt(k.barCenterX, k.barCenterY), hood: pt(k.hoodsX, k.hoodsY), floor: k.bbHeight });
+        const upperView = (k, top) => { const x0 = k.saddleBackX - 38, W = k.hoodsX + 82 - x0; return [x0, top - 205, W, W * .84]; };
+        const wholeView = k => { const x0 = k.rearHubX - k.wheelRadius - 40, W = k.frontHubX + k.wheelRadius + 40 - x0, y0 = -Math.max(k.saddleTopY, k.hoodsY + 45) - 46 * W / 350; return [x0, y0, W, k.bbHeight + 27 * W / 350 - y0]; };
+
+        // 1 and 2: straight tape from the saddle nose
+        function fromNose(id, bike, k, to, len, name, up, zoom) {
+          const { nose } = spots(k), d = unit(nose, to), angle = Math.atan2(d[1], d[0]) * 180 / Math.PI;
+          return guide(id, bike, k, {
+            about: `Side view of the bike with a tape measure from the tip of the saddle nose to the ${name.toLowerCase()}, ${mm(len)}`,
+            active: ['saddle', 'cockpit'], view: upperView(k, Math.min(nose[1], to[1])), fade: true,
+            over: (s, close) => tape(nose, to, s) + target(nose, s) + target(to, s) + (close ? '' : pill(mix(nose, to, .5), mm(len), s, angle, 24) + call(nose, 'Saddle nose', s, 46, -4) + call(to, name, s, up, to[0] === spots(k).hood[0] ? -16 : 0)),
+            zooms: [{ at: nose, span: 118, sx: .62, name: 'Hook the tape here', note: 'Very tip of the saddle nose' }, { at: to, ...zoom }]
+          });
+        }
+        const noseToBar = (id, bike, k) => fromNose(id, bike, k, spots(k).bar, k.noseToBarCenter, 'Bar center', 58, { span: 128, sx: .56, name: 'Read the tape here', note: 'Bar middle, beside the stem' });
+        const noseToHoods = (id, bike, k) => fromNose(id, bike, k, spots(k).hood, k.noseToHoods, 'Hoods pocket', 66, { span: 170, sx: .5, sy: .5, name: 'Read the tape here', note: 'Low point of the rubber' });
+
+        // 3: plumb line from the nose, then level across to the bottom bracket
+        function noseBehindBB(id, bike, k) {
+          const { nose } = spots(k), x = nose[0], hang = 132, v = k.saddleNoseBehindBB, x0 = k.saddleBackX - 130, W = 900, y0 = nose[1] - 130;
+          const bob = `<path d="M${f(x - 7)} ${hang - 34}h14v16l-7 20l-7 -20z" fill="#c9d1da" stroke="${INK}"/>`;
+          return guide(id, bike, k, {
+            about: `Side view of the bike with a weighted string hanging from the saddle nose, ${mm(v)} behind the bottom bracket center`,
+            active: ['saddle', 'crankset'], view: [x0, y0, W, 170 - y0 + 9 * W / 350],
+            over: (s, close) => line(nose, [x, hang - 30], 2.6 * s, INK) + line(nose, [x, hang - 30], 1.3 * s, '#e6ebf0') + bob
+              + line([x, 0], [0, 0], 5 * s, INK) + line([x, 0], [0, 0], 2.6 * s, CYAN, 'data-tape=""') + line([x, -7 * s], [x, 7 * s], 2 * s, CYAN) + target([0, 0], s)
+              + (close ? '' : target(nose, s) + pill([Math.max(x, 0) + 70 * s, -58 * s], mm(v), s) + line([x / 2, -4 * s], [Math.max(x, 0) + 34 * s, -46 * s], s, CYAN) + call(nose, 'Saddle nose', s, 24) + text(x + 8 * s, nose[1] * .55, 12.5 * s, 'Weighted string', '#dbe4ee', 'start')),
+            zooms: [{ at: nose, span: 118, sx: .62, name: 'Hang the string here', note: 'Very tip of the saddle nose' }, { at: [x / 2, 0], span: Math.max(150, Math.abs(v) * 2.1), sy: .5, name: 'Measure level across', note: 'String to the crank bolt center' }]
+          });
+        }
+
+        // 4 to 6: straight down to the floor
+        function toFloor(id, bike, k, at, len, name, active, up, extra, zoom, side = 1) {
+          const y = k.bbHeight, foot = [at[0], y];
+          return guide(id, bike, k, {
+            about: `Side view of the bike on a level floor with a tape measure straight down from the ${name.toLowerCase()}, ${mm(len)}`,
+            active, view: wholeView(k), dim: .5,
+            over: (s, close) => ground(-1400, 1600, y, s) + tape(foot, at, s) + extra(s) + target(at, s) + target(foot, s)
+              + (close ? '' : pill([at[0] + side * 62 * s, -k.saddleTopY * .42], mm(len), s) + call(at, name, s, up)),
+            zooms: [{ at, ...zoom }, { at: foot, span: 150, sy: .72, name: 'Tape end on the floor', note: 'Level floor, tape upright' }]
+          });
+        }
+        const floorToSaddle = (id, bike, k) => {
+          const p = pt(k.saddleCenterX, k.saddleTopY);
+          const book = () => `<rect x="${f(p[0] - 34)}" y="${f(p[1] - 13)}" width="68" height="13" rx="2" fill="#d5dbe2" stroke="${INK}"/><rect x="${f(p[0] - 32)}" y="${f(p[1] - 10)}" width="64" height="7" fill="#8d98a5"/>`;
+          return toFloor(id, bike, k, p, k.floorToSaddle, 'Saddle top', ['saddle'], 14, book, { span: 210, name: 'Measure from here', note: 'Under a flat book on the saddle' });
+        };
+        const floorToBar = (id, bike, k) => toFloor(id, bike, k, pt(k.barCenterX, k.barTopY), k.floorToBar, 'Bar top', ['cockpit'], 20, () => '', { span: 128, sx: .56, sy: .36, name: 'Measure from here', note: 'Top of the bar, beside the stem' }, -1);
+        const floorToHoods = (id, bike, k) => toFloor(id, bike, k, spots(k).hood, k.floorToHoods, 'Hoods pocket', ['cockpit'], 20, () => '', { span: 170, name: 'Measure from here', note: 'Low point of the rubber' }, -1);
+
+        // 7: bottom bracket height
+        function floorToBB(id, bike, k) {
+          const y = k.bbHeight, foot = [0, y], W = 940, y0 = -270;
+          return guide(id, bike, k, {
+            about: `Side view of the crankset with a tape measure from the center of the crank bolt down to the floor, ${mm(y)}`,
+            active: ['crankset'], view: [-440, y0, W, y + 27 * W / 350 - y0], dim: .5,
+            over: (s, close) => ground(-1400, 1600, y, s) + tape(foot, [0, 0], s) + target([0, 0], s) + target(foot, s)
+              + (close ? '' : pill([66 * s, y * .68], mm(y), s) + call([0, 0], 'Bottom bracket center', s, 64)),
+            zooms: [{ at: [0, 0], span: 130, sy: .45, name: 'Measure from here', note: 'Center of the crank bolt' }, { at: foot, span: 150, sy: .72, name: 'Tape end on the floor', note: 'Level floor, tape upright' }]
+          });
+        }
+
+        // 8: along the steerer, from the frame seam to the underside of the stem
+        function seamToStem(id, bike, k) {
+          const a = bike.headTubeAngle * Math.PI / 180, up = [-Math.cos(a), -Math.sin(a)], back = [-Math.sin(a), Math.cos(a)];
+          const seam = pt(k.htTopX, k.htTopY), stem = add(seam, up, k.htSeamToStem), off = 40, W = 470;
+          const A = add(seam, back, off), B = add(stem, back, off), mid = mix(A, B, .5);
+          return guide(id, bike, k, {
+            about: `Close side view of the head tube and stem. The gap from the frame seam to the bottom of the stem, along the steerer, is ${mm(k.htSeamToStem)}`,
+            active: ['cockpit'], view: [seam[0] - 215, Math.min(-k.hoodsY - 60, stem[1] - 95), W, W * .74], fade: true, dim: .62,
+            over: (s, close) => line(add(seam, back, -26), add(A, back, 5 * s), 1.3 * s, CYAN) + line(add(stem, back, -26), add(B, back, 5 * s), 1.3 * s, CYAN)
+              + line(A, B, 3.4 * s, CYAN, 'data-tape=""')
+              + (close ? text(A[0] - 9 * s, A[1] + 13 * s, 11 * s, 'Frame seam', '#dbe4ee', 'end') + text(B[0] - 9 * s, B[1] - 5 * s, 11 * s, 'Stem bottom', '#dbe4ee', 'end')
+                : pill([mid[0] - 62 * s, mid[1] - 34 * s], mm(k.htSeamToStem), s) + line([mid[0] - 34 * s, mid[1] - 20 * s], [mid[0] - 3 * s, mid[1] - 2 * s], s, CYAN)),
+            zooms: [{ at: mix(seam, stem, .5), span: Math.max(190, k.htSeamToStem * 4.2), sx: .62, sy: .5, name: 'Measure along the steerer, not straight up', note: 'Count the bearing cover and every spacer' }]
+          });
+        }
+
+        // 9: tire width, from the sidewall print or across the tire
+        function tireWidth(id, bike, k) {
+          const hub = pt(k.frontHubX, k.hubY), R = k.wheelRadius, w = R - 311, r = 311 + w * .36, at = -52 * Math.PI / 180, W = 800, label = w.toFixed(0) + ' mm';
+          const spot = [hub[0] + Math.cos(at) * (311 + w / 2), hub[1] + Math.sin(at) * (311 + w / 2)];
+          const arc = `<path id="${id}-print" d="M${f(hub[0] - r)} ${f(hub[1])}A${f(r)} ${f(r)} 0 0 1 ${f(hub[0] + r)} ${f(hub[1])}" fill="none"/>`;
+          const print = `<text font-size="${f(Math.max(7, w * .42))}" font-weight="700" fill="#eef2f6" letter-spacing=".6"><textPath href="#${id}-print" startOffset="${f((180 - 52) / 1.8)}%" text-anchor="middle">700 × ${w.toFixed(0)}C</textPath></text>`;
+          // Section through tire and rim. Width is the entered number, the rim is illustrative.
+          const section = s => {
+            const h = w / 2, c = h * .9, y = h + 12 * s, jaw = q => `<path d="M${f(q * h)} ${f(5 * s)}L${f(q * h)} ${f(-y - 8 * s)}L${f(q * (h + 9 * s))} ${f(-y - 8 * s)}L${f(q * (h + 9 * s))} ${f(-6 * s)}Z" fill="#c3ccd6" stroke="${INK}"/>`;
+            return `<path d="M-13 ${f(h - 3)}L-14 ${f(h + 12)}C-13 ${f(h + 34)} -6 ${f(h + 46)} 0 ${f(h + 46)}C6 ${f(h + 46)} 13 ${f(h + 34)} 14 ${f(h + 12)}L13 ${f(h - 3)}L10 ${f(h - 3)}L10 ${f(h + 4)}L-10 ${f(h + 4)}L-10 ${f(h - 3)}Z" fill="#4c5766" stroke="#9aa6b4" stroke-width="1"/><path d="M-9 ${f(h + 9)}C-9 ${f(h + 30)} -4 ${f(h + 41)} 0 ${f(h + 41)}C4 ${f(h + 41)} 9 ${f(h + 30)} 9 ${f(h + 9)}Z" fill="#15181c"/>`
+              + `<path d="M-10 ${f(h + 2)}C${f(-h * 1.02)} ${f(c * .55)} ${f(-h)} ${f(-h * .1)} ${f(-h)} 0C${f(-h)} ${f(-h * .62)} ${f(-h * .5)} ${f(-h)} 0 ${f(-h)}C${f(h * .5)} ${f(-h)} ${f(h)} ${f(-h * .62)} ${f(h)} 0C${f(h)} ${f(-h * .1)} ${f(h * 1.02)} ${f(c * .55)} 10 ${f(h + 2)}Z" fill="#5a626d" stroke="#aeb7c2" stroke-width=".8"/><ellipse cx="0" cy="${f(h * .08)}" rx="${f(h - 2.6)}" ry="${f(h - 4)}" fill="#15181c"/>`
+              + jaw(-1) + jaw(1) + `<rect x="${f(-h - 14 * s)}" y="${f(-y - 16 * s)}" width="${f(w + 28 * s)}" height="${f(10 * s)}" rx="${f(s)}" fill="#dfe5eb" stroke="${INK}"/>`
+              + line([-h, 0], [h, 0], 2.4 * s, CYAN, 'data-tape=""') + [-1, 1].map(q => line([q * h, -6 * s], [q * h, 6 * s], 1.8 * s, CYAN)).join('');
+          };
+          return guide(id, bike, k, {
+            about: `Front wheel with the tire size printed on the sidewall, and a cut through the tire with calipers across its widest part, ${label}`,
+            active: ['wheels', 'fork'], view: [hub[0] - 400, hub[1] - R - 100, W, 460], fade: true,
+            over: (s, close) => arc + print + (close ? '' : `<circle cx="${f(spot[0])}" cy="${f(spot[1])}" r="${f(24 * s)}" fill="none" stroke="${CYAN}" stroke-width="${f(1.7 * s)}"/>` + text(spot[0] + 8 * s, spot[1] - 30 * s, 12.5 * s, 'Printed size', '#dbe4ee') + pill([hub[0], hub[1] - 60 * s], label, s)),
+            zooms: [{ at: spot, span: 120, sy: .5, name: 'Read the printed size', note: 'The second number is the width' }, { at: [0, 0], span: Math.max(135, w * 4), sy: .55, body: section, name: 'Or measure across', note: 'Widest part of the tire' }]
+          });
+        }
+        return { noseToBar, noseToHoods, noseBehindBB, floorToSaddle, floorToBar, floorToHoods, floorToBB, seamToStem, tireWidth };
       })();
 
       // ============================================================
@@ -2752,55 +2859,63 @@
           key: 'noseToBar', num: 1, title: 'Saddle Nose to Bar Center',
           pred: k => k.noseToBarCenter.toFixed(1) + ' mm',
           // Drawn from Bike A's numbers. `svg` is the plain fallback when they cannot be drawn.
-          art: (bike, k) => BikeArt.noseToBar('guide-art', bike, k),
+          art: BikeArt.noseToBar,
           desc: 'Hook your tape measure on the very tip of the saddle nose and pull straight to the center of the handlebar tops right beside the stem clamp.',
           svg: `<svg viewBox="0 0 320 120" width="100%"><rect width="320" height="120" fill="#070d19"/><line x1="40" y1="60" x2="110" y2="60" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><circle cx="260" cy="70" r="10" fill="none" stroke="#94a3b8" stroke-width="3"/><line x1="110" y1="60" x2="260" y2="70" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="5,3"/><circle cx="110" cy="60" r="4" fill="#38bdf8"/><circle cx="260" cy="70" r="4" fill="#38bdf8"/><text x="150" y="52" fill="#38bdf8" font-size="11" font-family="monospace">Direct Tape</text></svg>`
         },
         {
           key: 'noseToHoods', num: 2, title: 'Saddle Nose to Hoods Pocket',
           pred: k => k.noseToHoods.toFixed(1) + ' mm',
+          art: BikeArt.noseToHoods,
           desc: 'Measure straight from the tip of the saddle nose to the low thumb-web pocket of the shifter hood rubber. Captures real-world shifter clamp placement.',
           svg: `<svg viewBox="0 0 320 120" width="100%"><rect width="320" height="120" fill="#070d19"/><line x1="30" y1="60" x2="95" y2="60" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><path d="M 220 70 L 265 65 L 275 45" fill="none" stroke="#94a3b8" stroke-width="4"/><line x1="95" y1="60" x2="265" y2="65" stroke="#10b981" stroke-width="2.5" stroke-dasharray="5,3"/><circle cx="265" cy="65" r="5" fill="#10b981"/><text x="145" y="48" fill="#10b981" font-size="11" font-family="monospace">To Hood Pocket</text></svg>`
         },
         {
           key: 'noseBehindBB', num: 3, title: 'Saddle Nose Behind BB (Plumb Line)',
           pred: k => k.saddleNoseBehindBB.toFixed(1) + ' mm',
+          art: BikeArt.noseBehindBB,
           desc: 'Hang a weighted string (plumb line) from the tip of the saddle nose down past the crankset. Measure the horizontal distance from the BB spindle center back to the string.',
           svg: `<svg viewBox="0 0 320 120" width="100%"><rect width="320" height="120" fill="#070d19"/><line x1="70" y1="25" x2="145" y2="25" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><line x1="145" y1="25" x2="145" y2="105" stroke="#f59e0b" stroke-width="2" stroke-dasharray="4,3"/><circle cx="195" cy="90" r="10" fill="none" stroke="#94a3b8" stroke-width="3"/><line x1="145" y1="90" x2="195" y2="90" stroke="#38bdf8" stroke-width="2.5"/><text x="150" y="82" fill="#38bdf8" font-size="11" font-family="monospace">Setback</text></svg>`
         },
         {
           key: 'floorToSaddle', num: 4, title: 'Floor to Saddle Top',
           pred: k => k.floorToSaddle.toFixed(1) + ' mm',
+          art: BikeArt.floorToSaddle,
           desc: 'With tires at riding pressure on a level floor, lay a flat book or carpenter level across the middle of the saddle and measure straight down to the floor.',
           svg: `<svg viewBox="0 0 320 120" width="100%"><rect width="320" height="120" fill="#070d19"/><line x1="20" y1="105" x2="300" y2="105" stroke="#475569" stroke-width="2"/><line x1="110" y1="30" x2="210" y2="30" stroke="#94a3b8" stroke-width="6" stroke-linecap="round"/><line x1="160" y1="30" x2="160" y2="105" stroke="#38bdf8" stroke-width="2.5"/><text x="170" y="72" fill="#38bdf8" font-size="11" font-family="monospace">Floor → Saddle</text></svg>`
         },
         {
           key: 'floorToBar', num: 5, title: 'Floor to Bar Top',
           pred: k => k.floorToBar.toFixed(1) + ' mm',
+          art: BikeArt.floorToBar,
           desc: 'Measure vertically from the top surface of the handlebar tops (right beside the stem) straight down to the level floor.',
           svg: `<svg viewBox="0 0 320 120" width="100%"><rect width="320" height="120" fill="#070d19"/><line x1="20" y1="105" x2="300" y2="105" stroke="#475569" stroke-width="2"/><circle cx="160" cy="45" r="10" fill="none" stroke="#94a3b8" stroke-width="3"/><line x1="160" y1="35" x2="160" y2="105" stroke="#10b981" stroke-width="2.5"/><text x="174" y="75" fill="#10b981" font-size="11" font-family="monospace">Floor → Bar Top</text></svg>`
         },
         {
           key: 'floorToHoods', num: 6, title: 'Floor to Hoods Pocket',
           pred: k => k.floorToHoods.toFixed(1) + ' mm',
+          art: BikeArt.floorToHoods,
           desc: 'Measure straight down from the low point of the shifter hood rest pocket to the level floor.',
           svg: `<svg viewBox="0 0 320 120" width="100%"><rect width="320" height="120" fill="#070d19"/><line x1="20" y1="105" x2="300" y2="105" stroke="#475569" stroke-width="2"/><path d="M 110 48 L 160 44 L 172 24" fill="none" stroke="#94a3b8" stroke-width="4"/><line x1="160" y1="44" x2="160" y2="105" stroke="#38bdf8" stroke-width="2.5"/><text x="172" y="75" fill="#38bdf8" font-size="11" font-family="monospace">Floor → Hoods</text></svg>`
         },
         {
           key: 'floorToBB', num: 7, title: 'Floor to BB Center',
           pred: k => k.bbHeight.toFixed(1) + ' mm',
+          art: BikeArt.floorToBB,
           desc: 'Measure from the exact center of the bottom bracket spindle bolt straight down to the level floor. Removes tire-size height differences.',
           svg: `<svg viewBox="0 0 320 120" width="100%"><rect width="320" height="120" fill="#070d19"/><line x1="20" y1="105" x2="300" y2="105" stroke="#475569" stroke-width="2"/><circle cx="160" cy="58" r="12" fill="none" stroke="#94a3b8" stroke-width="3"/><line x1="160" y1="58" x2="160" y2="105" stroke="#f59e0b" stroke-width="2.5"/><text x="176" y="86" fill="#f59e0b" font-size="11" font-family="monospace">BB Height</text></svg>`
         },
         {
           key: 'htSeamToStem', num: 8, title: 'Head Tube Seam to Stem Bottom',
           pred: k => k.htSeamToStem.toFixed(1) + ' mm',
+          art: BikeArt.seamToStem,
           desc: 'Rest a metric ruler along the steerer angle from the painted frame/headset seam up to the bottom edge of the stem clamp (includes bearing cover + spacers).',
           svg: `<svg viewBox="0 0 320 120" width="100%"><rect width="320" height="120" fill="#070d19"/><line x1="155" y1="100" x2="140" y2="55" stroke="#94a3b8" stroke-width="10"/><line x1="140" y1="55" x2="132" y2="30" stroke="#38bdf8" stroke-width="8"/><line x1="132" y1="30" x2="195" y2="25" stroke="#94a3b8" stroke-width="8"/><text x="165" y="55" fill="#38bdf8" font-size="11" font-family="monospace">Cover + Spacers</text></svg>`
         },
         {
           key: 'tireWidth', num: 9, title: 'Tire Width (mm)',
           pred: k => (k.wheelRadius - 311).toFixed(0) + ' mm',
+          art: BikeArt.tireWidth,
           desc: 'Enter the actual measured or printed tire width in mm (e.g., 28 for 700x28c). Used to calculate true wheel radius, BB height, and mechanical trail.',
           svg: `<svg viewBox="0 0 320 120" width="100%"><rect width="320" height="120" fill="#070d19"/><circle cx="160" cy="60" r="40" fill="none" stroke="#94a3b8" stroke-width="8"/><text x="135" y="64" fill="#38bdf8" font-size="12" font-family="monospace">700x28c</text></svg>`
         }
@@ -2810,7 +2925,7 @@
       function guideDrawing(field, bike, k) {
         if (!field.art) return field.svg;
         try {
-          const svg = field.art(bike, k);
+          const svg = field.art('guide-art', bike, k);
           return svg.includes('NaN') || svg.includes('Infinity') ? field.svg : svg;
         } catch (err) {
           return field.svg;
