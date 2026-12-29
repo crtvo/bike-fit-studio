@@ -269,6 +269,13 @@
     .badge-red { color: var(--red) !important; border-color: rgba(239, 68, 68, 0.4) !important; background: var(--red-bg) !important; }
     .badge-cyan { color: var(--cyan) !important; border-color: var(--cyan-border) !important; background: var(--cyan-bg) !important; }
 
+    .angle-hint { font-size: 11px; line-height: 1.3; color: var(--cyan); }
+    .step-next { display: flex; justify-content: flex-end; margin-top: 14px; }
+    .drop-zone { border: 1.5px dashed var(--border); border-radius: 8px; padding: 12px; background: var(--bg-input); }
+    .drop-zone.dragging { border-color: var(--cyan); background: var(--cyan-bg); }
+    .cut-warning { display: block; margin-top: 3px; font-size: 11px; color: var(--amber); white-space: normal; }
+    .tick { display: none; }
+
     /* 2-Column Bike Setup Grid */
     .bikes-grid {
       display: grid;
@@ -915,6 +922,8 @@
       table.data-table th { background: #f1f5f9 !important; color: #334155 !important; }
       table.data-table td, table.data-table th { border-color: #cbd5e1 !important; color: #0f172a !important; }
       textarea { border: 1px solid #cbd5e1 !important; color: #0f172a !important; background: #fff !important; }
+      .tick { display: inline-block; width: 11px; height: 11px; margin-right: 7px; border: 1.3px solid #334155; border-radius: 2px; vertical-align: -1px; }
+      .cut-warning { color: #92400e !important; }
     }
   </style>
 </head>
@@ -974,6 +983,7 @@
         <!-- BIKE B -->
         <div class="bike-card bike-b" id="cardBikeB"></div>
       </div>
+      <div class="step-next"><button class="btn btn-solid-emerald" data-next-tab="tab-solver">Next: Solve Transfer &amp; View Overlay →</button></div>
     </section>
 
     <!-- TAB 2: TRANSFER SOLVER & CAD OVERLAY -->
@@ -1066,6 +1076,7 @@
               <button class="btn btn-xs cad-zoom-btn" data-zoom="saddle">Saddle &amp; BB Close-Up</button>
             </div>
           </div>
+          <div id="cadBasis" style="display:none; font-size:12px; color:var(--cyan); margin-bottom:8px;"></div>
           <div class="cad-container" id="cadContainer">
             <svg id="cadSvg" viewBox="-620 -820 1380 960" preserveAspectRatio="xMidYMid meet"></svg>
             <div class="cad-legend">
@@ -1076,6 +1087,7 @@
           </div>
         </div>
       </div>
+      <div class="step-next"><button class="btn btn-solid-emerald" data-next-tab="tab-buildsheet">Next: Workstand Build Sheet →</button></div>
     </section>
 
     <!-- TAB 3: MANUAL GARAGE CALIBRATION -->
@@ -1101,6 +1113,7 @@
 
           <div class="panel-box" style="margin-top:14px;">
             <div class="section-title"><span>Live Reconciliation: Catalog Bike A vs Physical Measured Bike A</span></div>
+            <div id="calibReconNote" style="font-size:12px; color:var(--text-muted); margin-bottom:6px;"></div>
             <div style="overflow-x:auto;">
               <table class="data-table" id="calibReconTable"></table>
             </div>
@@ -1183,8 +1196,8 @@
           <div style="display:flex; gap:8px; align-items:center; margin-top:10px; flex-wrap:wrap;">
             <label style="font-size:12px; color:var(--text-muted);">Select Size to Load:</label>
             <select id="spSizeSelect" style="background:var(--bg-input); color:var(--text-main); border:1px solid var(--border); padding:5px 10px; border-radius:6px;"></select>
-            <button class="btn btn-solid-emerald" id="btnSpApply">Apply Selected Size</button>
-            <button class="btn btn-cyan" id="btnSpSaveLib">Save Frame Family to Local Library</button>
+            <button class="btn btn-solid-emerald" id="btnSpSaveLib">Save Family &amp; Load Size</button>
+            <button class="btn" id="btnSpApply" title="Loads this size without saving the other sizes">Apply Size Only</button>
           </div>
         </div>
       </div>
@@ -1222,9 +1235,10 @@
         </div>
 
         <div id="aiTabByok" style="display:none;">
-          <div class="field" style="margin-bottom:8px;">
+          <div class="field drop-zone" id="aiDropZone" style="margin-bottom:8px;">
             <label for="byokFileInput">Geometry Chart Image / Screenshot</label>
             <input type="file" id="byokFileInput" accept="image/*" />
+            <span style="font-size:12px; color:var(--text-main);">Choose a file, drag an image here, or paste a screenshot with Ctrl+V.</span>
             <span id="aiFileInfo" style="font-size:11px; color:var(--text-muted);">Images are shrunk in your browser before upload. For a PDF, take a screenshot of the geometry table.</span>
           </div>
           <div class="field" style="margin-bottom:8px;">
@@ -2150,7 +2164,7 @@
             <select data-side="${side}" class="lib-picker">${frameOptions}</select>
             <button class="btn btn-xs btn-cyan" data-open-sp="${side}">Smart Paste</button>
             <button class="btn btn-xs btn-emerald" data-open-ai="${side}">AI / Image</button>
-            <button class="btn btn-xs" data-open-bgc="${side}">JSON / URL</button>
+            <button class="btn btn-xs" data-open-bgc="${side}">BGC JSON</button>
           </div>
 
           ${screenerHtml}
@@ -2171,7 +2185,7 @@
               <div class="field"><label>Top Cap (mm)</label><input type="number" step="1" data-side="${side}" data-field="headsetTopStack" value="${bike.headsetTopStack}" ${fixedByBar} /></div>
               <div class="field"><label>Spacers (mm)</label><input type="number" step="1" data-side="${side}" data-field="headsetSpacersStack" value="${bike.headsetSpacersStack}" /></div>
               <div class="field"><label>Stem Len (mm)</label><input type="number" step="5" data-side="${side}" data-field="stemLength" value="${bike.stemLength}" /></div>
-              <div class="field"><label>Stem Angle (+dn)</label><input type="number" step="1" data-side="${side}" data-field="stemAngle" value="${bike.stemAngle}" ${fixedByBar} /></div>
+              <div class="field"><label>Stem Angle (+dn)</label><input type="number" step="1" data-side="${side}" data-field="stemAngle" value="${bike.stemAngle}" ${fixedByBar} /><span class="angle-hint">${stemAngleHint(bike)}</span></div>
               <div class="field"><label>Bar Reach (mm)</label><input type="number" step="0.5" data-side="${side}" data-field="barReach" value="${bike.barReach}" /></div>
               <div class="field" style="grid-column: span 2;"><label>Shifter Preset</label><select data-side="${side}" data-field="shifterPreset">${shifterOpts}</select></div>
               <div class="field"><label>Hood Reach</label><input type="number" step="0.5" data-side="${side}" data-field="shifterHoodReach" value="${bike.shifterHoodReach}" /></div>
@@ -2246,13 +2260,13 @@
           { lbl: 'ΔSaddle H', val: profile.bikeB.saddleHeight - tA.targetSaddleHeight },
           { lbl: 'ΔSetback', val: kB.saddleNoseBehindBB - tA.matchNoseBehindBB },
           { lbl: 'ΔDrop', val: kB.drop - tA.drop },
-          { lbl: 'ΔTrail', val: kB.trail - tA.trail }
+          { lbl: 'ΔTrail', val: kB.trail - tA.trail, info: true }
         ];
 
         document.getElementById('deltaPills').innerHTML =
           (tA.isPhysical ? `<span class="delta-pill badge-cyan"><strong>Physical A Active</strong></span>` : '') +
           items.map(it => `
-            <span class="delta-pill ${deltaBadgeClass(Math.abs(it.val))}">
+            <span class="delta-pill ${it.info ? '' : deltaBadgeClass(Math.abs(it.val))}"${it.info ? ' title="Affects steering feel, not fit"' : ''}>
               <span class="lbl">${it.lbl}</span>
               <span class="val">${fmtSign(it.val, 1)} mm</span>
             </span>
@@ -2284,6 +2298,13 @@
       function stemAngleLabel(bike, angle) {
         if (chartedBarPosition(bike)) return 'one-piece bar';
         return angle === 0 ? '0°' : angle > 0 ? `-${angle}°` : `+${Math.abs(angle)}°`;
+      }
+
+      // The typed angle in shop notation, so a wrong sign is easy to spot. The number itself keeps BikeGeoCalc's sign.
+      function stemAngleHint(bike) {
+        if (chartedBarPosition(bike)) return 'Set by the bar';
+        const a = bike.stemAngle;
+        return `${stemAngleLabel(bike, a)}, ${a === 0 ? 'square to steerer' : a > 0 ? 'points down' : 'points up'}`;
       }
 
       function runSolver() {
@@ -2431,7 +2452,7 @@
           const lo = Math.min, hi = Math.max;
           const hoods = plainDiff('Hoods', kB.hoodsX - kA.hoodsX, 'farther forward', 'farther back');
           const bar = plainDiff('Bar', kB.barTopY - kA.barTopY, 'higher', 'lower');
-          const nose = plainDiff('Saddle nose', kB.saddleNoseBehindBB - kA.saddleNoseBehindBB, 'farther back', 'farther forward');
+          const nose = plainDiff('Saddle center', kA.saddleCenterX - kB.saddleCenterX, 'farther back', 'farther forward');
           const top = -hi(kA.saddleTopY, kB.saddleTopY, kA.hoodsY + 46, kB.hoodsY + 46) - 8;
           // What must be in view: left, top, right, bottom (mm, Y down)
           let area, texts;
@@ -2468,13 +2489,25 @@
         }
       }
 
+      // Bike A is drawn where the solver aims: at the tape readings when they are in use, and with the
+      // saddle moved for crank length. The labels then agree with the delta strip and the build sheet.
       function renderCadOverlay() {
         const profile = getActiveProfile();
-        const kA = computeKinematics(profile.bikeA);
+        const tA = getTargetKinematics(profile);
+        const bikeA = { ...profile.bikeA, saddleHeight: tA.targetSaddleHeight };
+        const kA = { ...tA, saddleClampX: computeKinematics(bikeA).saddleClampX };
         const kB = computeKinematics(profile.bikeB);
+        kB.hoodsX += tA.hoodOffset;
         const svg = document.getElementById('cadSvg');
 
-        if (drawArtOverlay(svg, profile.bikeA, kA, profile.bikeB, kB)) return;
+        const basis = [];
+        if (tA.isPhysical) basis.push('Bike A is drawn at your tape measurements.');
+        if (tA.crankCompDelta) basis.push(`Bike A's saddle is drawn ${Math.abs(tA.crankCompDelta)} mm ${tA.crankCompDelta > 0 ? 'higher' : 'lower'} to allow for Bike B's crank length.`);
+        const basisEl = document.getElementById('cadBasis');
+        basisEl.textContent = basis.join(' ');
+        basisEl.style.display = basis.length ? 'block' : 'none';
+
+        if (drawArtOverlay(svg, bikeA, kA, profile.bikeB, kB)) return;
 
         // Plain line drawing, for bikes whose numbers cannot be drawn in detail.
         // Coordinate transform: BikeGeoCalc Y is UP; SVG Y is DOWN => svgY = -Y
@@ -2512,7 +2545,7 @@
 
         const dBarY = kB.barTopY - kA.barTopY;
         const dHoodX = kB.hoodsX - kA.hoodsX;
-        const dSet = kB.saddleNoseBehindBB - kA.saddleNoseBehindBB;
+        const dSet = kA.saddleCenterX - kB.saddleCenterX;
 
         svg.innerHTML = `
           <!-- Grid Axes at BB (0,0) -->
@@ -3035,7 +3068,6 @@
       function renderCalibrationTab() {
         const profile = getActiveProfile();
         const catA = computeKinematics(profile.bikeA);
-        const effA = getTargetKinematics(profile);
         document.getElementById('chkUsePhysicalA').checked = !!profile.usePhysicalA;
 
         const rowsHtml = CALIB_FIELDS.map((f, idx) => {
@@ -3068,24 +3100,36 @@
         document.getElementById('guideDesc').textContent = g.desc;
         document.getElementById('guideCatalogPred').textContent = g.pred(catA);
 
-        // Reconciliation Table
-        const reconRows = [
-          ['Bar Top Height (Y)', catA.barTopY, effA.barTopY],
-          ['Bar Center Reach (X)', catA.barCenterX, effA.barCenterX],
-          ['Hoods Reach (X)', catA.hoodsX, effA.hoodsX],
-          ['Saddle Top Height (Y)', catA.saddleTopY, effA.saddleTopY],
-          ['Saddle Nose Behind BB', catA.saddleNoseBehindBB, effA.saddleNoseBehindBB],
-          ['True Saddle-to-Bar Drop', catA.drop, effA.drop]
+        renderReconTable();
+      }
+
+      // Catalog Bike A against the tape readings, shown whether or not the readings are in use yet.
+      function renderReconTable() {
+        const profile = getActiveProfile();
+        const p = profile.physicalA;
+        const cat = computeKinematics(profile.bikeA);
+        const tape = getTargetKinematics({ ...profile, usePhysicalA: true, crankComp: false });
+        const has = key => !isNaN(parseFloat(p[key]));
+        const rows = [
+          ['Bar Top Height (Y)', 'barTopY', has('floorToBar')],
+          ['Bar Center Reach (X)', 'barCenterX', has('noseToBar')],
+          ['Hoods Reach (X)', 'hoodsX', has('noseToHoods')],
+          ['Saddle Top Height (Y)', 'saddleTopY', has('floorToSaddle')],
+          ['Saddle Nose Behind BB', 'saddleNoseBehindBB', has('noseBehindBB')],
+          ['True Saddle-to-Bar Drop', 'drop', has('floorToBar') || has('floorToSaddle')]
         ];
+        document.getElementById('calibReconNote').textContent = !rows.some(r => r[2]) ? 'Enter a measurement above to compare it with the catalog.'
+          : profile.usePhysicalA ? 'These measurements are in use.'
+          : 'Preview only. Tick "Use Physical Tape-Measure Baseline" at the top to use these measurements.';
         document.getElementById('calibReconTable').innerHTML = `
-          <thead><tr><th>Contact Point (BB = 0,0)</th><th class="num">Catalog A</th><th class="num">Active Target</th><th class="num">Δ Diff</th></tr></thead>
+          <thead><tr><th>Contact Point (BB = 0,0)</th><th class="num">Catalog A</th><th class="num">Measured</th><th class="num">Δ Diff</th></tr></thead>
           <tbody>
-            ${reconRows.map(([lbl, c, e]) => `
+            ${rows.map(([lbl, k, measured]) => `
               <tr>
                 <td>${lbl}</td>
-                <td class="num">${c.toFixed(1)} mm</td>
-                <td class="num" style="color:var(--cyan); font-weight:700;">${e.toFixed(1)} mm</td>
-                <td class="num">${fmtSign(e - c)} mm</td>
+                <td class="num">${cat[k].toFixed(1)} mm</td>
+                <td class="num" style="color:var(--cyan); font-weight:700;">${measured ? tape[k].toFixed(1) + ' mm' : '—'}</td>
+                <td class="num">${measured ? fmtSign(tape[k] - cat[k]) + ' mm' : '—'}</td>
               </tr>
             `).join('')}
           </tbody>
@@ -3102,7 +3146,11 @@
         const bB = profile.bikeB;
         const kB = computeKinematics(bB);
         const stdAngleB = stemAngleLabel(bB, bB.stemAngle);
-        const steererCutLen = bB.headsetTopStack + bB.headsetSpacersStack + bB.stemStack - 3;
+        const steererCutLen = bB.headsetTopStack + bB.headsetSpacersStack + bB.stemStack - (bB.recessedPocketDepth || 0) - 3;
+        const cutWarning = (bB.onePieceBar || bB.recessedPocketDepth > 0
+          ? "Check this against the bar maker's drawing before cutting. "
+          : 'Check this on the bike before cutting. ')
+          + `It only allows for the ${bB.headsetSpacersStack} mm of spacers entered now. Test-build with the steerer uncut first.`;
 
         const auditRows = [
           ['Bar Top Height (above BB)', tA.barTopY, kB.barTopY],
@@ -3111,7 +3159,7 @@
           ['Saddle Height (BB to Top)', tA.targetSaddleHeight, bB.saddleHeight],
           ['Saddle Nose Behind BB', tA.matchNoseBehindBB, kB.saddleNoseBehindBB],
           ['Saddle-to-Bar Drop', tA.drop, kB.drop],
-          ['Mechanical Trail', tA.trail, kB.trail]
+          ['Mechanical Trail (steering feel, not fit)', tA.trail, kB.trail, true]
         ];
 
         document.getElementById('buildSheetContent').innerHTML = `
@@ -3135,14 +3183,14 @@
               <div class="section-title"><span>Parts &amp; Cockpit Build Checklist (Bike B)</span></div>
               <table class="data-table">
                 <tbody>
-                  <tr><td>Frame &amp; Size</td><td class="num"><strong>${escapeHtml(bB.name)} ${bB.sizeLabel ? `(${escapeHtml(bB.sizeLabel)})` : ''}</strong></td></tr>
-                  <tr><td>Headset Cover + Spacers</td><td class="num"><strong>${bB.headsetTopStack} mm + ${bB.headsetSpacersStack} mm</strong></td></tr>
-                  <tr><td>Stem Length / Angle</td><td class="num"><strong>${bB.stemLength} mm (${stdAngleB})</strong></td></tr>
-                  <tr><td>Handlebar Reach / Sweep</td><td class="num"><strong>${bB.barReach} mm / +${bB.barSweepRise} mm</strong></td></tr>
-                  <tr><td>Shifters</td><td class="num"><strong>${escapeHtml(bB.shifterPreset)}</strong></td></tr>
-                  <tr><td>Seatpost Setback / Rail Slide</td><td class="num"><strong>${bB.seatpostSetback} mm / ${fmtSign(bB.railSlideOffset, 0)} mm</strong></td></tr>
-                  <tr><td>Crank Length / Tire</td><td class="num"><strong>${bB.crankLength} mm / ${bB.tireWidthMm}c</strong></td></tr>
-                  <tr><td>Recommended Steerer Cut (above HT)</td><td class="num"><strong style="color:var(--emerald);">${steererCutLen.toFixed(0)} mm</strong></td></tr>
+                  <tr><td><span class="tick"></span>Frame &amp; Size</td><td class="num"><strong>${escapeHtml(bB.name)} ${bB.sizeLabel ? `(${escapeHtml(bB.sizeLabel)})` : ''}</strong></td></tr>
+                  <tr><td><span class="tick"></span>Headset Cover + Spacers</td><td class="num"><strong>${bB.headsetTopStack} mm + ${bB.headsetSpacersStack} mm</strong></td></tr>
+                  <tr><td><span class="tick"></span>Stem Length / Angle</td><td class="num"><strong>${bB.stemLength} mm (${stdAngleB})</strong></td></tr>
+                  <tr><td><span class="tick"></span>Handlebar Reach / Sweep</td><td class="num"><strong>${bB.barReach} mm / +${bB.barSweepRise} mm</strong></td></tr>
+                  <tr><td><span class="tick"></span>Shifters</td><td class="num"><strong>${escapeHtml(bB.shifterPreset)}</strong></td></tr>
+                  <tr><td><span class="tick"></span>Seatpost Setback / Rail Slide</td><td class="num"><strong>${bB.seatpostSetback} mm / ${fmtSign(bB.railSlideOffset, 0)} mm</strong></td></tr>
+                  <tr><td><span class="tick"></span>Crank Length / Tire</td><td class="num"><strong>${bB.crankLength} mm / ${bB.tireWidthMm}c</strong></td></tr>
+                  <tr><td><span class="tick"></span>Estimated Steerer Cut (above HT)<span class="cut-warning">⚠ ${cutWarning}</span></td><td class="num"><strong style="color:var(--amber);">${steererCutLen.toFixed(0)} mm</strong></td></tr>
                 </tbody>
               </table>
             </div>
@@ -3151,14 +3199,14 @@
               <div class="section-title"><span>Workstand Tape-Measure Targets (Bike B)</span></div>
               <table class="data-table">
                 <tbody>
-                  <tr><td>BB Center to Saddle Top</td><td class="num"><strong>${bB.saddleHeight.toFixed(1)} mm</strong></td></tr>
-                  <tr><td>Plumb-Line Saddle Nose Behind BB</td><td class="num"><strong>${kB.saddleNoseBehindBB.toFixed(1)} mm</strong></td></tr>
-                  <tr><td>Floor to Saddle Top</td><td class="num"><strong>${kB.floorToSaddle.toFixed(1)} mm</strong></td></tr>
-                  <tr><td>Floor to Bar Top</td><td class="num"><strong>${kB.floorToBar.toFixed(1)} mm</strong></td></tr>
-                  <tr><td>Floor to Hoods Pocket</td><td class="num"><strong>${kB.floorToHoods.toFixed(1)} mm</strong></td></tr>
-                  <tr><td>Saddle Nose to Bar Center</td><td class="num"><strong>${kB.noseToBarCenter.toFixed(1)} mm</strong></td></tr>
-                  <tr><td>Saddle Nose to Hoods Pocket</td><td class="num"><strong>${Math.hypot(kB.hoodsX + tA.hoodOffset - kB.saddleNoseX, kB.hoodsY - kB.saddleTopY).toFixed(1)} mm</strong></td></tr>
-                  <tr><td>Head Tube Seam to Stem Bottom</td><td class="num"><strong>${kB.htSeamToStem.toFixed(1)} mm</strong></td></tr>
+                  <tr><td><span class="tick"></span>BB Center to Saddle Top</td><td class="num"><strong>${bB.saddleHeight.toFixed(1)} mm</strong></td></tr>
+                  <tr><td><span class="tick"></span>Plumb-Line Saddle Nose Behind BB</td><td class="num"><strong>${kB.saddleNoseBehindBB.toFixed(1)} mm</strong></td></tr>
+                  <tr><td><span class="tick"></span>Floor to Saddle Top</td><td class="num"><strong>${kB.floorToSaddle.toFixed(1)} mm</strong></td></tr>
+                  <tr><td><span class="tick"></span>Floor to Bar Top</td><td class="num"><strong>${kB.floorToBar.toFixed(1)} mm</strong></td></tr>
+                  <tr><td><span class="tick"></span>Floor to Hoods Pocket</td><td class="num"><strong>${kB.floorToHoods.toFixed(1)} mm</strong></td></tr>
+                  <tr><td><span class="tick"></span>Saddle Nose to Bar Center</td><td class="num"><strong>${kB.noseToBarCenter.toFixed(1)} mm</strong></td></tr>
+                  <tr><td><span class="tick"></span>Saddle Nose to Hoods Pocket</td><td class="num"><strong>${Math.hypot(kB.hoodsX + tA.hoodOffset - kB.saddleNoseX, kB.hoodsY - kB.saddleTopY).toFixed(1)} mm</strong></td></tr>
+                  <tr><td><span class="tick"></span>Head Tube Seam to Stem Bottom</td><td class="num"><strong>${kB.htSeamToStem.toFixed(1)} mm</strong></td></tr>
                 </tbody>
               </table>
             </div>
@@ -3169,9 +3217,9 @@
             <table class="data-table">
               <thead><tr><th>Metric</th><th class="num">Bike A Target</th><th class="num">Bike B Result</th><th class="num">Δ Delta</th></tr></thead>
               <tbody>
-                ${auditRows.map(([lbl, a, b]) => {
+                ${auditRows.map(([lbl, a, b, info]) => {
                   const d = b - a;
-                  return `<tr><td>${lbl}</td><td class="num">${a.toFixed(1)} mm</td><td class="num">${b.toFixed(1)} mm</td><td class="num"><span class="${deltaBadgeClass(Math.abs(d))}" style="padding:2px 6px; border-radius:4px;">${fmtSign(d)} mm</span></td></tr>`;
+                  return `<tr><td>${lbl}</td><td class="num">${a.toFixed(1)} mm</td><td class="num">${b.toFixed(1)} mm</td><td class="num"><span class="${info ? '' : deltaBadgeClass(Math.abs(d))}" style="padding:2px 6px; border-radius:4px;">${fmtSign(d)} mm</span></td></tr>`;
                 }).join('')}
               </tbody>
             </table>
@@ -3493,11 +3541,46 @@
         promptCallback = null;
       });
 
+      // Data-losing buttons need a second tap within 4 seconds. `key` names what would be lost, so
+      // choosing something else in between starts over. A fast double tap does not count as confirming.
+      function confirmTap(btn, key, action) {
+        const armed = btn.armed;
+        if (armed && armed.key === key) {
+          if (Date.now() - armed.at < 350) return;
+          armed.reset();
+          action();
+          return;
+        }
+        if (armed) armed.reset();
+        const label = btn.innerHTML;
+        const timer = setTimeout(() => btn.armed.reset(), 4000);
+        btn.armed = { key, at: Date.now(), reset() { clearTimeout(timer); btn.innerHTML = label; btn.armed = null; } };
+        btn.textContent = 'Confirm?';
+      }
+
       // Modal close buttons
       document.querySelectorAll('[data-close-modal]').forEach(btn => {
         btn.addEventListener('click', () => {
           document.getElementById(btn.getAttribute('data-close-modal')).classList.remove('open');
         });
+      });
+
+      // Escape or a click beside the window closes it. Extracted sizes still under review stay open on a stray click.
+      document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        document.querySelectorAll('.modal-backdrop.open').forEach(m => m.classList.remove('open'));
+      });
+      let pressedOn = null;
+      document.addEventListener('pointerdown', e => { pressedOn = e.target; });
+      document.querySelectorAll('.modal-backdrop').forEach(m => {
+        m.addEventListener('click', e => {
+          if (e.target !== m || pressedOn !== m) return;
+          if (m.id === 'modalAiImport' && document.getElementById('aiReviewArea').style.display !== 'none') return;
+          m.classList.remove('open');
+        });
+      });
+      document.getElementById('promptModalInput').addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); document.getElementById('promptModalConfirm').click(); }
       });
 
       // Main Tabs
@@ -3509,6 +3592,13 @@
           document.getElementById(btn.dataset.tab).classList.add('active');
           if (btn.dataset.tab === 'tab-solver') { runSolver(); renderCadOverlay(); }
           if (btn.dataset.tab === 'tab-buildsheet') renderBuildSheet();
+        });
+      });
+
+      document.querySelectorAll('[data-next-tab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelector(`.tab-btn[data-tab="${btn.dataset.nextTab}"]`).click();
+          window.scrollTo(0, 0);
         });
       });
 
@@ -3553,11 +3643,13 @@
           return;
         }
         const cur = getActiveProfile();
-        state.profiles = state.profiles.filter(p => p.id !== cur.id);
-        state.activeProfileId = state.profiles[0].id;
-        saveState();
-        renderAll();
-        showToast(`Deleted profile "${cur.name}"`);
+        confirmTap(document.getElementById('btnDeleteProfile'), cur.id, () => {
+          state.profiles = state.profiles.filter(p => p.id !== cur.id);
+          state.activeProfileId = state.profiles[0].id;
+          saveState();
+          renderAll();
+          showToast(`Deleted profile "${cur.name}"`);
+        });
       });
 
       // Crank Comp Toggles
@@ -3567,6 +3659,7 @@
         renderCrankBanner();
         renderDeltaStrip();
         runSolver();
+        renderCadOverlay();
         renderBuildSheet();
       }
       document.getElementById('chkCrankComp').addEventListener('change', e => toggleCrankComp(e.target.checked));
@@ -3596,6 +3689,7 @@
         // Update mini stats without losing focus
         const k = computeKinematics(bike);
         const card = document.getElementById(side === 'A' ? 'cardBikeA' : 'cardBikeB');
+        card.querySelector('.angle-hint').textContent = stemAngleHint(bike);
         const vals = card.querySelectorAll('.mini-stat .v');
         if (vals.length === 4) {
           vals[0].textContent = k.barTopY.toFixed(1) + ' mm';
@@ -3723,7 +3817,12 @@
       document.getElementById('chkGarageMode').addEventListener('change', e => {
         document.getElementById('calibLayout').classList.toggle('garage-mode', e.target.checked);
       });
-      document.getElementById('btnFillCatalogCalib').addEventListener('click', () => {
+      const hasReadings = () => Object.values(getActiveProfile().physicalA).some(v => v !== '' && v != null);
+      document.getElementById('btnFillCatalogCalib').addEventListener('click', e => {
+        if (hasReadings()) confirmTap(e.currentTarget, getActiveProfile().id, fillCatalogCalib);
+        else fillCatalogCalib();
+      });
+      function fillCatalogCalib() {
         const profile = getActiveProfile();
         const k = computeKinematics(profile.bikeA);
         profile.physicalA = {
@@ -3739,11 +3838,14 @@
         };
         saveState(); renderAll();
         showToast('Pre-filled physical fields from Bike A catalog.');
+      }
+      document.getElementById('btnClearCalib').addEventListener('click', e => {
+        if (hasReadings()) confirmTap(e.currentTarget, getActiveProfile().id, clearCalib);
       });
-      document.getElementById('btnClearCalib').addEventListener('click', () => {
+      function clearCalib() {
         getActiveProfile().physicalA = { noseToBar: '', noseToHoods: '', noseBehindBB: '', floorToSaddle: '', floorToBar: '', floorToHoods: '', floorToBB: '', htSeamToStem: '', tireWidth: '' };
         saveState(); renderAll();
-      });
+      }
       document.getElementById('calibRowsContainer').addEventListener('click', e => {
         const stepBtn = e.target.closest('[data-step-key]');
         if (stepBtn) {
@@ -3766,6 +3868,7 @@
         if (!key) return;
         getActiveProfile().physicalA[key] = e.target.value;
         saveState();
+        renderReconTable();
         renderDeltaStrip();
         runSolver();
         renderBuildSheet();
@@ -3855,6 +3958,36 @@ Use null for any value that is missing or unreadable. Never guess or estimate. G
           document.getElementById('aiTabPrompt').style.display = btn.dataset.aisub === 'prompt' ? 'block' : 'none';
           document.getElementById('aiTabByok').style.display = btn.dataset.aisub === 'byok' ? 'block' : 'none';
         });
+      });
+
+      // Dragged or pasted images go into the file field, so the upload works the same way for all three.
+      function takeImage(files) {
+        const img = [...files].find(f => f.type.startsWith('image/'));
+        if (!img) { showToast('That is not an image. For a PDF, take a screenshot of the geometry table.'); return; }
+        const dt = new DataTransfer();
+        dt.items.add(img);
+        const input = document.getElementById('byokFileInput');
+        input.files = dt.files;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+        document.querySelector('.ai-subtab[data-aisub="byok"]').click();
+        showToast('Image added.');
+      }
+      const aiModal = document.getElementById('modalAiImport');
+      const dropZone = document.getElementById('aiDropZone');
+      const carriesFiles = e => [...e.dataTransfer.types].includes('Files');
+      aiModal.addEventListener('dragover', e => { if (carriesFiles(e)) { e.preventDefault(); dropZone.classList.add('dragging'); } });
+      aiModal.addEventListener('dragleave', e => { if (!aiModal.contains(e.relatedTarget)) dropZone.classList.remove('dragging'); });
+      aiModal.addEventListener('drop', e => {
+        if (!carriesFiles(e)) return;
+        e.preventDefault();
+        dropZone.classList.remove('dragging');
+        takeImage(e.dataTransfer.files);
+      });
+      document.addEventListener('paste', e => {
+        const files = e.clipboardData ? [...e.clipboardData.files] : [];
+        if (!aiModal.classList.contains('open') || !files.some(f => f.type.startsWith('image/'))) return;
+        e.preventDefault();
+        takeImage(files);
       });
 
       document.getElementById('btnCopyAiPrompt').addEventListener('click', () => {
@@ -4085,17 +4218,21 @@ Use null for any value that is missing or unreadable. Never guess or estimate. G
         const restoreIdx = e.target.dataset.restoreSnap;
         const delIdx = e.target.dataset.delSnap;
         if (restoreIdx !== undefined) {
-          const snap = state.snapshots[Number(restoreIdx)];
-          const keptSnaps = state.snapshots;
-          state = JSON.parse(JSON.stringify(snap.data));
-          state.snapshots = keptSnaps;
-          normalizeState(state);
-          saveState(); renderAll();
-          document.getElementById('modalSnapshots').classList.remove('open');
-          showToast(`Rolled back to "${snap.label}"`);
+          confirmTap(e.target, restoreIdx, () => {
+            const snap = state.snapshots[Number(restoreIdx)];
+            const keptSnaps = state.snapshots;
+            state = JSON.parse(JSON.stringify(snap.data));
+            state.snapshots = keptSnaps;
+            normalizeState(state);
+            saveState(); renderAll();
+            document.getElementById('modalSnapshots').classList.remove('open');
+            showToast(`Rolled back to "${snap.label}"`);
+          });
         } else if (delIdx !== undefined) {
-          state.snapshots.splice(Number(delIdx), 1);
-          saveState(); renderSnapshotsTable();
+          confirmTap(e.target, delIdx, () => {
+            state.snapshots.splice(Number(delIdx), 1);
+            saveState(); renderSnapshotsTable();
+          });
         }
       });
 
@@ -4147,8 +4284,11 @@ Use null for any value that is missing or unreadable. Never guess or estimate. G
         } else if (e.target.dataset.libLoadB) {
           if (loadFrame('B', e.target.dataset.libLoadB, null, 'Loaded frame into Bike B')) document.getElementById('modalLibrary').classList.remove('open');
         } else if (e.target.dataset.libDel) {
-          state.customFrames = state.customFrames.filter(f => f.id !== e.target.dataset.libDel);
-          saveState(); renderLibraryTable(); renderAll();
+          const id = e.target.dataset.libDel;
+          confirmTap(e.target, id, () => {
+            state.customFrames = state.customFrames.filter(f => f.id !== id);
+            saveState(); renderLibraryTable(); renderAll();
+          });
         }
       });
       document.getElementById('btnExportFramesDb').addEventListener('click', () => {
