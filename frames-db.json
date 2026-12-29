@@ -23,6 +23,20 @@
     ]
   },
   {
+    "id": "lightcarbon-lcr018d-hbr17",
+    "name": "LightCarbon LCR018-D (HBR17 bar)",
+    "source": "Frame: maker's LCR018-D geometry chart, supplied by the owner. Standover is for 38 mm tires. Bar: maker's HBR17 drawing and specifications (lightcarbon.com)",
+    "defaults": {"headsetTopStack": 10, "headsetSpacersStack": 0, "stemStack": 36.8, "stemLength": 110, "stemAngle": 7, "barReach": 75, "barSweepRise": 8, "seatpostSetback": 5, "shifterPreset": "Shimano 12sp Di2", "onePieceBar": {"stems": [80,90,100,110,120,130], "lengthToRaisedTops": true}},
+    "sizes": [
+      {"size": "470", "stack": 519.6, "reach": 365, "headTubeAngle": 70.9, "seatTubeAngle": 75, "bottomBracketDrop": 78, "chainStayLength": 415, "forkRake": 51, "headTubeLength": 107, "seatTubeCenterToTop": 440, "topTubeHorizontal": 503.9, "frontCenter": 580.9, "wheelBase": 983.3, "standover": 713.5, "forkLength": 378},
+      {"size": "500", "stack": 538.1, "reach": 371, "headTubeAngle": 71.3, "seatTubeAngle": 74.5, "bottomBracketDrop": 78, "chainStayLength": 415, "forkRake": 51, "headTubeLength": 125, "seatTubeCenterToTop": 460, "topTubeHorizontal": 520, "frontCenter": 589.5, "wheelBase": 992, "standover": 740.5, "forkLength": 378},
+      {"size": "520", "stack": 552, "reach": 377, "headTubeAngle": 72, "seatTubeAngle": 74, "bottomBracketDrop": 78, "chainStayLength": 415, "forkRake": 50.57, "headTubeLength": 136.6, "seatTubeCenterToTop": 480, "topTubeHorizontal": 535, "frontCenter": 589.8, "wheelBase": 992.2, "standover": 758.6, "forkLength": 378},
+      {"size": "540", "stack": 569, "reach": 383, "headTubeAngle": 72, "seatTubeAngle": 73.7, "bottomBracketDrop": 76, "chainStayLength": 415, "forkRake": 51, "headTubeLength": 157, "seatTubeCenterToTop": 500, "topTubeHorizontal": 549.7, "frontCenter": 601.6, "wheelBase": 1004.8, "standover": 779.4, "forkLength": 378},
+      {"size": "560", "stack": 586.8, "reach": 389, "headTubeAngle": 72.6, "seatTubeAngle": 73.5, "bottomBracketDrop": 76, "chainStayLength": 415, "forkRake": 47, "headTubeLength": 172, "seatTubeCenterToTop": 518, "topTubeHorizontal": 563.1, "frontCenter": 603.1, "wheelBase": 1006.3, "standover": 797, "forkLength": 378},
+      {"size": "580", "stack": 605.8, "reach": 396, "headTubeAngle": 72.6, "seatTubeAngle": 73.2, "bottomBracketDrop": 74, "chainStayLength": 415, "forkRake": 47, "headTubeLength": 194, "seatTubeCenterToTop": 530, "topTubeHorizontal": 579.2, "frontCenter": 616.4, "wheelBase": 1020.3, "standover": 812.5, "forkLength": 378}
+    ]
+  },
+  {
     "id": "trek-madone-slr-g6",
     "name": "Trek Madone SLR Gen 6 (+ Manta 80x380)",
     "source": "Frame: Trek's geometry chart (trekbikes.com), supplied by the owner. Cockpit: owner's 52 cm bike with a Rolling Stone Manta bar",
@@ -36,6 +50,15 @@
       {"size": "58cm", "stack": 581, "reach": 396, "headTubeAngle": 73.8, "seatTubeAngle": 73, "bottomBracketDrop": 68, "chainStayLength": 411, "forkRake": 40, "headTubeLength": 171, "seatTubeCenterToTop": 553, "topTubeHorizontal": 574, "wheelBase": 992, "standover": 793},
       {"size": "60cm", "stack": 601, "reach": 399, "headTubeAngle": 73.9, "seatTubeAngle": 72.8, "bottomBracketDrop": 68, "chainStayLength": 411, "forkRake": 40, "headTubeLength": 191, "seatTubeCenterToTop": 573, "topTubeHorizontal": 586, "wheelBase": 1001, "standover": 811},
       {"size": "62cm", "stack": 620, "reach": 403, "headTubeAngle": 73.9, "seatTubeAngle": 72.5, "bottomBracketDrop": 68, "chainStayLength": 412, "forkRake": 40, "headTubeLength": 211, "seatTubeCenterToTop": 593, "topTubeHorizontal": 598, "wheelBase": 1010, "standover": 829}
+    ]
+  },
+  {
+    "id": "trek-madone-sl-g6-zero",
+    "name": "Trek Madone SL Gen 6 (ZERO 400x120 bar)",
+    "source": "Frame: Trek's geometry chart (trekbikes.com), supplied by the owner. Bar: seller's ZERO bar sheet, supplied by the owner. Stem angle: owner. Not measured yet: headset cover and stem height (placeholders)",
+    "defaults": {"headsetTopStack": 27, "headsetSpacersStack": 0, "stemStack": 40, "stemLength": 120, "stemAngle": 7, "barReach": 95, "seatpostSetback": 5, "shifterPreset": "Shimano 12sp Di2", "onePieceBar": {"stems": [120]}},
+    "sizes": [
+      {"size": "54cm", "stack": 541, "reach": 386, "headTubeAngle": 73, "seatTubeAngle": 73.7, "bottomBracketDrop": 70, "chainStayLength": 410, "forkRake": 45, "headTubeLength": 131, "seatTubeCenterToTop": 496, "topTubeHorizontal": 543, "wheelBase": 981, "standover": 744}
     ]
   },
   {
