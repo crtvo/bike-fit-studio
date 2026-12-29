@@ -945,7 +945,7 @@
       </div>
 
       <div class="header-controls">
-        <a class="app-link" href="./index.html"><span aria-hidden="true">←</span> Personal CAD Studio</a>
+        <a class="app-link" href="./index.html"><span aria-hidden="true">←</span> <span><span class="wide-only">Personal </span>CAD Studio</span></a>
         <div class="profile-bar">
           <label for="profileSelect">Rider:</label>
           <select id="profileSelect"></select>
@@ -955,6 +955,7 @@
         </div>
         <button class="btn btn-sm" id="btnOpenSnapshots">Snapshots<span class="wide-only"> / Rollback</span></button>
         <button class="btn btn-sm btn-emerald" id="btnOpenLibrary">Library</button>
+        <button class="btn btn-sm btn-cyan" id="btnOpenSync">Sync</button>
       </div>
     </div>
 
@@ -1347,6 +1348,39 @@
     </div>
   </div>
 
+  <!-- MODAL: DEVICE SYNC -->
+  <div class="modal-backdrop" id="modalSync">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Sync Between Your Devices</h2>
+        <button class="btn btn-xs" data-close-modal="modalSync">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="syncOff">
+          <p style="font-size:13px; margin-bottom:8px;"><strong>First device:</strong> turn on sync to get a private code.</p>
+          <button class="btn btn-solid-cyan" id="btnSyncCreate">Turn On Sync</button>
+          <p style="font-size:13px; margin:16px 0 8px; padding-top:14px; border-top:1px solid var(--border);"><strong>Your other devices:</strong> enter the code from the first one. Nothing saved here is lost.</p>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <input type="text" id="syncCodeInput" aria-label="Sync code" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" style="flex:1; min-width:200px; background:var(--bg-input); color:var(--text-main); border:1px solid var(--border); padding:6px 10px; border-radius:6px; font-size:12px; font-family:var(--font-mono);" />
+            <button class="btn btn-cyan" id="btnSyncJoin">Connect</button>
+          </div>
+          <p class="review-note" id="syncOffStatus" role="status"></p>
+        </div>
+        <div id="syncOn">
+          <p style="font-size:13px;">Your sync code:</p>
+          <p id="syncCodeText" style="font-family:var(--font-mono); font-size:16px; font-weight:700; color:var(--cyan); margin:6px 0 10px; overflow-wrap:anywhere; user-select:all; -webkit-user-select:all;"></p>
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button class="btn btn-sm btn-cyan" id="btnSyncCopy">Copy Code</button>
+            <button class="btn btn-sm" id="btnSyncNow">Sync Now</button>
+            <button class="btn btn-sm btn-red" id="btnSyncStop">Stop on This Device</button>
+          </div>
+          <p class="review-note" id="syncStatusText" role="status"></p>
+          <p class="review-note">Keep the code private, and save it somewhere safe. Builds are encrypted with it before they leave this device, so a lost code cannot be recovered. Riders and your own frames sync. Snapshots stay on each device.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: GROWING LOCAL FRAME LIBRARY -->
   <div class="modal-backdrop" id="modalLibrary">
     <div class="modal">
@@ -1404,6 +1438,8 @@
       // Kept out of the state object for the same reason as the Gemini key.
       const PASSCODE_STORAGE = 'bikefit_transfer_passcode';
       const DEG2RAD = Math.PI / 180;
+      // What this tab last read or wrote under STORAGE_KEY, so sync can tell when another tab saved.
+      let lastSavedRaw = null;
 
       // ============================================================
       // 1. PRESETS & BUILT-IN FRAME LIBRARY
@@ -1760,6 +1796,7 @@
       function loadState() {
         try {
           const saved = localStorage.getItem(STORAGE_KEY);
+          lastSavedRaw = saved;
           if (saved) {
             const parsed = JSON.parse(saved);
             if (parsed && Array.isArray(parsed.profiles) && parsed.profiles.length) {
@@ -1830,9 +1867,14 @@
 
       function saveState() {
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          const raw = JSON.stringify(state);
+          localStorage.setItem(STORAGE_KEY, raw);
+          lastSavedRaw = raw;
+          scheduleSync();
+          return true;
         } catch (e) {
           console.warn('localStorage save failed:', e);
+          return false;
         }
       }
 
@@ -3689,6 +3731,7 @@
         const cur = getActiveProfile();
         confirmTap(document.getElementById('btnDeleteProfile'), cur.id, () => {
           state.profiles = state.profiles.filter(p => p.id !== cur.id);
+          markDeleted('rider', cur.id);
           state.activeProfileId = state.profiles[0].id;
           saveState();
           renderAll();
@@ -4345,6 +4388,7 @@ Use null for any value that is missing or unreadable. Never guess or estimate. G
           const id = e.target.dataset.libDel;
           confirmTap(e.target, id, () => {
             state.customFrames = state.customFrames.filter(f => f.id !== id);
+            markDeleted('frame', id);
             saveState(); renderLibraryTable(); renderAll();
           });
         }
@@ -4374,9 +4418,411 @@ Use null for any value that is missing or unreadable. Never guess or estimate. G
         r.readAsText(f);
       });
 
+      // ============================================================
+      // 10. DEVICE SYNC (sync-worker/)
+      // Riders and the user's own frames sync one by one, encrypted here before upload. Snapshots,
+      // settings, the selected rider, the Gemini key and the passcode stay on this device.
+      // When two devices changed the same item, both versions are kept.
+      // ============================================================
+      const SYNC_URL = 'https://bikefit-sync.eliasmslogin.workers.dev';
+      // { code, since, items: { key: { rev, h } | { rev, dead } }, gone: { key: true }, sent: { key: [h] }, lastOk }
+      // `h` is the content last agreed with the server, so a different hash means "changed here".
+      // Kept out of the state object, so the code never reaches exports, snapshots or share links.
+      const SYNC_STORAGE = 'bikefit_transfer_sync';
+      const SYNC_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+      const SYNC_KINDS = { rider: 'profiles', frame: 'customFrames' };
+      let syncStatus = '';
+      let syncRunning = false;
+      let syncAgain = false;
+      let syncTimer = null;
+      let syncKeys = null;
+
+      function getSync() {
+        try {
+          const m = JSON.parse(localStorage.getItem(SYNC_STORAGE));
+          return m && m.code ? { since: 0, items: {}, gone: {}, sent: {}, ...m } : null;
+        } catch (e) { return null; }
+      }
+
+      function setSync(meta) {
+        try {
+          if (meta) localStorage.setItem(SYNC_STORAGE, JSON.stringify(meta));
+          else localStorage.removeItem(SYNC_STORAGE);
+          return true;
+        } catch (e) {
+          console.warn('Sync save failed:', e);
+          return false;
+        }
+      }
+
+      // Same content gives the same text whatever order its fields are in.
+      function canonical(v) {
+        if (Array.isArray(v)) return '[' + v.map(x => canonical(x === undefined ? null : x)).join(',') + ']';
+        if (v && typeof v === 'object') return '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + canonical(v[k])).join(',') + '}';
+        return JSON.stringify(v);
+      }
+
+      // 53-bit hash (cyrb53). It only spots changes; it protects nothing.
+      function contentHash(item) {
+        const s = canonical(cleanImported(item));
+        let a = 0xdeadbeef, b = 0x41c6ce57;
+        for (let i = 0; i < s.length; i++) {
+          const c = s.charCodeAt(i);
+          a = Math.imul(a ^ c, 2654435761);
+          b = Math.imul(b ^ c, 1597334677);
+        }
+        a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+        b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+        return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+      }
+
+      function newSyncCode() {
+        return [...crypto.getRandomValues(new Uint8Array(20))].map(n => SYNC_ALPHABET[n % 32]).join('');
+      }
+      const showSyncCode = code => code.match(/.{4}/g).join('-');
+      // Accepts what people type: any case, spaces or dashes, and O, I or L for 0 and 1.
+      function readSyncCode(text) {
+        const code = String(text).toUpperCase().replace(/O/g, '0').replace(/[IL]/g, '1').replace(/[^0-9A-Z]/g, '');
+        return code.length === 20 && [...code].every(c => SYNC_ALPHABET.includes(c)) ? code : '';
+      }
+
+      const syncDigest = text => crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      const toHex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+      // The code has 100 random bits, so one hash per purpose is enough. The server only ever gets `room`.
+      async function getSyncKeys(code) {
+        if (!syncKeys || syncKeys.code !== code) {
+          syncKeys = {
+            code,
+            room: toHex(await syncDigest('bikefit-sync-room:' + code)),
+            aes: await crypto.subtle.importKey('raw', await syncDigest('bikefit-sync-key:' + code), 'AES-GCM', false, ['encrypt', 'decrypt'])
+          };
+        }
+        return syncKeys;
+      }
+      const syncItemId = async (code, key) => toHex(await syncDigest(`bikefit-sync-item:${code}:${key}`));
+
+      async function encryptItem(keys, id, value) {
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const box = new Uint8Array(await crypto.subtle.encrypt(
+          { name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(id) }, keys.aes, new TextEncoder().encode(JSON.stringify(value))));
+        let bin = '';
+        [...iv, ...box].forEach(b => { bin += String.fromCharCode(b); });
+        return btoa(bin);
+      }
+
+      async function decryptItem(keys, id, data) {
+        const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+        const plain = await crypto.subtle.decrypt(
+          { name: 'AES-GCM', iv: bytes.slice(0, 12), additionalData: new TextEncoder().encode(id) }, keys.aes, bytes.slice(12));
+        return JSON.parse(new TextDecoder().decode(plain));
+      }
+
+      async function postSync(path, body) {
+        let resp;
+        try {
+          resp = await fetch(SYNC_URL + path, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+            signal: AbortSignal.timeout(20000)
+          });
+        } catch (e) { throw new Error('Offline. Changes are saved here and will sync later.'); }
+        const data = await resp.json().catch(() => null);
+        if (!data || !data.ok) throw Object.assign(new Error((data && data.error) || `Sync failed (HTTP ${resp.status}).`), { code: data && data.code });
+        return data;
+      }
+
+      // Every rider and own frame by key, such as "rider:my-builds".
+      function syncItems() {
+        const all = new Map();
+        Object.entries(SYNC_KINDS).forEach(([kind, list]) => state[list].forEach(item => all.set(`${kind}:${item.id}`, { kind, item })));
+        return all;
+      }
+
+      // Deleting is recorded when the button is used. A rider that is merely missing (after a rollback
+      // or an import) is fetched again instead, so neither can delete it from the other devices.
+      function markDeleted(kind, id) {
+        const meta = getSync();
+        if (!meta) return;
+        meta.gone[`${kind}:${id}`] = true;
+        setSync(meta);
+      }
+
+      // True while redrawing the page could interrupt typing or swap the rider under an open window.
+      // A field that is still selected but has not been used for 15 seconds does not count.
+      let lastTouched = 0;
+      ['input', 'keydown', 'pointerdown'].forEach(type => document.addEventListener(type, () => { lastTouched = Date.now(); }, true));
+      function isBusy() {
+        const el = document.activeElement;
+        return !!document.querySelector('.modal-backdrop.open:not(#modalSync)')
+          || (Date.now() - lastTouched < 15000 && !!el && el.matches('input:not([type=checkbox]), textarea, select') && !el.closest('#modalSync'));
+      }
+
+      // Another tab may have saved since this one loaded. Take its data first, or this tab's older copy
+      // would look like fresh edits. Returns false when that has to wait.
+      function adoptOtherTab() {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw || raw === lastSavedRaw) return true;
+        if (isBusy()) return false;
+        const active = state.activeProfileId;
+        state = loadState();
+        if (state.profiles.some(p => p.id === active)) state.activeProfileId = active;
+        renderAll();
+        return true;
+      }
+
+      function isUntouchedDefault(kind, item) {
+        if (kind !== 'rider') return false;
+        const original = createDefaultState().profiles.find(p => p.id === item.id);
+        return !!original && contentHash(normalizeState({ profiles: [original] }).profiles[0]) === contentHash(item);
+      }
+
+      // Merges one item from the server into state and meta. Returns 'changed', 'copied' or ''.
+      function mergeItem(meta, { rev, value }) {
+        const { kind, item } = value;
+        const list = state[SYNC_KINDS[kind]];
+        const key = `${kind}:${item.id}`;
+        const known = meta.items[key];
+        if (known && rev <= known.rev) return '';
+        const at = list.findIndex(x => x.id === item.id);
+        const here = list[at];
+        const editedHere = here && (!known || known.dead || contentHash(here) !== known.h);
+
+        if (value.deleted) {
+          meta.items[key] = { rev, dead: true };
+          delete meta.gone[key];
+          delete meta.sent[key];
+          // An edit beats a deletion, and the last rider always stays. Both go back up as edits.
+          // A new device's untouched sample riders are not edits.
+          const isEdit = editedHere && (known || !isUntouchedDefault(kind, here));
+          if (!here || isEdit || (kind === 'rider' && list.length === 1)) return '';
+          list.splice(at, 1);
+          if (state.activeProfileId === item.id) state.activeProfileId = state.profiles[0].id;
+          return 'changed';
+        }
+
+        const h = contentHash(item);
+        const ownUpload = (meta.sent[key] || []).includes(h);
+        delete meta.sent[key];
+        // Our own upload whose answer never arrived. A deletion made since then still has to go up.
+        if (ownUpload) { meta.items[key] = { rev, h }; return ''; }
+        const fresh = cleanImported(item);
+        if (kind === 'rider') { updateSavedBike(fresh.bikeA); updateSavedBike(fresh.bikeB); }
+        meta.items[key] = { rev, h: contentHash(fresh) };
+        delete meta.gone[key];
+        if (!here) { list.push(fresh); return 'changed'; }
+        if (contentHash(here) === contentHash(fresh)) return '';
+        if (!editedHere || (!known && isUntouchedDefault(kind, here))) { list[at] = fresh; return 'changed'; }
+        if (!known && isUntouchedDefault(kind, fresh)) return '';
+
+        const base = `${here.name} (copy ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })})`;
+        let name = base;
+        for (let n = 2; list.some(x => x.name === name); n++) name = `${base} ${n}`;
+        const copy = { ...here, id: `${kind}-${Date.now()}-${newSyncCode().slice(0, 4).toLowerCase()}`, name };
+        list[at] = fresh;
+        list.push(copy);
+        if (state.activeProfileId === item.id) state.activeProfileId = copy.id;
+        return 'copied';
+      }
+
+      const isSyncValue = v => v && SYNC_KINDS[v.kind] && v.item && typeof v.item.id === 'string'
+        && (v.deleted || (v.kind === 'rider' ? v.item.bikeA && v.item.bikeB : isFrameFamily(v.item)));
+
+      // One request: sends what changed here and merges what changed elsewhere.
+      // Returns 'again' when there is more to do, 'busy' to retry later, or 'done'.
+      async function syncOnce(found) {
+        let meta = getSync();
+        if (!meta) return 'done';
+        const code = meta.code;
+        const keys = await getSyncKeys(code);
+        if (!adoptOtherTab()) return 'busy';
+        meta = getSync();
+        if (!meta || meta.code !== code) return 'done';
+
+        const local = syncItems();
+        Object.keys(meta.items).forEach(key => {
+          if (local.has(key) || meta.gone[key] || meta.items[key].dead) return;
+          delete meta.items[key];
+          meta.since = 0;
+        });
+        const out = [];
+        local.forEach(({ kind, item }, key) => {
+          delete meta.gone[key];
+          const h = contentHash(item);
+          const known = meta.items[key];
+          if (!known || known.dead || known.h !== h) out.push({ key, h, base: known ? known.rev : 0, value: { kind, item } });
+        });
+        Object.keys(meta.gone).forEach(key => {
+          const known = meta.items[key];
+          if (known && !known.dead) {
+            const split = key.indexOf(':');
+            out.push({ key, dead: true, base: known.rev, value: { kind: key.slice(0, split), item: { id: key.slice(split + 1) }, deleted: true } });
+          } else if (!meta.sent[key]) delete meta.gone[key];
+        });
+        const batch = out.slice(0, 20);
+        batch.forEach(o => { if (!o.dead) meta.sent[o.key] = [...new Set([...(meta.sent[o.key] || []), o.h])].slice(-10); });
+        if (!setSync(meta)) throw new Error('This browser is out of storage, so sync is paused.');
+
+        // JSON.stringify happens before the first wait inside encryptItem, so later edits cannot leak in.
+        const changes = await Promise.all(batch.map(async o => {
+          const text = JSON.parse(JSON.stringify(o.value));
+          o.id = await syncItemId(code, o.key);
+          return { id: o.id, base: o.base, data: await encryptItem(keys, o.id, text) };
+        }));
+        const res = await postSync('/api/sync', { room: keys.room, since: meta.since, changes });
+        const incoming = [];
+        for (const row of res.items) {
+          try {
+            const value = await decryptItem(keys, row.id, row.data);
+            if (isSyncValue(value) && await syncItemId(code, `${value.kind}:${value.item.id}`) === row.id) incoming.push({ rev: row.rev, value });
+          } catch (e) { console.warn('Sync skipped an unreadable item:', e); }
+        }
+
+        // From here on nothing waits, so no edit can slip in between.
+        const since = meta.since;
+        meta = getSync();
+        if (!meta || meta.code !== code) return 'done';
+        res.accepted.forEach(({ id, rev }) => {
+          const o = batch.find(x => x.id === id);
+          if (!o) return;
+          meta.items[o.key] = o.dead ? { rev, dead: true } : { rev, h: o.h };
+          if (o.dead) delete meta.gone[o.key];
+          delete meta.sent[o.key];
+        });
+        const news = incoming.filter(({ rev, value }) => {
+          const known = meta.items[`${value.kind}:${value.item.id}`];
+          return !known || rev > known.rev;
+        });
+        if (news.length && (isBusy() || !adoptOtherTab())) { setSync(meta); return 'busy'; }
+
+        // Deletions last, so the new riders are in the list before one is removed.
+        news.sort((a, b) => !!a.value.deleted - !!b.value.deleted);
+        const results = news.map(n => mergeItem(meta, n));
+        meta.since = Math.max(since, res.since);
+        // Deleted here before its upload got through: once everything is pulled, there is nothing to delete.
+        if (!res.more) Object.keys(meta.gone).forEach(key => { if (!meta.items[key]) { delete meta.gone[key]; delete meta.sent[key]; } });
+        meta.lastOk = Date.now();
+        found.changed += results.filter(Boolean).length;
+        found.copied += results.filter(r => r === 'copied').length;
+        if (results.some(Boolean)) {
+          // Save the builds first: if that fails, forget this answer and ask again later.
+          const saved = saveState();
+          renderAll();
+          if (!saved) throw new Error('This browser is out of storage, so sync is paused.');
+        }
+        setSync(meta);
+        if (res.full && res.accepted.length < batch.length && !news.length) throw new Error('The online copy is full. Delete some riders or frames.');
+        return res.more || out.length > batch.length || hasUnsynced() ? 'again' : 'done';
+      }
+
+      function hasUnsynced() {
+        const meta = getSync();
+        if (!meta) return false;
+        const local = syncItems();
+        return Object.keys(meta.gone).length > 0 || [...local].some(([key, { item }]) => {
+          const known = meta.items[key];
+          return !known || known.dead || known.h !== contentHash(item);
+        });
+      }
+
+      async function runSync() {
+        clearTimeout(syncTimer);
+        if (!getSync()) { renderSync(); return; }
+        if (syncRunning) { syncAgain = true; return; }
+        syncRunning = true;
+        syncAgain = false;
+        setSyncStatus('Syncing...');
+        const found = { changed: 0, copied: 0 };
+        try {
+          let result = 'again';
+          // One tab at a time, where the browser supports it.
+          const work = async () => { for (let i = 0; i < 40 && result === 'again'; i++) result = await syncOnce(found); };
+          await (navigator.locks ? navigator.locks.request('bikefit-transfer-sync', work) : work());
+          if (result === 'busy') {
+            setSyncStatus('Updates are waiting until you finish editing.');
+            syncTimer = setTimeout(runSync, 10000);
+          } else setSyncStatus('');
+        } catch (e) {
+          setSyncStatus(e.code === 'NO_ROOM' ? 'The online copy for this code is gone. Your builds are still on this device.' : e.message);
+        } finally {
+          syncRunning = false;
+        }
+        if (found.copied) showToast('Changed on two devices, so both versions were kept. Look for "(copy" in the rider list.');
+        else if (found.changed) showToast('Updated from your other device.');
+        if (syncAgain) scheduleSync();
+      }
+
+      function scheduleSync() {
+        if (!getSync()) return;
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(runSync, 2500);
+      }
+
+      function setSyncStatus(text) { syncStatus = text; renderSync(); }
+
+      function renderSync() {
+        const meta = getSync();
+        document.getElementById('syncOff').style.display = meta ? 'none' : 'block';
+        document.getElementById('syncOn').style.display = meta ? 'block' : 'none';
+        document.getElementById('syncCodeText').textContent = meta ? showSyncCode(meta.code) : '';
+        document.getElementById('syncStatusText').textContent = !meta ? '' : syncStatus
+          || (meta.lastOk ? `Synced ${new Date(meta.lastOk).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : 'Not synced yet.');
+        document.getElementById('btnOpenSync').textContent = !meta ? 'Sync' : syncStatus && syncStatus !== 'Syncing...' ? 'Sync !' : 'Sync ✓';
+      }
+
+      async function startSync(create) {
+        const buttons = ['btnSyncCreate', 'btnSyncJoin'].map(id => document.getElementById(id));
+        const note = document.getElementById('syncOffStatus');
+        const code = create ? newSyncCode() : readSyncCode(document.getElementById('syncCodeInput').value);
+        if (!code) { note.textContent = 'That code is not complete. It has 20 letters and numbers.'; return; }
+        buttons.forEach(b => { b.disabled = true; });
+        note.textContent = 'Connecting...';
+        try {
+          const { room } = await getSyncKeys(code);
+          if (create) await postSync('/api/create', { room });
+          else await postSync('/api/sync', { room, since: 0 });
+          if (!setSync({ code })) throw new Error('This browser is out of storage, so sync cannot start.');
+          note.textContent = '';
+          document.getElementById('syncCodeInput').value = '';
+          renderSync();
+          runSync();
+        } catch (e) {
+          note.textContent = e.code ? e.message : 'Could not reach the sync service. Check your connection and try again.';
+        } finally {
+          buttons.forEach(b => { b.disabled = false; });
+        }
+      }
+
+      document.getElementById('btnOpenSync').addEventListener('click', () => {
+        renderSync();
+        document.getElementById('modalSync').classList.add('open');
+      });
+      document.getElementById('btnSyncCreate').addEventListener('click', () => startSync(true));
+      document.getElementById('btnSyncJoin').addEventListener('click', () => startSync(false));
+      document.getElementById('syncCodeInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); startSync(false); } });
+      document.getElementById('btnSyncNow').addEventListener('click', runSync);
+      document.getElementById('btnSyncCopy').addEventListener('click', () => {
+        const meta = getSync();
+        if (meta) { copyToClipboard(showSyncCode(meta.code)); showToast('Sync code copied. Anyone who has it can see and change your builds.'); }
+      });
+      document.getElementById('btnSyncStop').addEventListener('click', e => {
+        confirmTap(e.currentTarget, 'stop', () => {
+          clearTimeout(syncTimer);
+          setSync(null);
+          setSyncStatus('');
+          showToast('Sync is off on this device. Your builds stay here.');
+        });
+      });
+      document.addEventListener('visibilitychange', runSync);
+      window.addEventListener('online', runSync);
+      window.addEventListener('storage', e => { if (getSync() && e.key === STORAGE_KEY) adoptOtherTab(); if (e.key === SYNC_STORAGE) renderSync(); });
+      setInterval(() => { if (document.visibilityState === 'visible') runSync(); }, 60000);
+
       // Initial Render (also handles a share link opened in a tab that is already on this page)
       openSharedLink();
       loadRepoFrames();
+      renderSync();
+      runSync();
       window.addEventListener('hashchange', () => { if (location.hash.startsWith('#transfer=')) openSharedLink(); });
     })();
   </script>

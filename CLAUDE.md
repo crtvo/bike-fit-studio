@@ -13,6 +13,7 @@ Static bike-fit web apps on GitHub Pages. The repository is **public**.
 - `BikeArt` in `transfer.html` draws the calibration guides (Bike A) and the solver tab's Bike A and Bike B overlay from the bikes' numbers and `computeKinematics`. It only draws: tube shapes, bar drop and similar are illustrative. The overlay takes Bike A from `getTargetKinematics`, so it uses the tape readings and crank compensation and agrees with the delta strip. A guide with an `art` function uses it and falls back to its plain `svg`.
 - `frames-db.json`: frame library shared by both apps. `index.html` lists it under "Add a frame from the library", together with the frames saved in `transfer.html` (it reads that `localStorage` key and never writes it). In `transfer.html` it overrides `BUILTIN_FRAMES` entries with the same id, and the user's own frames override both. When a frame is in both places, change both. Never invent geometry: every entry needs a `source`.
 - `worker/`: Cloudflare Worker for the shared AI importer. It has its own `package.json`; the site itself stays dependency-free. Deploying it is separate from Pages (steps in `README.md`). Secrets `GEMINI_API_KEY` and `FRIEND_PASSCODE` live only in Cloudflare.
+- `sync-worker/`: Cloudflare Worker and D1 database (`bikefit-sync`) behind the Sync button in `transfer.html`. It only stores versioned, encrypted items; all merging is in section 10 of `transfer.html`. Rows are never deleted, because `rev` is also the cursor. A build missing from a device is fetched again: only the Delete buttons delete elsewhere (`markDeleted`), so call that from any new delete action. `index.html` does not sync yet.
 - `tailwind.config.js`: only for regenerating the inlined CSS. After using a Tailwind class in `index.html` that was not there before, run `npx tailwindcss@3.4.17 -c tailwind.config.js -i in.css -o out.css --minify` (`in.css` holds the three `@tailwind` directives; keep both files out of the repo) and replace the contents of that style block.
 - `manifest.json` and `sw.js`: PWA support. Both pages register `sw.js`.
 - `sw.js` is cache-first, except `frames-db.json`, which is network-first: **bump the version in `CACHE_NAME` on every deploy**, and add new pages to `ASSETS`. Keep the `bikefit-cad-studio-` prefix; cleanup only touches caches that have it.
@@ -35,6 +36,7 @@ Static bike-fit web apps on GitHub Pages. The repository is **public**.
 - `bikefit_transfer_studio_v1`: `transfer.html` state
 - `bikefit_transfer_gemini_key`: Gemini API key. Keep it out of the state object, so exports, snapshots and share links cannot contain it.
 - `bikefit_transfer_passcode`: friend passcode for the shared AI importer. Keep it out of the state object for the same reason.
+- `bikefit_transfer_sync`: sync code and what was last synced. Keep it out of the state object for the same reason.
 
 ## Rule 1: back up before every change
 Before editing or pushing to `main`:

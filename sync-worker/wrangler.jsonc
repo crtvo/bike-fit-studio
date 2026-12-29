@@ -1,0 +1,17 @@
+{
+  "name": "bikefit-sync",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "vars": {
+    "ALLOWED_ORIGIN": "https://crtvo.github.io"
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "bikefit-sync", "database_id": "aa0a7956-92e9-401d-adc0-776436fdefb5" }
+  ],
+  "ratelimits": [
+    // Per visitor IP.
+    { "name": "IP_LIMIT", "namespace_id": "4201", "simple": { "limit": 60, "period": 60 } },
+    { "name": "CREATE_LIMIT", "namespace_id": "4202", "simple": { "limit": 3, "period": 60 } }
+  ]
+}
