@@ -1,6 +1,6 @@
 // Bump the version on EVERY deploy: assets are served cache-first, so browsers keep old files until it changes.
 const CACHE_PREFIX = 'bikefit-cad-studio-';
-const CACHE_NAME = CACHE_PREFIX + 'v13';
+const CACHE_NAME = CACHE_PREFIX + 'v14';
 const ASSETS = ['./', './index.html', './transfer.html', './manifest.json', './frames-db.json'];
 const FRAMES_URL = new URL('./frames-db.json', self.location).href;
 
