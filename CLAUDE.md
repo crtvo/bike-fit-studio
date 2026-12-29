@@ -27,6 +27,7 @@ Static bike-fit web apps on GitHub Pages. The repository is **public**.
 - One-piece bar charts often give their angle from level, not from a right angle to the steerer. The LightCarbon's The One Pro bar says 10° but is `stemAngle` 0 here, confirmed by the owner's tape measurements. The HB-038 (HongFu, Avenger) is different: its sheet draws -10° below square to the steerer, so it is `stemAngle` 10.
 - `onePieceBar.lengthToRaisedTops` (Voyager, HBR17): the maker measures stem length square to the steerer, up to the raised tops, so the slanted part is shorter.
 - `index.html` "Apply to Bike" sets spacers, saddle height, saddle position and the custom shifter (used for every bike) from the tape readings, using the bike's `fittedSaddle`. In `transfer.html` the measured hoods of Bike A correct Bike B too when both have the same shifter (`hoodOffset`).
+- Nose to hoods is taped diagonally to one hood. Both apps store the tape reading with `hoodsDiagonal` and `hoodWidth` (in `physicalA` and `calibrations`) and convert it to side-on. Readings without `hoodsDiagonal` are side-on.
 - `index.html` corrects factory numbers in saved browser data through `DATA_CORRECTIONS`: add a new batch, never edit an old one.
 
 ## localStorage keys (never rename or break)
