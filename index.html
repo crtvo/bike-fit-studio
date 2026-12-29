@@ -1667,12 +1667,13 @@
         tools: "Tape measure",
         steps: [
           "Hold the 0 mm end of your tape measure at the very tip of your saddle nose.",
-          "Pull the tape straight to the low curved valley (pocket) of the shifter hood rubber where the web of your thumb naturally rests.",
-          "Measure to the left or right hood (both should match within 1–2 mm)."
+          "Pull the tape diagonally to one hood, to the low curved valley (pocket) where the web of your thumb naturally rests, just before the rubber rises.",
+          "Left or right does not matter (both should match within 1–2 mm).",
+          "Leave the choice under the number on Diagonal and check how far apart your hoods are, center to center. The app converts it to the side-on distance."
         ],
         why: "Shifter body shape (like SRAM AXS E1) and lever clamp placement along the bar curve can alter total reach by 10–15 mm even on identical handlebars.",
         tip: "Rest your hand on the hood first to feel the exact spot where your thumb web sits, then measure to that pocket.",
-        catalogFn: (b, k) => `${k.noseToHoods.toFixed(1)} mm`,
+        catalogFn: (b, k) => `${tapeNoseToHoods(b, k.noseToHoods).toFixed(1)} mm`,
         svg: `<svg viewBox="0 0 360 155" class="w-full h-36">
           <line x1="115" y1="135" x2="88" y2="55" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
           <line x1="88" y1="55" x2="225" y2="60" stroke="#475569" stroke-width="4.5" stroke-linecap="round"/>
@@ -1932,6 +1933,15 @@
       document.getElementById("guideWhy").textContent = f.why;
       document.getElementById("guideTip").textContent = f.tip;
 
+      renderGuideCatalogRef(f);
+
+      renderCalibrationTab();
+      if (window.innerWidth < 1280) {
+        panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+
+    function renderGuideCatalogRef(f) {
       // Populate live catalog model predictions for all 3 owned bikes
       const ownedIds = ["lightcarbon_lcr018d", "hongfu_fm238s", "trek_madone_slr52"];
       document.getElementById("guideCatalogRef").innerHTML = ownedIds.map(id => {
@@ -1939,11 +1949,6 @@
         const k = computeKinematics(b);
         return `<div><span class="text-slate-400 block text-[9.5px] font-sans">${b.shortName}</span><span class="font-bold text-sky-300">${f.catalogFn(b, k)}</span></div>`;
       }).join("");
-
-      renderCalibrationTab();
-      if (window.innerWidth < 1280) {
-        panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }
     }
 
     function closeMeasurementGuide() {
@@ -1981,6 +1986,7 @@
               <input type="number" step="0.5" value="${val}" placeholder="--"
                      class="w-24 sm:w-28 bg-cad-card border border-cad-border rounded px-2 py-1 text-xs text-white focus:border-sky-400 focus:outline-none"
                      oninput="onCalibInput('${id}', '${f.key}', this.value)" />
+              ${f.key === "noseToHoods" ? hoodTapeControls(id) : ""}
             </td>`;
           }).join("")}
         </tr>`;
@@ -1989,9 +1995,60 @@
       renderCalibrationSummaries();
     }
 
+    // The nose-to-hoods tape usually runs from the saddle in the middle of the bike out to one hood.
+    // All geometry here is side-on, so a diagonal reading is shortened by half the hood spacing.
+    // Readings saved before this choice existed have no hoodsDiagonal and stay side-on.
+    function isHoodTapeDiagonal(bikeId) {
+      const c = state.calibrations[bikeId] || {};
+      return c.hoodsDiagonal ?? !c.noseToHoods;
+    }
+
+    function hoodWidth(bike) {
+      return (state.calibrations[bike.id] || {}).hoodWidth || bike.barWidth || 380;
+    }
+
+    function sideOnNoseToHoods(bike) {
+      const tape = (state.calibrations[bike.id] || {}).noseToHoods;
+      return isHoodTapeDiagonal(bike.id) ? Math.sqrt(Math.max(0, tape ** 2 - (hoodWidth(bike) / 2) ** 2)) : tape;
+    }
+
+    // What the tape should read for a side-on distance.
+    function tapeNoseToHoods(bike, sideOn) {
+      return isHoodTapeDiagonal(bike.id) ? Math.hypot(sideOn, hoodWidth(bike) / 2) : sideOn;
+    }
+
+    function hoodTapeResult(bike) {
+      const sideOn = sideOnNoseToHoods(bike);
+      return isHoodTapeDiagonal(bike.id) && sideOn > 0 ? `= ${sideOn.toFixed(0)} mm side-on` : "";
+    }
+
+    function hoodTapeControls(bikeId) {
+      const bike = state.bikes.find(b => b.id === bikeId);
+      const diagonal = isHoodTapeDiagonal(bikeId);
+      const box = "bg-cad-card border border-cad-border rounded px-2 py-1 text-xs text-white focus:border-sky-400 focus:outline-none";
+      return `<div class="mt-2 space-y-1 font-sans text-[11px] text-slate-400">
+        <select aria-label="How the tape was held" class="${box}" onchange="setHoodTape('${bikeId}', 'hoodsDiagonal', this.value === '1')">
+          <option value="1" ${diagonal ? "selected" : ""}>Diagonal, to one hood</option>
+          <option value="" ${diagonal ? "" : "selected"}>Side-on, straight ahead</option>
+        </select>
+        ${diagonal ? `<label class="flex items-center gap-1">Hoods apart <input type="number" step="5" min="200" max="600" value="${hoodWidth(bike)}" class="w-16 ${box}" onchange="setHoodTape('${bikeId}', 'hoodWidth', parseFloat(this.value) || undefined)" /> mm</label>` : ""}
+        <div id="hoodTape_${bikeId}" class="font-mono text-sky-300">${hoodTapeResult(bike)}</div>
+      </div>`;
+    }
+
+    function setHoodTape(bikeId, key, value) {
+      state.calibrations[bikeId] = { ...state.calibrations[bikeId], [key]: value };
+      saveState();
+      renderCalibrationTab();
+      if (activeGuideIndex !== null) renderGuideCatalogRef(CALIB_FIELDS[activeGuideIndex]);
+    }
+
     function onCalibInput(bikeId, fieldKey, val) {
       if (!state.calibrations[bikeId]) state.calibrations[bikeId] = {};
-      state.calibrations[bikeId][fieldKey] = val === "" ? "" : parseFloat(val);
+      const c = state.calibrations[bikeId];
+      if (fieldKey === "noseToHoods") c.hoodsDiagonal = isHoodTapeDiagonal(bikeId);
+      c[fieldKey] = val === "" ? "" : parseFloat(val);
+      document.getElementById(`hoodTape_${bikeId}`).textContent = hoodTapeResult(state.bikes.find(b => b.id === bikeId));
       saveState();
       renderCalibrationSummaries();
     }
@@ -2026,7 +2083,7 @@
       const trueBarCtrX = dxBar - c.noseBehindBB;
 
       const dyHoods = trueSaddleY - trueHoodsY;
-      const dxHoods = Math.sqrt(Math.max(0, c.noseToHoods ** 2 - dyHoods ** 2));
+      const dxHoods = Math.sqrt(Math.max(0, sideOnNoseToHoods(bike) ** 2 - dyHoods ** 2));
       const trueHoodsX = dxHoods - c.noseBehindBB;
 
       const trueBarAndHoods = Math.hypot(trueHoodsX - trueBarCtrX, trueHoodsY - trueBarTopY);
