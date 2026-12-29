@@ -16,7 +16,7 @@ Static bike-fit web apps on GitHub Pages. The repository is **public**.
 - `tailwind.config.js`: only for regenerating the inlined CSS. After using a Tailwind class in `index.html` that was not there before, run `npx tailwindcss@3.4.17 -c tailwind.config.js -i in.css -o out.css --minify` (`in.css` holds the three `@tailwind` directives; keep both files out of the repo) and replace the contents of that style block.
 - `manifest.json` and `sw.js`: PWA support. Both pages register `sw.js`.
 - `sw.js` is cache-first, except `frames-db.json`, which is network-first: **bump the version in `CACHE_NAME` on every deploy**, and add new pages to `ASSETS`. Keep the `bikefit-cad-studio-` prefix; cleanup only touches caches that have it.
-- Theme: dark CAD, `#0b1120` background, `#0ea5e9` accent.
+- Theme: dark CAD, `#0ea5e9` accent. `transfer.html` follows the look of `index.html`: its CSS variables hold the same colors as the `cad` palette in `tailwind.config.js` (background `#070b12`). Keep the two pages matched, and keep form text at 16px on phones in `transfer.html` so iOS does not zoom in on a tapped field.
 
 ## Math and sign conventions (never alter without explicit instruction)
 - All geometry is normalized to each bike's bottom bracket `(0, 0)`.
