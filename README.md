@@ -16,6 +16,7 @@ Sub-app for transferring a rider's fit from **Bike A (Donor)** to **Bike B (New 
 - Smart Paste and AI imports open an editable review table first. Values that were not found stay blank and are never guessed.
 - Crank-length compensation, a top-3 shop-parts solver, `±25 mm` saddle rail gauge, BB-normalized overlay, physical calibration and a printable build sheet
 - **Gemini API key (optional):** entered in the app and kept only in that browser's `localStorage`. It is never included in exports, snapshots or share links. Use **Clear Key** to remove it.
+- **Device sync (optional):** **Sync** gives the first device a private code; enter it on the others. Riders and your own frames then sync by themselves. If two devices change the same rider, both versions are kept. Everything still works offline.
 - **Share links:** opening one adds the shared fit as an extra rider. Riders already saved in that browser are kept.
 
 ### Roadmap
@@ -35,6 +36,16 @@ Then set `DEFAULT_WORKER_URL` in `transfer.html` to the address `wrangler deploy
 
 - Use a Gemini key from a Google project with billing off, and a long passcode. To shut out everyone at once, set a new `FRIEND_PASSCODE`.
 - `GET /health` shows whether both secrets are set.
+
+### Device sync (`sync-worker/`)
+A Cloudflare Worker with a D1 database. `transfer.html` encrypts each rider and frame with the sync code before upload, so the database holds nothing readable. In `sync-worker/`:
+
+    npm install
+    npx wrangler login
+    npx wrangler d1 migrations apply bikefit-sync --remote
+    npx wrangler deploy
+
+It needs no secrets. To run it locally, add `--local` to the migration and use `npx wrangler dev`.
 
 ## Personal 3-Bike Verified Fit Envelope
 Derived from your three owned bikes (**HongFu FM238-S**, **LightCarbon LCR018-D 520**, and **Trek Madone SLR 52cm** equipped with the **Rolling Stone Manta 80x380** integrated cockpit):
@@ -58,6 +69,7 @@ Derived from your three owned bikes (**HongFu FM238-S**, **LightCarbon LCR018-D 
 - `manifest.json` — Web App Manifest for "Add to Home Screen" / desktop app installation
 - `frames-db.json` — Shared frame library loaded by `transfer.html`; each entry names its source
 - `worker/` — Cloudflare Worker for the shared AI importer (not part of the static site)
+- `sync-worker/` — Cloudflare Worker and database for device sync (not part of the static site)
 - `sw.js` — Offline cache service worker for reliable garage access
 - `bike-fit-baseline-workspace.json` — Verified 3-bike + candidate frame baseline backup
 - `physical-calibration-worksheet.csv` — Printable 9-point tape-measure & plumb-line garage log
